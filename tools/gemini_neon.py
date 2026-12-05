@@ -2,7 +2,7 @@
 """Gemini 4 Neon 호출 도구 (MonoRouter 경유, curl 사용).
 
 사용법:
-  python3 tools/gemini_neon.py PROMPT_FILE [-o OUT_FILE] [-s SYSTEM_FILE] [-t xhigh|high|medium|low]
+  python3 tools/gemini_neon.py PROMPT_FILE [-o OUT_FILE] [-s SYSTEM_FILE] [-t xhigh|high|medium|low] [--budget N]
 
 - API 키는 환경변수 GEMINI_API_KEY 에서 읽어 curl 표준입력으로만 전달합니다 (명령줄/로그에 남기지 않음).
 - 응답 본문(텍스트)을 표준출력에 쓰고, -o 를 주면 파일에도 저장합니다.
@@ -50,7 +50,7 @@ def _parse_sse(raw):
     return "".join(texts), usage, finish, err
 
 
-def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens=32768, retries=4, stream=True):
+def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens=32768, retries=4, stream=True, budget=None):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY 가 설정되어 있지 않습니다.")
@@ -61,7 +61,8 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
     try:
         for attempt in range(retries + 1):
             # 스트리밍이면 추론 요약(thought)도 받아서 첫 바이트가 일찍 오게 한다(본문에서는 버림).
-            think_cfg = {"thinkingLevel": level}
+            # budget(생각 토큰 수)을 주면 단계 대신 토큰 상한으로 생각 길이를 맞춘다.
+            think_cfg = {"thinkingBudget": budget} if budget else {"thinkingLevel": level}
             if stream:
                 think_cfg["includeThoughts"] = True
             body = {
@@ -76,7 +77,7 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
                 out_path = body_path + ".resp"
             with open(body_path, "w", encoding="utf-8") as f:
                 json.dump(body, f, ensure_ascii=False)
-            sys.stderr.write(f"[gemini] attempt {attempt + 1}/{retries + 1} thinking={level}\n")
+            sys.stderr.write(f"[gemini] attempt {attempt + 1}/{retries + 1} thinking={'budget:' + str(budget) if budget else level}\n")
             cmd = [
                 "curl", "-sS", "-N", "--max-time", "2400",
                 "-H", "@-",  # 헤더(키 포함)는 표준입력으로 전달
@@ -91,7 +92,7 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
             if code == "200" and stream:
                 text, usage, finish, err = _parse_sse(raw)
                 if text.strip():
-                    usage = dict(usage or {}, thinkingLevelUsed=level)
+                    usage = dict(usage or {}, thinkingLevelUsed=("budget:" + str(budget)) if budget else level)
                     return text, usage, finish
                 last_err = "스트리밍 응답이 비었습니다: " + (err or raw[:800])
                 if attempt < retries:
@@ -110,7 +111,14 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
             last_err = f"HTTP {code}: {raw[:800]} {p.stderr[:300]}"
             # 실패 사유를 한 줄로 남긴다(키는 표준입력으로만 보내므로 여기 나오지 않는다).
             sys.stderr.write(f"[gemini] attempt {attempt + 1} failed: HTTP {code} {raw[:120].strip()!r}\n")
-            if code == "524" and level in levels and levels.index(level) < len(levels) - 1:
+            if code == "524" and budget:
+                # 생각 토큰 상한을 30% 줄여 다시 시도
+                budget = max(1024, int(budget * 0.7))
+            elif code == "524" and level in ("xhigh", "high"):
+                # MonoRouter 는 생각이 약 100초를 넘으면 끊긴다(초당 약 110토큰).
+                # 다음 단계(high/medium)로 바로 내리는 대신, 100초 안에 들어가는 가장 깊은 생각(8,000토큰)으로 다시 묻는다.
+                budget = 8000
+            elif code == "524" and level in levels and levels.index(level) < len(levels) - 1:
                 # 응답 대기 시간 초과: 추론 단계를 한 단계 낮춰 다시 시도
                 level = levels[levels.index(level) + 1]
             if code in RETRY_CODES and attempt < retries:
@@ -136,11 +144,12 @@ def main():
     ap.add_argument("-t", "--thinking", default="high", choices=["low", "medium", "high", "xhigh"])
     ap.add_argument("-m", "--model", default="gemini-4-neon")
     ap.add_argument("--max-tokens", type=int, default=32768)
+    ap.add_argument("--budget", type=int, help="생각 토큰 상한(thinkingBudget). 주면 -t 대신 쓴다")
     ap.add_argument("--no-stream", action="store_true", help="스트리밍 대신 generateContent 한 번에 받기")
     a = ap.parse_args()
     prompt = open(a.prompt_file, encoding="utf-8").read()
     system = open(a.system_file, encoding="utf-8").read() if a.system_file else None
-    text, usage, finish = call(prompt, system, a.model, a.thinking, a.max_tokens, stream=not a.no_stream)
+    text, usage, finish = call(prompt, system, a.model, a.thinking, a.max_tokens, stream=not a.no_stream, budget=a.budget)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(text)
