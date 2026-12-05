@@ -15,11 +15,42 @@ import sys
 import tempfile
 import time
 
-ENDPOINT = "https://monogpt.kr/api/monorouter/v1/gemini/v1beta/models/{model}:generateContent"
-RETRY_CODES = {"429", "500", "502", "503", "504", "000"}
+BASE = "https://monogpt.kr/api/monorouter/v1/gemini/v1beta/models/{model}"
+ENDPOINT = BASE + ":generateContent"
+# 스트리밍(SSE): 응답 헤더가 바로 오므로 Cloudflare 100초 응답 대기 제한(HTTP 524)에 걸리지 않는다.
+STREAM_ENDPOINT = BASE + ":streamGenerateContent?alt=sse"
+RETRY_CODES = {"429", "500", "502", "503", "504", "520", "522", "524", "000"}
 
 
-def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens=32768, retries=4):
+def _parse_sse(raw):
+    """SSE 본문에서 (본문 텍스트, usage, finishReason, 오류) 를 뽑는다. thought 파트는 버린다."""
+    texts, usage, finish, err = [], {}, None, None
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if not payload or payload == "[DONE]":
+            continue
+        try:
+            ev = json.loads(payload)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(ev, dict) and ev.get("error"):
+            err = json.dumps(ev["error"], ensure_ascii=False)[:800]
+            continue
+        for c in ev.get("candidates") or []:
+            for part in (c.get("content") or {}).get("parts") or []:
+                if not part.get("thought"):
+                    texts.append(part.get("text", ""))
+            if c.get("finishReason"):
+                finish = c["finishReason"]
+        if ev.get("usageMetadata"):
+            usage = ev["usageMetadata"]
+    return "".join(texts), usage, finish, err
+
+
+def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens=32768, retries=4, stream=True):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY 가 설정되어 있지 않습니다.")
@@ -41,16 +72,25 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
     try:
         for attempt in range(retries + 1):
             cmd = [
-                "curl", "-sS", "--max-time", "900",
+                "curl", "-sS", "-N", "--max-time", "2400",
                 "-H", "@-",  # 헤더(키 포함)는 표준입력으로 전달
                 "-H", "Content-Type: application/json",
                 "--data-binary", "@" + body_path,
                 "-o", out_path, "-w", "%{http_code}",
-                ENDPOINT.format(model=model),
+                (STREAM_ENDPOINT if stream else ENDPOINT).format(model=model),
             ]
             p = subprocess.run(cmd, input=f"x-goog-api-key: {key}\n", capture_output=True, text=True)
             code = (p.stdout or "").strip()[-3:]
             raw = open(out_path, encoding="utf-8", errors="replace").read() if os.path.exists(out_path) else ""
+            if code == "200" and stream:
+                text, usage, finish, err = _parse_sse(raw)
+                if text.strip():
+                    return text, usage, finish
+                last_err = "스트리밍 응답이 비었습니다: " + (err or raw[:800])
+                if attempt < retries:
+                    time.sleep(5 * (2 ** attempt))
+                    continue
+                break
             if code == "200":
                 resp = json.loads(raw)
                 cands = resp.get("candidates") or []
@@ -82,10 +122,11 @@ def main():
     ap.add_argument("-t", "--thinking", default="high", choices=["low", "medium", "high", "xhigh"])
     ap.add_argument("-m", "--model", default="gemini-4-neon")
     ap.add_argument("--max-tokens", type=int, default=32768)
+    ap.add_argument("--no-stream", action="store_true", help="스트리밍 대신 generateContent 한 번에 받기")
     a = ap.parse_args()
     prompt = open(a.prompt_file, encoding="utf-8").read()
     system = open(a.system_file, encoding="utf-8").read() if a.system_file else None
-    text, usage, finish = call(prompt, system, a.model, a.thinking, a.max_tokens)
+    text, usage, finish = call(prompt, system, a.model, a.thinking, a.max_tokens, stream=not a.no_stream)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(text)
