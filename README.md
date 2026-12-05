@@ -23,5 +23,5 @@
 |---|---|
 | `options/` | 작성 양식(`TEMPLATE.md`), 1차 후보 13개(`01_slate_round1.md`), 옵션 6편, 안내 문서(`OPTIONS.md`) |
 | `research/` | 사건별 사실 검증 조사 18편(출처 URL과 [확인]·[논쟁]·[단일]·[미확인] 표시), 기존 작품 지형도, 공모전 작법 |
-| `reviews/` | 라운드별 검토: Gemini 4 Neon 점검과 비교 심사, Claude 심사 패널, 웹 원출처 사실 재확인, 편집 결정문, 편별 수정 기록 |
+| `reviews/` | 라운드별 검토: Gemini 4 Neon 점검·비교 심사·마지막 수정 확인, Claude 심사 패널, 웹 원출처 사실 재확인, 편집 결정문, 편별 수정 기록 |
 | `tools/` | Gemini 호출 스크립트(`gemini_neon.py`)와 검토 프롬프트 |
