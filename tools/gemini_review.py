@@ -29,6 +29,7 @@ def main() -> int:
     ap.add_argument("--out", help="응답 텍스트를 저장할 파일")
     ap.add_argument("--raw-out", help="원본 JSON 응답을 저장할 파일")
     ap.add_argument("--max-tokens", type=int, default=32768)
+    ap.add_argument("--no-stream", action="store_true", help="스트리밍 대신 단일 응답으로 받기(긴 검토는 프록시 시간 초과 위험)")
     a = ap.parse_args()
 
     key = os.environ.get("GEMINI_API_KEY")
@@ -49,8 +50,10 @@ def main() -> int:
     if a.system_file:
         body["systemInstruction"] = {"parts": [{"text": open(a.system_file, encoding="utf-8").read()}]}
 
-    url = f"{BASE}/v1beta/models/{a.model}:generateContent"
     headers = {"x-goog-api-key": key, "Content-Type": "application/json"}
+    if not a.no_stream:
+        return stream(a, body, headers)
+    url = f"{BASE}/v1beta/models/{a.model}:generateContent"
 
     r = None
     for attempt in range(5):
@@ -60,7 +63,7 @@ def main() -> int:
             print(f"[재시도 {attempt + 1}] 네트워크 오류: {ex}", file=sys.stderr)
             time.sleep(15 * (attempt + 1))
             continue
-        if r.status_code in (429, 500, 502, 503, 504):
+        if r.status_code in (429, 500, 502, 503, 504, 524):
             print(f"[재시도 {attempt + 1}] HTTP {r.status_code}", file=sys.stderr)
             time.sleep(15 * (attempt + 1))
             continue
@@ -95,6 +98,67 @@ def main() -> int:
         file=sys.stderr,
     )
     return 0
+
+
+def stream(a, body, headers) -> int:
+    """SSE 스트리밍으로 받는다. 첫 바이트가 빨리 와서 프록시(Cloudflare) 100초 제한에 걸리지 않는다."""
+    url = f"{BASE}/v1beta/models/{a.model}:streamGenerateContent?alt=sse"
+    for attempt in range(5):
+        chunks, last, finish = [], {}, None
+        try:
+            with requests.post(url, headers=headers, json=body, timeout=(30, 900), stream=True) as r:
+                if r.status_code != 200:
+                    msg = r.text[:1500]
+                    print(f"[시도 {attempt + 1}] HTTP {r.status_code}: {msg}", file=sys.stderr)
+                    if r.status_code in (429, 500, 502, 503, 504, 524):
+                        time.sleep(15 * (attempt + 1))
+                        continue
+                    return 1
+                # 바이트 단위로 줄을 나눈 뒤 UTF-8로 해석한다(문자열 splitlines는 U+0085 등에서 줄을 잘못 끊음).
+                for raw_b in r.iter_lines():
+                    raw = raw_b.decode("utf-8", errors="replace") if raw_b else ""
+                    if not raw or not raw.startswith("data:"):
+                        continue
+                    payload = raw[5:].strip()
+                    if payload == "[DONE]":
+                        break
+                    try:
+                        ev = json.loads(payload)
+                    except ValueError:
+                        continue
+                    if "error" in ev:
+                        print(f"스트림 오류: {json.dumps(ev['error'], ensure_ascii=False)[:1500]}", file=sys.stderr)
+                        return 1
+                    last = ev
+                    for c in ev.get("candidates", []) or []:
+                        finish = c.get("finishReason") or finish
+                        for p in c.get("content", {}).get("parts", []) or []:
+                            if p.get("text") and not p.get("thought"):
+                                chunks.append(p["text"])
+        except requests.RequestException as ex:
+            print(f"[시도 {attempt + 1}] 네트워크 오류: {ex}", file=sys.stderr)
+            time.sleep(15 * (attempt + 1))
+            continue
+        text = "".join(chunks)
+        if not text:
+            print(f"[시도 {attempt + 1}] 빈 응답(finish={finish})", file=sys.stderr)
+            time.sleep(10)
+            continue
+        if a.raw_out:
+            with open(a.raw_out, "w", encoding="utf-8") as f:
+                json.dump(last, f, ensure_ascii=False, indent=2)
+        if a.out:
+            with open(a.out, "w", encoding="utf-8") as f:
+                f.write(text)
+        print(text)
+        usage = last.get("usageMetadata", {})
+        print(
+            f"\n[model={a.model} finish={finish} in={usage.get('promptTokenCount')} "
+            f"out={usage.get('candidatesTokenCount')} thoughts={usage.get('thoughtsTokenCount')}]",
+            file=sys.stderr,
+        )
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
