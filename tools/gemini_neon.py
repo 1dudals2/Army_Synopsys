@@ -54,23 +54,29 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY 가 설정되어 있지 않습니다.")
-    body = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "maxOutputTokens": max_tokens,
-            "thinkingConfig": {"thinkingLevel": thinking},
-        },
-    }
-    if system:
-        body["systemInstruction"] = {"parts": [{"text": system}]}
-
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
-        json.dump(body, f, ensure_ascii=False)
-        body_path = f.name
-    out_path = body_path + ".resp"
+    levels = ["xhigh", "high", "medium", "low"]
+    level = thinking
+    body_path = out_path = None
     last_err = None
     try:
         for attempt in range(retries + 1):
+            # 스트리밍이면 추론 요약(thought)도 받아서 첫 바이트가 일찍 오게 한다(본문에서는 버림).
+            think_cfg = {"thinkingLevel": level}
+            if stream:
+                think_cfg["includeThoughts"] = True
+            body = {
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"maxOutputTokens": max_tokens, "thinkingConfig": think_cfg},
+            }
+            if system:
+                body["systemInstruction"] = {"parts": [{"text": system}]}
+            if body_path is None:
+                fd, body_path = tempfile.mkstemp(suffix=".json")
+                os.close(fd)
+                out_path = body_path + ".resp"
+            with open(body_path, "w", encoding="utf-8") as f:
+                json.dump(body, f, ensure_ascii=False)
+            sys.stderr.write(f"[gemini] attempt {attempt + 1}/{retries + 1} thinking={level}\n")
             cmd = [
                 "curl", "-sS", "-N", "--max-time", "2400",
                 "-H", "@-",  # 헤더(키 포함)는 표준입력으로 전달
@@ -85,6 +91,7 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
             if code == "200" and stream:
                 text, usage, finish, err = _parse_sse(raw)
                 if text.strip():
+                    usage = dict(usage or {}, thinkingLevelUsed=level)
                     return text, usage, finish
                 last_err = "스트리밍 응답이 비었습니다: " + (err or raw[:800])
                 if attempt < retries:
@@ -101,12 +108,17 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
                 text = "".join(x.get("text", "") for x in parts if not x.get("thought"))
                 return text, resp.get("usageMetadata", {}), cands[0].get("finishReason")
             last_err = f"HTTP {code}: {raw[:800]} {p.stderr[:300]}"
+            if code == "524" and level in levels and levels.index(level) < len(levels) - 1:
+                # 응답 대기 시간 초과: 추론 단계를 한 단계 낮춰 다시 시도
+                level = levels[levels.index(level) + 1]
             if code in RETRY_CODES and attempt < retries:
                 time.sleep(5 * (2 ** attempt))
                 continue
             break
     finally:
         for path in (body_path, out_path):
+            if not path:
+                continue
             try:
                 os.remove(path)
             except OSError:
