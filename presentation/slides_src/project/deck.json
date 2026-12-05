@@ -1,0 +1,100 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T05:24:08Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "「중추」 육군 부사관 정복 개선 제안",
+ "cover": "cover",
+ "order": [
+  "cover",
+  "summary",
+  "voice",
+  "legal",
+  "climate",
+  "clo",
+  "identity",
+  "whynow",
+  "div1",
+  "module",
+  "looks",
+  "flat",
+  "color",
+  "jacket",
+  "fit",
+  "div2",
+  "mark",
+  "marksys",
+  "markuse",
+  "div3",
+  "sleeve",
+  "epaulet",
+  "service",
+  "div4",
+  "lineage",
+  "inherit",
+  "heritage",
+  "lawtable",
+  "budget",
+  "effect",
+  "mou",
+  "roadmap",
+  "closing",
+  "qa1",
+  "qa2",
+  "process",
+  "sources"
+ ],
+ "sections": {
+  "intro": {
+   "description": "제안 요약과 현장의 문제 제기",
+   "start": "cover"
+  },
+  "diag": {
+   "description": "법령 · 기후 · 열 부담 · 정체성으로 본 현행 진단과 추진 배경",
+   "start": "legal"
+  },
+  "p1": {
+   "description": "부문 ① 정복 디자인: 2단 모듈형 정복 체계",
+   "start": "div1"
+  },
+  "p2": {
+   "description": "부문 ② 상징 마크: ‘중추(中樞)’",
+   "start": "div2"
+  },
+  "p3": {
+   "description": "부문 ③ 수장 · 계급 표시: 부사관 수장 · 근속 수장 · 슬라이드 견장",
+   "start": "div3"
+  },
+  "p4": {
+   "description": "부문 ④ 역사와 전통 정체성: 계보 · 제도 복원 · 헤리티지 라벨",
+   "start": "div4"
+  },
+  "feas": {
+   "description": "실현 가능성, 기대효과와 로드맵",
+   "start": "lawtable"
+  },
+  "appx": {
+   "description": "부록: 예상 질의응답, 작성 과정, 출처",
+   "start": "qa1"
+  }
+ },
+ "faces": {
+  "noto-serif-kr": {
+   "family": "Noto Serif KR",
+   "href": "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap"
+  },
+  "pretendard-variable": {
+   "family": "Pretendard Variable",
+   "src": "/_blob/ed9bbc60e807b13b83e84d6a6ed92b68"
+  }
+ },
+ "designSystems": []
+}

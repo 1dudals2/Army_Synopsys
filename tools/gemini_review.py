@@ -30,6 +30,9 @@ def main() -> int:
     ap.add_argument("--raw-out", help="원본 JSON 응답을 저장할 파일")
     ap.add_argument("--max-tokens", type=int, default=32768)
     ap.add_argument("--no-stream", action="store_true", help="스트리밍 대신 단일 응답으로 받기(긴 검토는 프록시 시간 초과 위험)")
+    ap.add_argument("--thinking-budget", type=int, help="생각 토큰 상한(미지정 시 모델 기본값)")
+    ap.add_argument("--no-thought-stream", action="store_true",
+                    help="생각 요약을 스트리밍하지 않음(기본: 생각 요약을 먼저 받아 프록시 100초 무응답 제한을 피함, 본문에는 넣지 않음)")
     a = ap.parse_args()
 
     key = os.environ.get("GEMINI_API_KEY")
@@ -47,6 +50,13 @@ def main() -> int:
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"maxOutputTokens": a.max_tokens},
     }
+    thinking = {}
+    if not a.no_stream and not a.no_thought_stream:
+        thinking["includeThoughts"] = True
+    if a.thinking_budget is not None:
+        thinking["thinkingBudget"] = a.thinking_budget
+    if thinking:
+        body["generationConfig"]["thinkingConfig"] = thinking
     if a.system_file:
         body["systemInstruction"] = {"parts": [{"text": open(a.system_file, encoding="utf-8").read()}]}
 

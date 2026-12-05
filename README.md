@@ -8,10 +8,11 @@
 |---|---|
 | `research/` | 현행 정복·부사관 제도·해외 사례·기후 자료 리서치 노트(출처 포함) |
 | `reviews/` | Gemini 4 Neon 검토·피드백 기록(프롬프트와 응답) |
-| `design/` | 상징 마크·계급장·수장 벡터(SVG) 원본 |
+| `design/` | 상징 마크·계급장·수장·셔츠 도식·라벨 벡터(SVG) 원본, `design/src/gen_assets.py`(생성 스크립트) |
 | `images/openai/`, `images/seedance/` | 생성형 AI 콘셉트 이미지 원본(모델별) |
 | `images/selected/` | 비교·검토 후 채택한 이미지 |
-| `proposal/` | 최종 제안서(PDF 등) |
+| `proposal/` | 제안서 본문(최신: `제안서_본문_v3.md`) |
+| `presentation/` | 발표 자료: `발표자료_v3.pdf`(슬라이드 37장), `slides_src/`(슬라이드 원본 HTML·CSS) |
 | `tools/` | 이미지 생성·AI 검토 스크립트 |
 
 ## 도구
