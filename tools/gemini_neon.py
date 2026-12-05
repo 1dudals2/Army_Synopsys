@@ -108,6 +108,8 @@ def call(prompt, system=None, model="gemini-4-neon", thinking="high", max_tokens
                 text = "".join(x.get("text", "") for x in parts if not x.get("thought"))
                 return text, resp.get("usageMetadata", {}), cands[0].get("finishReason")
             last_err = f"HTTP {code}: {raw[:800]} {p.stderr[:300]}"
+            # 실패 사유를 한 줄로 남긴다(키는 표준입력으로만 보내므로 여기 나오지 않는다).
+            sys.stderr.write(f"[gemini] attempt {attempt + 1} failed: HTTP {code} {raw[:120].strip()!r}\n")
             if code == "524" and level in levels and levels.index(level) < len(levels) - 1:
                 # 응답 대기 시간 초과: 추론 단계를 한 단계 낮춰 다시 시도
                 level = levels[levels.index(level) + 1]
@@ -143,7 +145,8 @@ def main():
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(text)
     sys.stdout.write(text + "\n")
-    sys.stderr.write(f"[gemini] model={a.model} thinking={a.thinking} finish={finish} usage={json.dumps(usage)}\n")
+    used = (usage or {}).get("thinkingLevelUsed", a.thinking)
+    sys.stderr.write(f"[gemini] model={a.model} thinking_requested={a.thinking} thinking_used={used} finish={finish} usage={json.dumps(usage)}\n")
 
 
 if __name__ == "__main__":
