@@ -25,6 +25,17 @@ import requests
 BASE = os.environ.get("SEEDANCE_BASE_URL", "https://monogpt.kr/api/monorouter/seedance/api/v3")
 
 
+def redact_urls(o):
+    """URL 문자열의 쿼리(서명 토큰)를 제거한 사본을 돌려준다."""
+    if isinstance(o, dict):
+        return {k: redact_urls(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [redact_urls(v) for v in o]
+    if isinstance(o, str) and o.startswith("http") and "?" in o:
+        return o.split("?", 1)[0]
+    return o
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt-file", required=True)
@@ -92,8 +103,9 @@ def main() -> int:
         status = info.get("status")
         if status in ("succeeded", "failed", "cancelled", "expired"):
             break
+    # 결과 URL에는 서명(자격 증명) 쿼리가 붙어 있으므로, 저장본에서는 쿼리를 지운다.
     with open(os.path.join(a.out_dir, f"{a.name}_task.json"), "w", encoding="utf-8") as f:
-        json.dump(info, f, ensure_ascii=False, indent=2)
+        json.dump(redact_urls(info), f, ensure_ascii=False, indent=2)
     if status != "succeeded":
         print(f"task {status}: {json.dumps(info.get('error', info), ensure_ascii=False)[:1500]}", file=sys.stderr)
         return 1

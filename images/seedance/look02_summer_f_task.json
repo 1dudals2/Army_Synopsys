@@ -1,0 +1,26 @@
+{
+  "id": "cgt-20261205120416-t1ccz",
+  "model": "dreamina-seedance-2-5-260628",
+  "status": "succeeded",
+  "content": {
+    "video_url": "https://ark-acg-ap-southeast-1.tos-ap-southeast-1.volces.com/dreamina-seedance-2-5/3001144741/Video/zcc1t-61402150216202-tgc_7f9cb8104d8a0cffff00000000000000000000939654344697120/cgt-20261205120416-t1ccz.mp4",
+    "last_frame_url": "https://ark-acg-ap-southeast-1.tos-ap-southeast-1.volces.com/dreamina-seedance-2-5/3001144741/Image/zcc1t-61402150216202-tgc_7f9cb8104d8a0cffff00000000000000000000939654344697120/cgt-20261205120416-t1ccz.jpeg"
+  },
+  "usage": {
+    "completion_tokens": 245388,
+    "total_tokens": 245388
+  },
+  "created_at": 1796443456,
+  "updated_at": 1796443703,
+  "seed": 46400,
+  "resolution": "1080p",
+  "ratio": "3:4",
+  "duration": 5,
+  "framespersecond": 24,
+  "service_tier": "default",
+  "execution_expires_after": 172800,
+  "generate_audio": false,
+  "draft": false,
+  "priority": 0,
+  "output_format": "mp4"
+}
