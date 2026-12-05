@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34452F"/>
+      <stop offset="1" stop-color="#1C2619"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3DC8C"/>
+      <stop offset="0.45" stop-color="#C9A13E"/>
+      <stop offset="1" stop-color="#8E6B1F"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E9EEF0"/>
+      <stop offset="0.5" stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#B9C3C8"/>
+      <stop offset="1" stop-color="#8C989E"/>
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M400,58 L700,170 L700,560 C700,735 560,835 400,905 C240,835 100,735 100,560 L100,170 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- 방패: 상단이 꺾쇠(∧)로 솟은 형태 -->
+  <path d="M400,30 L728,152 L728,560 C728,758 572,868 400,940 C228,868 72,758 72,560 L72,152 Z" fill="url(#gold)"/>
+  <path d="M400,58 L700,170 L700,560 C700,735 560,835 400,905 C240,835 100,735 100,560 L100,170 Z" fill="url(#field)"/>
+  <path d="M400,78 L682,184 L682,560 C682,722 552,816 400,883 C248,816 118,722 118,560 L118,184 Z" fill="none" stroke="#C9A13E" stroke-width="4" opacity="0.8"/>
+
+  <!-- 세 겹의 꺾쇠 = 산(국토) · 人(사람) · 성장 -->
+  <g clip-path="url(#shieldClip)" fill="url(#gold)">
+    <polygon points="230,372 400,262 570,372 570,420 400,310 230,420"/>
+    <polygon points="186,508 400,370 614,508 614,556 400,418 186,556"/>
+    <polygon points="142,644 400,478 658,644 658,692 400,526 142,692"/>
+  </g>
+
+  <!-- 검(劍) = 육군의 척추(중추) -->
+  <g>
+    <!-- 칼날 (바탕색 테두리로 꺾쇠와 분리) -->
+    <path d="M400,112 L424,176 L424,640 L376,640 L376,176 Z" fill="#1C2619"/>
+    <path d="M400,124 L416,178 L416,636 L384,636 L384,178 Z" fill="url(#blade)"/>
+    <!-- 코등이(무궁화 형상) -->
+    <g transform="translate(400,664)">
+      <circle r="58" fill="#1C2619"/>
+      <g fill="url(#gold)">
+        <circle cx="0" cy="-30" r="24"/>
+        <circle cx="28.5" cy="-9.3" r="24"/>
+        <circle cx="17.6" cy="24.3" r="24"/>
+        <circle cx="-17.6" cy="24.3" r="24"/>
+        <circle cx="-28.5" cy="-9.3" r="24"/>
+      </g>
+      <circle r="13" fill="#1C2619"/>
+      <circle r="7" fill="#F3DC8C"/>
+    </g>
+    <!-- 손잡이 -->
+    <rect x="382" y="722" width="36" height="110" rx="6" fill="#1C2619"/>
+    <rect x="387" y="726" width="26" height="102" rx="4" fill="url(#gold)"/>
+    <g stroke="#1C2619" stroke-width="5">
+      <line x1="387" y1="740" x2="413" y2="756"/>
+      <line x1="387" y1="764" x2="413" y2="780"/>
+      <line x1="387" y1="788" x2="413" y2="804"/>
+      <line x1="387" y1="812" x2="413" y2="828"/>
+    </g>
+    <!-- 병두 -->
+    <circle cx="400" cy="852" r="20" fill="#1C2619"/>
+    <circle cx="400" cy="852" r="14" fill="url(#gold)"/>
+  </g>
+</svg>

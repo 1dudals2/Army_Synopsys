@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1120" width="800" height="1120">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4C33"/>
+      <stop offset="1" stop-color="#1E291B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6E3A0"/>
+      <stop offset="0.45" stop-color="#CFA645"/>
+      <stop offset="1" stop-color="#94701F"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F2F5F6"/>
+      <stop offset="0.5" stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#BAC4C9"/>
+      <stop offset="1" stop-color="#8E9AA0"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9E1B22"/>
+      <stop offset="1" stop-color="#7A1218"/>
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M400,58 L700,170 L700,560 C700,735 560,835 400,905 C240,835 100,735 100,560 L100,170 Z"/>
+    </clipPath>
+    <!-- 무궁화 꽃잎 한 장 -->
+    <path id="petal" d="M0,-8 C-17,-18 -20,-44 0,-52 C20,-44 17,-18 0,-8 Z"/>
+  </defs>
+
+  <!-- 방패(상단 꺾쇠형) -->
+  <path d="M400,30 L728,152 L728,560 C728,758 572,868 400,940 C228,868 72,758 72,560 L72,152 Z" fill="url(#gold)"/>
+  <path d="M400,58 L700,170 L700,560 C700,735 560,835 400,905 C240,835 100,735 100,560 L100,170 Z" fill="url(#field)"/>
+  <path d="M400,80 L680,185 L680,560 C680,720 551,814 400,881 C249,814 120,720 120,560 L120,185 Z" fill="none" stroke="#CFA645" stroke-width="3" opacity="0.75"/>
+
+  <!-- 세 겹 꺾쇠: 산(국토 수호) · 人(사람 중심 리더십) · 성장 -->
+  <g clip-path="url(#shieldClip)" fill="url(#gold)">
+    <polygon points="232,370 400,262 568,370 568,418 400,310 232,418"/>
+    <polygon points="188,506 400,370 612,506 612,554 400,418 188,554"/>
+    <polygon points="144,642 400,478 656,642 656,690 400,526 144,690"/>
+  </g>
+
+  <!-- 검: 육군의 척추(중추) -->
+  <path d="M400,108 L426,174 L426,642 L374,642 L374,174 Z" fill="#1E291B"/>
+  <path d="M400,122 L417,176 L417,638 L383,638 L383,176 Z" fill="url(#blade)"/>
+  <line x1="400" y1="150" x2="400" y2="630" stroke="#8E9AA0" stroke-width="2"/>
+
+  <!-- 코등이: 무궁화 -->
+  <g transform="translate(400,668)">
+    <circle r="64" fill="#1E291B"/>
+    <g fill="url(#gold)">
+      <use href="#petal" transform="rotate(0)"/>
+      <use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/>
+      <use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+    </g>
+    <circle r="13" fill="#9E1B22"/>
+    <circle r="5" fill="#F6E3A0"/>
+  </g>
+
+  <!-- 손잡이·병두 -->
+  <rect x="382" y="732" width="36" height="104" rx="6" fill="#1E291B"/>
+  <rect x="387" y="736" width="26" height="96" rx="4" fill="url(#gold)"/>
+  <g stroke="#1E291B" stroke-width="5">
+    <line x1="387" y1="748" x2="413" y2="764"/>
+    <line x1="387" y1="772" x2="413" y2="788"/>
+    <line x1="387" y1="796" x2="413" y2="812"/>
+    <line x1="387" y1="820" x2="413" y2="832"/>
+  </g>
+  <circle cx="400" cy="856" r="20" fill="#1E291B"/>
+  <circle cx="400" cy="856" r="14" fill="url(#gold)"/>
+
+  <!-- 리본 -->
+  <path d="M70,960 L140,940 L140,1040 L70,1060 L100,1010 Z" fill="#6A0F14"/>
+  <path d="M730,960 L660,940 L660,1040 L730,1060 L700,1010 Z" fill="#6A0F14"/>
+  <path d="M120,930 Q400,890 680,930 L680,1036 Q400,996 120,1036 Z" fill="url(#ribbon)" stroke="#CFA645" stroke-width="5"/>
+  <text x="400" y="1000" text-anchor="middle" font-family="Noto Serif KR" font-weight="900" font-size="64" fill="#F6E3A0" letter-spacing="10">육군 부사관</text>
+</svg>
