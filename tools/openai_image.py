@@ -5,8 +5,10 @@
   python3 tools/openai_image.py --prompt-file p.txt --out out.png [--model gpt-image-2] \
       [--size 1024x1536] [--quality high] [--ref ref1.png --ref ref2.png]
 
---ref 를 주면 /v1/images/edits(참조 이미지 기반)로, 없으면 /v1/images/generations 로 요청한다.
-키는 환경변수 OPENAI 에서만 읽으며, 화면에 출력하지 않는다.
+--ref 를 주면 /images/edits(참조 이미지 기반)로, 없으면 /images/generations 로 요청한다.
+--via monorouter 를 주면 MonoRouter의 OpenAI 경로(https://monogpt.kr/api/monorouter/v1/openai/v1)와
+환경변수 OPENAI_API_KEY 를 쓰고, 기본값은 OpenAI 직접 호출(https://api.openai.com/v1, 환경변수 OPENAI)이다.
+키는 환경변수에서만 읽으며, 화면에 출력하지 않는다.
 """
 import argparse
 import base64
@@ -17,7 +19,10 @@ import time
 
 import requests
 
-API = "https://api.openai.com/v1"
+ROUTES = {
+    "openai": ("https://api.openai.com/v1", "OPENAI"),
+    "monorouter": ("https://monogpt.kr/api/monorouter/v1/openai/v1", "OPENAI_API_KEY"),
+}
 
 
 def main() -> int:
@@ -29,11 +34,14 @@ def main() -> int:
     ap.add_argument("--quality", default="high")
     ap.add_argument("--ref", action="append", default=[], help="참조 이미지(편집 모드)")
     ap.add_argument("--extra", default="{}", help="추가 JSON 파라미터")
+    ap.add_argument("--via", choices=sorted(ROUTES), default=os.environ.get("OPENAI_IMAGE_VIA", "openai"),
+                    help="호출 경로: openai(직접) 또는 monorouter(프록시)")
     a = ap.parse_args()
 
-    key = os.environ.get("OPENAI")
+    API, key_env = ROUTES[a.via]
+    key = os.environ.get(key_env)
     if not key:
-        print("OPENAI 환경변수가 없습니다.", file=sys.stderr)
+        print(f"{key_env} 환경변수가 없습니다.", file=sys.stderr)
         return 2
     prompt = open(a.prompt_file, encoding="utf-8").read()
     extra = json.loads(a.extra)

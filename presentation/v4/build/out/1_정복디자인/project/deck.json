@@ -1,0 +1,60 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-07T14:15:48Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "① 정복 디자인 부문 — 육군 부사관 정복 개선 제안",
+ "cover": "s01",
+ "order": [
+  "s01",
+  "s02",
+  "s03",
+  "s04",
+  "s05",
+  "s06",
+  "s07",
+  "s08",
+  "s09",
+  "s10",
+  "s11",
+  "s12",
+  "s13"
+ ],
+ "sections": {
+  "intro": {
+   "description": "표지와 한 장 요약",
+   "start": "s01"
+  },
+  "now": {
+   "description": "현재 모습과 문제",
+   "start": "s03"
+  },
+  "fix": {
+   "description": "개선 방안",
+   "start": "s06"
+  },
+  "end": {
+   "description": "기대효과와 실행 방안",
+   "start": "s12"
+  }
+ },
+ "faces": {
+  "noto-serif-kr": {
+   "family": "Noto Serif KR",
+   "href": "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap"
+  },
+  "pretendard-variable": {
+   "family": "Pretendard Variable",
+   "src": "/_blob/437156f8fe9ca979f0a13fab14633177"
+  }
+ },
+ "designSystems": []
+}

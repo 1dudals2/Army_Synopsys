@@ -1,0 +1,57 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-07T14:23:52Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "④ 역사와 전통 정체성·상징성 부문 — 육군 부사관 정복 개선 제안",
+ "cover": "s01",
+ "order": [
+  "s01",
+  "s02",
+  "s03",
+  "s04",
+  "s05",
+  "s06",
+  "s07",
+  "s08",
+  "s09",
+  "s10"
+ ],
+ "sections": {
+  "intro": {
+   "description": "표지와 한 장 요약",
+   "start": "s01"
+  },
+  "now": {
+   "description": "현재 모습과 문제",
+   "start": "s03"
+  },
+  "fix": {
+   "description": "개선 방안",
+   "start": "s05"
+  },
+  "end": {
+   "description": "기대효과와 실행 방안",
+   "start": "s09"
+  }
+ },
+ "faces": {
+  "noto-serif-kr": {
+   "family": "Noto Serif KR",
+   "href": "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap"
+  },
+  "pretendard-variable": {
+   "family": "Pretendard Variable",
+   "src": "/_blob/d3883bb63de21aafaed3f01a67682a21"
+  }
+ },
+ "designSystems": []
+}
