@@ -474,6 +474,48 @@ def jacket_crop(base, accent, uid, scale=1.0, y_cut=520, **kw):
     return d, body, (700 * scale, (y_cut - 70) * scale)
 
 
+# ───────────────────────── 완성 도식: 어깨 좌우 분리(계급 / 근속) ─────────────────────────
+ENCODERS = {
+    "bars_dots": (lambda y, s=1.0: service_bars_dots(y, w=78 * s, bar_h=11 * s, gap=7 * s, dot_r=5.2 * s),
+                  lambda y: f"5년 막대 {y // 5} + 1년 점 {y % 5}"),
+    "combo": (lambda y, s=1.0: service_combo(y, w=78 * s, bar_h=10 * s, gap=6 * s, dot_r=5 * s, big_r=14 * s),
+              lambda y: f"10년 마름모 {y // 10} + 5년 막대 {(y % 10) // 5} + 1년 점 {y % 5}"),
+    "number": (lambda y, s=1.0: laurel_number(y, r=44 * s), lambda y: f"숫자 {y}"),
+}
+
+
+def fig_shoulder_pair(base=COLORS["black"][1], edge=None, rank=(2, False, "중사"), years=17, enc="bars_dots",
+                      accent=COLORS["amrok"][1], strap="plain", title=None):
+    """왼쪽: 상의 윗부분(어깨 두 곳 표시), 오른쪽: 견장 두 장 확대. 화면 왼쪽 = 착용자 오른쪽."""
+    n, st, rname = rank
+    fn, desc = ENCODERS[enc]
+    defs = gold_grad() + TWILL
+    d, body, (cw, ch) = jacket_crop(base, accent, "sp", scale=1.0, y_cut=470, strap=strap, strap_edge=edge,
+                                    cuff="none", strap_left=rank_mark(n, st, .17),
+                                    strap_right=f'<g transform="scale(.26)">{fn(years)}</g>')
+    defs += d
+    OX, OY = 110, 70                       # 재킷 도식 원점(150,70)을 화면 (OX,OY)에 둔다
+    g = [f'<g transform="translate({OX},{OY})">{body}</g>']
+
+    def jx(x): return OX + (x - 150)
+    def jy(y): return OY + (y - 70)
+    # 견장 위 내용 위치(재킷 좌표): 왼쪽 (367,160), 오른쪽 (633,160)
+    g.append(callout(jx(367), jy(160), 200, 70, 40, 50, "착용자 오른쪽 어깨 = 계급", "", "start", 22))
+    g.append(callout(jx(633), jy(160), 720, 70, 860, 50, "착용자 왼쪽 어깨 = 근속", "", "end", 22))
+    # 확대 견장 두 장
+    bx0, by0, bw, bl = 960, 70, 150, 400
+    g.append(board(bx0, by0, w=bw, L=bl, base=base, edge=edge, content=rank_mark(n, st, .78)))
+    g.append(board(bx0 + 300, by0, w=bw, L=bl, base=base, edge=edge, content=fn(years, 1.35)))
+    g.append(text(bx0 + bw / 2, by0 + bl + 48, "계급", 30, 800, INK, "middle"))
+    g.append(text(bx0 + bw / 2, by0 + bl + 82, rname, 22, 600, MUTED, "middle"))
+    g.append(text(bx0 + 300 + bw / 2, by0 + bl + 48, f"근속 {years}년", 30, 800, INK, "middle"))
+    g.append(text(bx0 + 300 + bw / 2, by0 + bl + 82, desc(years), 20, 600, MUTED, "middle"))
+    g.append(f'<path d="M{bx0 - 70},{by0 + 40} L{bx0 - 70},{by0 + bl + 90}" stroke="{LINE}" stroke-width="2"/>')
+    if title:
+        g.append(text(20, 30, title, 28, 800))
+    return svg(1560, 600, "".join(g), defs, bg=PAPER)
+
+
 # ───────────────────────── 점검용 미리보기 ─────────────────────────
 def preview():
     cells, defs = [], gold_grad() + TWILL
@@ -517,3 +559,6 @@ def preview():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "preview":
         preview()
+        save("_preview_shoulder_pair.svg", fig_shoulder_pair())
+        save("_preview_shoulder_pair_edge.svg", fig_shoulder_pair(edge=COLORS["amrok"][1], enc="combo", years=26,
+                                                                  rank=(3, True, "원사")))
