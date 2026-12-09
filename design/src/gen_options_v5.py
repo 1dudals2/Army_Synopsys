@@ -436,6 +436,28 @@ def wreathed_star(R=13, fill="url(#gGold)", stroke=GOLD_D):
     return ring + f'<path d="{star(0, 0, R, R * 0.42)}" fill="{fill}" stroke="{stroke}" stroke-width=".8"/>'
 
 
+def wreath_branch_mark(r=40, fill="url(#gGold)", stroke=GOLD_D):
+    """2B '연륜 잎 관' 마크: 무궁화 잎 관(쌓인 시간) 안에 곧게 선 무궁화 가지(자라는 전문성). (0,0) 기준, 지름 약 r*2.3.
+    ③ 근속 표지(잎 관 별)·근속기장 메달과 같은 잎 관 가족. 칼라 휘장(약 22mm)에서도 읽히게 잎과 줄기를 굵게 둔다."""
+    g = [laurel_number("", r=r, fill=fill, stroke=stroke, leaves=7)]
+    sw = max(1.2, r * 0.07)
+    top, bot = -r * 0.62, r * 0.66
+    # 줄기(아래가 조금 굵은 사다리꼴)
+    g.append(f'<path d="M{-sw * .55:.1f},{top + r * .1:.1f} L{sw * .55:.1f},{top + r * .1:.1f} L{sw * .8:.1f},{bot:.1f} '
+             f'L{-sw * .8:.1f},{bot:.1f} Z" fill="{fill}" stroke="{stroke}" stroke-width=".6"/>')
+    # 잎 3장(왼·오른·왼 번갈아, 위로 비스듬히)
+    L, W = r * 0.40, r * 0.15
+    for (yy, ang, sc) in ((r * 0.30, -150, 1.0), (r * 0.02, -32, 1.0), (-r * 0.24, -146, 0.86)):
+        g.append(f'<g transform="translate(0,{yy:.1f}) rotate({ang}) scale({sc})">'
+                 f'<path d="{mugung_leaf(L, W, 3)}" fill="{fill}" stroke="{stroke}" stroke-width=".6"/>'
+                 f'<path d="M1,0 L{L * .8:.1f},0" stroke="{stroke}" stroke-width="{max(.5, r * .012):.2f}"/></g>')
+    # 맨 위 꽃봉오리
+    g.append(f'<ellipse cx="0" cy="{top:.1f}" rx="{r * .11:.1f}" ry="{r * .17:.1f}" fill="{fill}" stroke="{stroke}" stroke-width=".7"/>')
+    g.append(f'<path d="M{-r * .1:.1f},{top + r * .1:.1f} Q0,{top + r * .02:.1f} {r * .1:.1f},{top + r * .1:.1f}" fill="none" '
+             f'stroke="{stroke}" stroke-width="{max(.6, r * .02):.2f}"/>')
+    return "".join(g)
+
+
 def _chev(cx, cy, half_w, depth, t, up=False, fill="url(#gGold)", stroke=GOLD_D, outline=False):
     """cy = 갈매기 꼭짓점. up=False면 아래로 향한 V(부사관 계급장과 같은 방향), True면 ∧."""
     s = -1 if up else 1
