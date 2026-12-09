@@ -88,6 +88,16 @@ def pointer(x0, y0, x1, y1, halo=True, dot=True):
     return g
 
 
+def ring_pointer(cx, cy, r, x1, y1):
+    """작은 부품을 흰 고리로 둘러 표시하고 고리 가장자리에서 글 쪽 (x1,y1)으로 설명선을 긋는다(2B 그림과 같은 방식).
+    점을 부품 위에 찍으면 22px 남짓한 휘장이 가려지므로 고리를 쓴다."""
+    dx, dy = x1 - cx, y1 - cy
+    dd = math.hypot(dx, dy)
+    sx, sy = cx + dx / dd * r, cy + dy / dd * r
+    return (pointer(sx, sy, x1, y1, halo=True, dot=False)
+            + f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>')
+
+
 def bracket(x, y0, y1, tick=9, c=MUTED, stub=10):
     """세로 괄호 ] (왼쪽의 묶음을 가리킴) + 오른쪽으로 짧은 선. 반환 (svg, 글 시작 x, 가운데 y)."""
     ym = (y0 + y1) / 2
@@ -162,9 +172,10 @@ def shirt_vignette(cx, cy, r, uid="sv"):
     """셔츠 원단 동그라미 안에 셔츠 견장대 끝(흰 단추) + 같은 암록 슬라이드."""
     cid = f"{uid}Clip"
     defs = f'<clipPath id="{cid}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
-    rk, sv = rank_svc(.22, .34)
-    sl, _ = closeup_slide(cx, cy - r + 10, 50, 150, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
-                          top_svg=rk, bottom_svg=sv, top_dy=42, bottom_dy=107, ew=2.4, strap_w=42, tip=18)
+    # 보고서 크기(가로 660px)에서도 계급장·근속 표지가 알아보이게 슬라이드를 원 안에서 크게(60×180) 둔다
+    rk, sv = rank_svc(.265, .41)
+    sl, _ = closeup_slide(cx, cy - r + 8, 60, 180, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
+                          top_svg=rk, bottom_svg=sv, top_dy=50, bottom_dy=128, ew=2.8, strap_w=50, tip=22)
     g = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{SHIRT}"/>'
          f'<g clip-path="url(#{cid})"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#twillD)"/>{sl}</g>'
          f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
@@ -184,36 +195,37 @@ def fig_1B_nco_kit():
     for sx in (-1, 1):
         bx = BADGE_AT[0] if sx < 0 else 1000 - BADGE_AT[0]
         ov.append(f'<g transform="translate({bx},{BADGE_AT[1]})">{wreath_branch_mark(BADGE_R)}</g>')
-    win, js = (225, 84, 775, 548), 1.0
-    d, body, J = jacket_view("k1", win, js, (270, 182), "".join(ov), base=DEEP, cuff="none", strap="plain")
+    # 자르기 경계: 둘째 단추(재킷 y 533~555)가 다 보이고 조금 아래에서 자른다(반쯤 잘린 단추가 남지 않게).
+    win, js = (225, 84, 775, 576), 1.0
+    d, body, J = jacket_view("k1", win, js, (270, 160), "".join(ov), base=DEEP, cuff="none", strap="plain")
     defs += d
     g.append(body)
     jx_mid = J(500, 0)[0]
-    jy_bot = J(0, win[3])[1]
-    g.append(text(jx_mid, jy_bot + 54, "정복은 지금 흑녹 그대로", 30, 800, INK, "middle"))
+    BOT = 702                       # 아래 글 기준선(가운데 글과 '셔츠에도'를 같은 높이에)
+    g.append(text(jx_mid, BOT, "정복은 지금 흑녹 그대로", 30, 800, INK, "middle"))
 
-    # ── 왼쪽 위: 칼라 휘장(확대) + 설명. 설명선은 견장대 아래로 지나가게 왼쪽 아래로 내린다.
-    bxc, byc = J(BADGE_AT[0] - 10, BADGE_AT[1] + 2)
-    icx, icy, icr = 152, 236, 50
+    # ── 왼쪽 위: 칼라 휘장(확대) + 설명. 상의의 휘장은 흰 고리로 두르고, 설명선은 견장대 끝 아래로 지나가게 왼쪽 아래로 내린다.
+    icx, icy, icr = 152, 216, 56
     g.append(f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="{DEEP}"/>'
              f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="url(#twill)"/>'
-             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(36)}</g>')
-    lab_y = 340
-    g.append(pointer(bxc, byc, 266, lab_y - 11))
+             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(40)}</g>')
+    lab_y = 322
+    bxc, byc = J(*BADGE_AT)
+    g.append(ring_pointer(bxc, byc, 16, 266, lab_y - 11))
     g.append(text(256, lab_y, f'<tspan fill="{AMROK}">+</tspan> 칼라 휘장 한 쌍', 32, 800, INK, "end"))
 
     # ── 왼쪽 아래: 같은 슬라이드를 셔츠 견장대에
-    vcx, vcy, vr = 152, 528, 112
+    vcx, vcy, vr = 152, 524, 116
     vd, vg = shirt_vignette(vcx, vcy, vr)
     defs += vd
     g.append(vg)
-    g.append(text(vcx, vcy + vr + 50, "셔츠에도", 30, 800, INK, "middle"))
+    g.append(text(vcx, BOT, "셔츠에도", 30, 800, INK, "middle"))
 
-    # ── 오른쪽: 견장 슬라이드 확대(위 = 목 쪽)
+    # ── 오른쪽: 견장 슬라이드 확대(위 = 목 쪽). 슬라이드 아래 끝을 상의 자르기 경계(y 652)에 맞춘다.
     scx, sw_, sL = 912, 140, 420
     rk3, sv3 = rank_svc(.64, 1.05)
     over = mix(DEEP, "#FFFFFF", .06)
-    sl, ys = closeup_slide(scx, 134, sw_, sL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
+    sl, ys = closeup_slide(scx, 142, sw_, sL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
                            top_svg=rk3, bottom_svg=sv3, top_dy=118, bottom_dy=300)
     g.append(sl)
     g.append(text(scx, 102, f'<tspan fill="{AMROK}">+</tspan> 견장 슬라이드', 32, 800, INK, "middle"))
@@ -261,11 +273,14 @@ def seam_allowance(side=1):
     x_end = 352 + (316 - 352) * (y_end - 322) / (668 - 322)
     sl = f"M{X(352 - 9)},{338} L{X(x_end - 9):.1f},{y_end}"
     st = 'fill="none" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="2.4" stroke-dasharray="7 5"'
-    # 허리 주머니 뚜껑(재킷 좌표 x 532~640, y 600~654) 위로는 점선을 그리지 않는다
+    # 허리 주머니 뚜껑(재킷 좌표 x 532~640, y 600~654)과 가슴 주머니(뚜껑 포함 x 557~643, y 340~468) 위로는
+    # 점선을 그리지 않는다. 가슴 주머니 오른쪽 끝이 옆선에 거의 붙어 있어 그 높이에서는 점선이 주머니를 지나가기 때문.
     fx0 = 532 if s > 0 else 360
+    cx0 = 562 if s > 0 else 362
     mask = (f'<mask id="seamMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">'
             f'<rect width="1000" height="1000" fill="#fff"/>'
-            f'<path d="{path([(fx0 - 3, 597), (fx0 + 111, 597), (fx0 + 111, 643), (fx0 + 54, 657), (fx0 - 3, 643)])}" fill="#000"/></mask>')
+            f'<path d="{path([(fx0 - 3, 597), (fx0 + 111, 597), (fx0 + 111, 643), (fx0 + 54, 657), (fx0 - 3, 643)])}" fill="#000"/>'
+            f'<rect x="{cx0 - 8}" y="336" width="92" height="138" fill="#000"/></mask>')
     return mask + f'<path d="{body}" {st} mask="url(#seamMask)"/><path d="{sl}" {st}/>'
 
 
@@ -332,8 +347,9 @@ def fig_1D_care_spec():
     win, js = (222, 82, 778, 802), 0.92
     rk, sv = rank_svc(.165, .21)
     over_line = mix(DEEP, "#FFFFFF", .42)
+    # 슬라이드는 양 어깨 모두에 끼운다(한쪽만 그리면 '한쪽 어깨에만 다는 것'으로 읽힘). ③은 화면 왼쪽 것을 가리킨다.
     ov = (waist_tab(-1) + seam_allowance(1) + care_label_spot()
-          + strap_slide(-1, mix(DEEP, "#FFFFFF", .12), over_line, rk, sv, ew=1.8, stitch=over_line))
+          + "".join(strap_slide(s, mix(DEEP, "#FFFFFF", .12), over_line, rk, sv, ew=1.8, stitch=over_line) for s in (-1, 1)))
     d, body, J = jacket_view("d1", win, js, (24, 40), ov, defs_fix=lambda s: s.replace(gold_grad("d1Gold"), matte_grad("d1Gold")),
                              base=DEEP, cuff="mugung", strap="plain")
     defs += d
