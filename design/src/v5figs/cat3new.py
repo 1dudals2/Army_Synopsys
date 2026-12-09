@@ -117,9 +117,9 @@ def slide(x, y, w, L, top_svg, bottom_svg, top_y, bottom_y, uid="sl"):
 # 옛 그림의 근속 표지·괄호·점선 연결선은 지웠다. 확대 슬라이드는 남녀 한 치수(작은 견장 115×50mm 이하)라 약 2.3 : 1.
 # 라벨 4개: '양 어깨 같게' · '계급장만' · '근속은 가슴 휘장(3E)' · '남녀 한 치수(작은 견장 115×50mm 이하)'.
 DEEP = COLORS["deepgreen"][1]          # 지금 흑녹 #1E2823
-B_JS, B_WIN, B_AT = 1.18, (232, 84, 768, 500), (24, 42)     # 재킷 배율·창(재킷 좌표)·화면 왼쪽 위
+B_JS, B_WIN, B_AT = 1.18, (232, 84, 768, 500), (50, 50)     # 재킷 배율·창(재킷 좌표)·화면 왼쪽 위(좌우 여백 약 74px로 가운데)
 B_RJ = .17                             # 재킷 슬라이드 위 계급장 배율(1B는 .18)
-B_SCX, B_STOP, B_SW, B_SL = 905, 40, 128, 296   # 확대 슬라이드: 가운데 x, 견장대 끝 y, 폭, 길이(약 2.3 : 1)
+B_SCX, B_STOP, B_SW, B_SL = 931, 48, 128, 296   # 확대 슬라이드: 가운데 x, 견장대 끝 y, 폭, 길이(약 2.3 : 1)
 B_RS, B_RDY = .60, 104                 # 확대 슬라이드 계급장 배율(폭 약 72px = 슬라이드 폭의 56%) · 슬라이드 위 끝에서 가운데까지
 
 
@@ -204,7 +204,7 @@ def chest_cell(cx, y, w, h, uid="bc"):
     for k in range(3):
         g.append(f'<rect x="{sx + k * (seg + gp):.1f}" y="{ty + th / 2 - sh / 2:.1f}" width="{seg}" height="{sh}" rx="{sh / 2}" '
                  f'fill="{NAME_DASH}"/>')
-    bd = 60
+    bd = 64
     g.append(f'<g transform="translate({tcx:.1f},{ty + th + 8 + bd / 2:.1f})">{svc_badge(20, bd)}</g>')
     return "".join(g)
 
@@ -230,7 +230,7 @@ def fig_3B_shoulder_both():
     g.append(text(B_SCX + B_SW / 2 + 24, ys + B_RDY + 11, "계급장만", 32, 800, INK))
 
     # 오른쪽 아래: 작은 가슴 칸(이름표 아래 3E 20년 휘장) — 근속은 어깨가 아니라 가슴에서 따로
-    cy0, cw, ch = ys + B_SL + 34, 236, 142
+    cy0, cw, ch = ys + B_SL + 30, 244, 150
     g.append(chest_cell(B_SCX, cy0, cw, ch))
     g.append(text(B_SCX, cy0 + ch + 44, "근속은 가슴 휘장(3E)", 28, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
@@ -306,9 +306,12 @@ def fig_3C_sleeve_service():
 # sleeve_side 1cm ≈ 16.6px: 수장 폭 2.8cm(46px), 소매 끝에서 7cm(116px). 부사관 수장은 같은 폭·같은 자리에 암록 띠를 깔고
 # 위아래에 얇은 금 테(3px ≈ 1.8mm)를 둔 뒤 같은 자수를 그대로 얹는다(자수 높이는 띠의 약 72%라 금 테와 닿지 않음).
 # 소매에 근속 표지는 없다(근속은 3E 가슴 휘장). 라벨 4개: 두 소매 이름 · '암록 바탕 + 금 무궁화' · '소매 끝에서 7cm'.
-CB_K, CB_H = 1.4, 420                  # 소매 확대 배율, 소매 길이(sleeve_side 단위)
+# 검토 뒤 고침: 소매 윗부분(빈 천)이 그림 높이의 절반 가까이라 수장 비교가 아래로 몰려 보였다 → 소매를 420 → 330으로 줄이고
+# 배율을 1.4 → 1.5로 키웠다(수장은 여전히 소매 끝에서 7cm). 오른쪽 설명선 끝점이 금 잎 위에 얹혀 자수만 가리키는 것처럼
+# 보였다 → 띠 위아래 금 테를 묶는 괄호로 바꿔 띠 전체(암록 바탕 + 금 무궁화)를 가리킨다.
+CB_K, CB_H = 1.5, 330                  # 소매 확대 배율, 소매 길이(sleeve_side 단위)
 CB_GL = 3.0                            # 암록 띠 위아래 금 테 굵기(sleeve_side 단위)
-CB_XS, CB_TOP = (222, 712), 36         # 두 소매의 왼쪽 위 끝(화면)
+CB_XS, CB_TOP = (214, 690), 72         # 두 소매의 왼쪽 위 끝(화면)
 ARROW = "#9AA09B"                      # 굵은 회색 화살표(지금 → 제안)
 
 
@@ -358,13 +361,10 @@ def fig_3C_nco_cuffband():
     g.append(f'<path d="M{ax0:.1f},{ay:.1f} L{ax1 - hd + 2:.1f},{ay:.1f}" stroke="{ARROW}" stroke-width="12" fill="none"/>'
              f'<path d="M{ax1 - hd:.1f},{ay - hd * .85:.1f} L{ax1:.1f},{ay:.1f} L{ax1 - hd:.1f},{ay + hd * .85:.1f} Z" fill="{ARROW}"/>')
 
-    # 오른쪽 소매 띠 → '암록 바탕 + 금 무궁화'(두 줄)
-    bx = X(1, 200 - left_edge(yc)) - 10
-    tx = X(1, 200) + 34
-    g.append(f'<path d="M{bx:.1f},{ay:.1f} L{tx - 10:.1f},{ay:.1f}" stroke="#FFFFFF" stroke-width="5.5" fill="none" '
-             f'stroke-linecap="round"/>'
-             f'<path d="M{bx:.1f},{ay:.1f} L{tx - 10:.1f},{ay:.1f}" stroke="{MUTED}" stroke-width="2.2" fill="none"/>'
-             + dot(bx, ay))
+    # 오른쪽 소매 띠 → '암록 바탕 + 금 무궁화'(두 줄): 띠 위아래 끝(금 테)을 묶는 괄호
+    kx = X(1, 200 - left_edge(yc)) + 16
+    g.append(bracket(kx, Y(yc - bh / 2), Y(yc + bh / 2), tick=10))
+    tx = kx + 16
     g.append(text(tx, ay - 8, "암록 바탕", 28, 800, INK))
     g.append(text(tx, ay + 28, "+ 금 무궁화", 28, 800, INK))
 

@@ -421,7 +421,9 @@ def fig_4B_heritage_label():
     crop = (240, 84, 760, 500)                     # 어깨 위 ~ 첫 단추 아래: 라벨이 있는 윗몸판을 크게
     jx0 = LX + LW + 30
     s = (W - 24 - jx0) / (crop[2] - crop[0])
+    # 1A 모습: 위 칼라·목 뒤 띠와 견장대까지 암록 + 금 테(options.json 1A, cat2 jacket_badged·4A·4D ①과 같게). 계급장은 넣지 않음
     d, jb, (jw, jh) = jacket_view("lb", crop, s, BLACK, AMROK, collar_fill=AMROK, back_collar=AMROK,
+                                  strap="accent", strap_edge=GOLD_T,
                                   extra=lining_window(win, lbl, None, "lw"), cuff="none")
     defs += d + lining_window_defs("lw", win)
     ty_gap, sub_gap = 62, 40                        # 재킷 아래 끝 → 설명 글 기준선, 설명 글 → 작은 글

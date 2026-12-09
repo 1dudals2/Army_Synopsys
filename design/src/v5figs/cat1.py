@@ -8,7 +8,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 공용 부품(gen_options_v5·gen_assets·gen_assets_v4)을 불러 쓴다. 1E를 위해 jacket_front()에 chest·lower·seams 인자를
 더했다(기본값은 예전과 같은 SVG). 실제 계급장은 rank_mark()로만 그린다.
 1B(1C 1단계)는 슬라이드에 계급장만 달고 칼라 휘장·근속 표지를 넣지 않는다.
-1D(기존 그림, 다시 그리지 않음)는 예전 근속 표지(잎 관 별 10년 + 사선 막대 ／ 3년)를 그대로 둔다.
+1D도 1B와 같은 암록 슬라이드(금 테 3mm)에 계급장만 단다(예전 근속 표지 잎 관 별 + 사선 막대는 지웠다).
 """
 
 W, H = 1200, 750
@@ -140,11 +140,6 @@ def shirt_button(cx, cy, r):
     return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="#ECEEEB" stroke="{SHIRT_DD}" stroke-width="1.4"/>'
             f'<circle cx="{cx - r * .3:.1f}" cy="{cy - r * .25:.1f}" r="{r * .14:.1f}" fill="{SHIRT_DD}"/>'
             f'<circle cx="{cx + r * .3:.1f}" cy="{cy + r * .25:.1f}" r="{r * .14:.1f}" fill="{SHIRT_DD}"/>')
-
-
-def rank_svc(rank_scale, svc_s):
-    """슬라이드 내용: 위 = 상사 계급장, 아래 = 근속 19년(잎 관 별 1 + 사선 막대 3)."""
-    return rank_mark(3, False, rank_scale), svc_star_diag(19, s=svc_s)
 
 
 def matte_grad(gid="gGold"):
@@ -332,17 +327,20 @@ def wide_hanger(x, y, s=1.0):
 def fig_1D_care_spec():
     defs = matte_grad("gGold") + TWILL
     win, js = (222, 82, 778, 802), 0.92
-    rk, sv = rank_svc(.18, .23)
-    over_line = mix(DEEP, "#FFFFFF", .42)
+    # ③ 슬라이드: 1B(1C 1단계)·3B와 같은 암록 바탕 + 금 테 3mm. 위에는 금속 계급장(상사)만 단다.
+    # 예전 근속 표지(잎 관 별 + 사선 막대)는 지웠다. 근속은 ③ 3E 근속 휘장(가슴)으로 보인다.
+    # 흑녹 견장대 끝(단추)은 슬라이드 밖으로 드러난다(1B와 같음). 금 테 굵기는 화면에서 1B(배율 1.0, 2.4px)와 같게 2.4 / 0.92.
+    rk = rank_mark(3, False, .18)
     # 슬라이드는 양 어깨 모두에 끼운다(한쪽만 그리면 '한쪽 어깨에만 다는 것'으로 읽힘). ③은 화면 왼쪽 것을 가리킨다.
     ov = (waist_tab(-1) + seam_allowance(1) + care_label_spot()
-          + "".join(strap_slide(s, mix(DEEP, "#FFFFFF", .12), over_line, rk, sv, ew=1.8, stitch=over_line) for s in (-1, 1)))
+          + "".join(strap_slide(s, AMROK, GOLD_P, rk, ew=round(2.4 / js, 2)) for s in (-1, 1)))
     d, body, J = jacket_view("d1", win, js, (24, 40), ov, defs_fix=lambda s: s.replace(gold_grad("d1Gold"), matte_grad("d1Gold")),
                              base=DEEP, cuff="mugung", strap="plain")
     defs += d
     g = [body]
     # 번호 표지(재킷 위). ③ 설명선은 어두운 견장 위 끝점이 보이게 1B와 같은 흰 테 점 + 흰 바탕선을 쓴다.
-    sx, sy = J(*strap_pt(-1, 70))
+    # 끝점은 계급장(t 약 35~58) 바로 옆(t 70)이면 660px에서 계급장에 붙어 보여, 근속 표지를 지워 빈 슬라이드 가운데(t 86)로 옮겼다.
+    sx, sy = J(*strap_pt(-1, 86))
     m3 = (J(338, 98))
     g.append(pointer(sx, sy, m3[0] + 8, m3[1] + 14, halo=True, dot=True))
     marks = [
