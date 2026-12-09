@@ -112,6 +112,23 @@ def svc_up(years, s=1.0, star_sp=3.9):
     return "".join(g)
 
 
+def svc_up_h(years, s=1.0):
+    """svc_up(years, s) 그림의 전체 높이(별 칸 + 사이 + ∧ 묶음)."""
+    ns, rest = divmod(years, 10)
+    nc = rest // 3
+    star_h = 13 * s * 3.4 if ns else 0
+    chev_h = (16 * s + SVC_T * s + (nc - 1) * 12 * s) if nc else 0
+    return star_h + (14 * s if ns and nc else 0) + chev_h
+
+
+def svc_up_dy(years, all_years, s=1.0):
+    """별과 ∧가 함께 있는 칸끼리 잎 관 별 높이를 맞추는 세로 이동값(그중 가장 높은 그림은 칸 가운데 그대로)."""
+    both = [y for y in all_years if y >= 10 and (y % 10) // 3]
+    if years not in both:
+        return 0
+    return (svc_up_h(years, s) - max(svc_up_h(y, s) for y in both)) / 2
+
+
 def svc_bare(years, s=1.0):
     """사용자 제안 그대로: 맨 별 = 10년, 아래로 향한 V 갈매기 = 3년. 헷갈림 점검용 예시(근속 표지로 쓰지 않음)."""
     return svc_stars_chevrons(years, s=s)
@@ -166,10 +183,11 @@ def fig_shoulder_pair(base=BLACK, rank=(3, False, "상사"), years=19, strap_bas
 
 # ───────────────────────── 별·V 근속 표시의 헷갈림 점검 ─────────────────────────
 def fig_star_chevron_check(base=BLACK):
-    """행 = 하사 6년차·상사 19년차·원사 20년차. 열 = ① 제안 그대로 / 헷갈릴 수 있는 실제 계급장(빨간 판) / ② 구분 장치."""
-    rows = [("하사 6년차", 6, "중사", rank_mark(2, False, .66)),
-            ("상사 19년차", 19, "원사", rank_mark(3, True, .66)),
-            ("원사 20년차", 20, "소장(개념)", officer_board_content("star", 2, 1.1))]
+    """행 = 하사 근속 6년·상사 근속 19년·원사 근속 20년. 열 = ① 제안 그대로 / 헷갈릴 수 있는 실제 계급장(빨간 판) / ② 구분 장치.
+    행 이름은 두 줄(계급 / 근속 n년): 'n년차'는 'n번째 해(만 n-1년)'로도 읽혀 표지 개수와 어긋날 수 있고, 다른 그림의 '근속 19년'과 맞춘다."""
+    rows = [("하사", 6, "중사", rank_mark(2, False, .66)),
+            ("상사", 19, "원사", rank_mark(3, True, .66)),
+            ("원사", 20, "소장(개념)", officer_board_content("star", 2, 1.1))]
     bw, bl = 120, 186
     # 행 이름은 ① 견장 바로 왼쪽에 오른쪽 맞춤(이름과 견장 사이가 비지 않게), 전체를 가운데로: 좌우 여백 약 92
     c1, c3 = 346, 1006                      # ①·② 열 가운데
@@ -188,7 +206,8 @@ def fig_star_chevron_check(base=BLACK):
         for x, content in ((c1 - bw / 2, svc_bare(yrs, s=.85)), (rb_x, rsvg), (c3 - bw / 2, svc_diag(yrs, s=.9))):
             pb, cy = plate(x, y0, bw, bl, base, f"c{i}")
             g.append(pb + f'<g transform="translate({x + bw / 2:.1f},{cy:.1f})">{content}</g>')
-        g.append(text(c1 - bw / 2 - 34, cy + 11, lab, 32, 800, INK, "end"))
+        g.append(text(c1 - bw / 2 - 34, cy - 4, lab, 32, 800, INK, "end"))
+        g.append(text(c1 - bw / 2 - 34, cy + 32, f"근속 {yrs}년", 28, 600, INK, "end"))
         g.append(text(rb_x + bw + 20, cy + 11, rname, 32, 800, WARN))
     return svg(W, H, "".join(g), gold_grad() + TWILL, bg=PAPER)
 
@@ -212,9 +231,11 @@ def fig_safe_encodings(base=BLACK, years=(3, 6, 10, 13, 19, 26)):
         g.append(text(30, cy - 6, h1, 30, 800))
         g.append(text(30, cy + 32, h2, 26, 600, MUTED))
         for j, yr in enumerate(years):
-            x = gx0 + j * cw + 7
+            x = gx0 + j * cw + (cw - tw) / 2      # 칸을 연수 제목 아래 가운데에
             g.append(tile(x, y0, tw, th, base))
-            g.append(f'<g transform="translate({x + tw / 2:.1f},{cy:.1f})">{fn(yr)}</g>')
+            # 나) 행: 별 + ∧ 칸(13·19·26년)은 잎 관 별 높이를 맞춘다(∧ 개수에 따라 별이 오르내리지 않게; 가) 행처럼)
+            dy = svc_up_dy(yr, years, s=1.1) if i == 1 else 0
+            g.append(f'<g transform="translate({x + tw / 2:.1f},{cy + dy:.1f})">{fn(yr)}</g>')
     return svg(W, H, "".join(g), gold_grad() + TWILL, bg=PAPER)
 
 
