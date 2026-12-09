@@ -268,11 +268,12 @@ def fig_4A_milestones():
             ax = x + CW + G / 2
             g.append(arrow_h(ax - 40, ax + 40, lab_y - 12, c=MUTED, sw=5, head=18))
         g.append(text(round(x + CW / 2, 1), round(lab_y, 1), lab, 34, 800, INK, "middle"))
-    # 아래 띠: 한 줄 설명 + 작은 주의
+    # 아래 띠: 한 줄 설명 + 작은 주의. 계급장이 칸마다 바뀌어 처음에는 '진급 그림'으로 읽히므로(검토), 두 표지가
+    # 바뀌는 때를 함께 적는다(options.json 4A: 진급 때 계급장, 근속기장 받는 날 근속 휘장, 둘 다 가족이 달아 줌)
     by0, bh = round(lab_y + 28, 1), 70
     g.append(f'<rect x="{M}" y="{by0}" width="{W - 2 * M}" height="{bh}" rx="16" fill="#F4F6F3"/>')
     base_y = round(by0 + bh / 2 + 10, 1)
-    g.append(text(M + 28, base_y, "근속 휘장은 근속기장 받는 날 · 가족이 달아 줌", 28, 700, INK))
+    g.append(text(M + 28, base_y, "계급장은 진급 때 · 근속 휘장은 근속기장 받는 날 · 가족이 달아 줌", 28, 700, INK))
     g.append(text(W - M - 28, base_y, "계급은 예시", 26, 700, "#4C524D", "end"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
