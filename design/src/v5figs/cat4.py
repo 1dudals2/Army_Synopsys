@@ -73,10 +73,8 @@ def wedge_up(x, y, w, h, t, c=RED_1897, stroke=RED_D):
 
 
 def svc_h(years, s=1.0):
-    """svc_star_diag(years, s) 그림의 전체 높이."""
-    ns, rest = divmod(years, 10)
-    nd = rest // 3
-    return (13 * s * 3.4 if ns else 0) + (12 * s if ns and nd else 0) + (34 * s if nd else 0)
+    """svc_star_diag(years, s) 그림의 전체 높이(공용 svc_star_diag_h)."""
+    return svc_star_diag_h(years, s=s)
 
 
 def slide_content(n, years, rank_s, svc_s, rank_y, svc_top):
@@ -245,7 +243,7 @@ def fig_4B_heritage_label():
     crop = (226, 84, 774, 596)                     # 허리 주머니 뚜껑(600~) 위에서 자르고 흐림은 짧게: 둘째 단추(533~555)는 흐림 위에 온전히
     jx0 = LX + LW + 34
     s = (W - 24 - jx0) / (crop[2] - crop[0])
-    d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=lining_window(win, lbl, welt, "lw"), cuff="none")
+    d, jb, (jw, jh) = jacket_view("lb", crop, s, BLACK, AMROK, collar_fill=AMROK, extra=lining_window(win, lbl, welt, "lw"), cuff="none")  # 1A 추천안(흑색 + 암록 칼라)에 맞춤
     defs += d + lining_window_defs("lw", win)
     ty_gap = 66                                    # 재킷 아래 끝 → 설명 글 기준선
     JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 4

@@ -15,7 +15,7 @@ GOLD_P = "#C9A13E"                  # 가는 선·테두리용 금색
 NOTE_BG = "#F2F3F1"
 LINK = "#959C96"                    # 연결 점선: 흰 바탕과 검은 재킷 위 모두에서 보이는 회색
 DIVIDER = "#AFB4AE"                 # 칸 구분선
-COLLAR_3D = AMROK                   # 3D 재킷 칼라색(사양: 암록 칼라). 3B처럼 검정 칼라로 맞추려면 None
+COLLAR_3D = AMROK                   # 3D 재킷 칼라색: 1A 추천안(흑색 + 암록 칼라)에 맞춘다. 3B도 같은 암록 칼라
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 
 
@@ -122,7 +122,7 @@ def fig_3B_shoulder_both():
     jx0, jy0 = sxL + sw + 34, 70
     jw = (win[2] - win[0]) * js
     sxR = jx0 + jw + 34
-    d, body, J = jacket_view("q1", win, js, (jx0, jy0), base=BLACK, accent=AMROK, strap="accent",
+    d, body, J = jacket_view("q1", win, js, (jx0, jy0), back_collar=AMROK, collar_fill=AMROK, base=BLACK, accent=AMROK, strap="accent",
                              strap_edge=GOLD_P, cuff="none", strap_left=bundle_l, strap_right=bundle)
     defs += d
     g = [body]
@@ -130,8 +130,11 @@ def fig_3B_shoulder_both():
     # 확대 슬라이드 두 장(양 어깨에 같은 것) — 재킷 양옆, 각 어깨 쪽
     r_s, s_s = .75, .95
     top_y, bot_y = 186, 356
-    for sx, uid in ((sxL, "bL"), (sxR, "bR")):
-        g.append(slide(sx, sy, sw, sL, rank_mark(3, False, r_s), svc_star_diag(19, s=s_s), top_y, bot_y, uid=uid))
+    # 확대 슬라이드도 재킷 견장과 같은 마주 보는 짝: 화면 왼쪽(착용자 오른쪽) 것은 근속 표지를 좌우로 뒤집는다
+    svc_r = svc_star_diag(19, s=s_s)
+    svc_l = f'<g transform="scale(-1,1)">{svc_r}</g>'
+    for sx, uid, svc in ((sxL, "bL", svc_l), (sxR, "bR", svc_r)):
+        g.append(slide(sx, sy, sw, sL, rank_mark(3, False, r_s), svc, top_y, bot_y, uid=uid))
     # 재킷 견장 바깥 끝(점) → 같은 쪽 확대 슬라이드(점선)
     for side, edge_x in ((-1, sxL + sw), (1, sxR)):
         ex, ey = J(*strap_point(side, 0, 49))
@@ -143,7 +146,7 @@ def fig_3B_shoulder_both():
     c_r = sy + top_y
     r_top, r_bot = c_r + (25 - insignia_center_y(3)) * r_s, c_r + (151 - insignia_center_y(3)) * r_s
     R = 13 * s_s
-    half = (R * 3.4 + 12 * s_s + 34 * s_s) / 2     # svc_star_diag 전체 높이의 절반
+    half = svc_star_diag_h(19, s=s_s) / 2           # svc_star_diag 전체 높이의 절반
     c_s = sy + bot_y
     s_top, s_bot = c_s - half - (24 * s_s - R * 1.7), c_s + half   # 잎 관 잎 끝이 별 칸보다 조금 위로 나옴
     for (y0, y1), lab in (((r_top, r_bot), "계급"), ((s_top, s_bot), "근속 19년")):

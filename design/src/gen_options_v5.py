@@ -537,19 +537,51 @@ def svc_stars_bars_ticks(years, s=1.0, wreath=False):
     return "".join(g)
 
 
-def svc_star_diag(years, star_unit=10, diag_unit=3, s=1.0, wreath=True):
-    """잎 관 별 = star_unit년, 사선 막대(／) = diag_unit년. 별 줄 위, 사선 막대 줄 아래(가로로 나란히). (0,0) 기준."""
+DIAG_ANGLE = 45                        # 3년 사선 막대 기울기(세로에서). 정면도에서 견장이 가로로 누워도 사선으로 읽히게 45°
+DIAG_L, DIAG_T, DIAG_SP = 32, 8, 22     # 막대 길이·굵기·간격(s=1 기준)
+
+
+def diag_bar_h(s=1.0):
+    """사선 막대 줄의 보이는 높이."""
+    a = math.radians(DIAG_ANGLE)
+    return (DIAG_L * math.cos(a) + DIAG_T * math.sin(a)) * s
+
+
+def diag_bars(nd, y, s=1.0, fill="url(#gGold)", stroke=GOLD_D):
+    """3년 사선 막대(／) nd개를 가로로 나란히. y = 막대 줄 윗선, x 가운데 0. 끝은 막대에 수직으로 자른다."""
+    L, t, sp = DIAG_L * s, DIAG_T * s, DIAG_SP * s
+    cy = y + diag_bar_h(s) / 2
+    span = (nd - 1) * sp
+    g = []
+    for k in range(nd):
+        cx = -span / 2 + k * sp
+        g.append(f'<rect x="{cx - t / 2:.1f}" y="{cy - L / 2:.1f}" width="{t:.1f}" height="{L:.1f}" rx="{t * .12:.1f}" '
+                 f'transform="rotate({DIAG_ANGLE} {cx:.1f} {cy:.1f})" fill="{fill}" stroke="{stroke}" stroke-width=".8"/>')
+    return "".join(g)
+
+
+def svc_star_diag_h(years, star_unit=10, diag_unit=3, s=1.0, wreath=True):
+    """svc_star_diag(years, ...) 그림의 전체 높이(별 칸 + 사이 + 막대 줄)."""
     ns, rest = divmod(years, star_unit)
     nd = rest // diag_unit
     R = 13 * s
     star_h = (R * 3.4 if wreath else R * 2.1) if ns else 0
-    dh, dw, dt, dsp = 34 * s, 16 * s, 8 * s, 19 * s      # 사선 막대 높이·기울기 폭·굵기·간격
     gap = 12 * s if ns and nd else 0
-    total = star_h + gap + (dh if nd else 0)
-    y = -total / 2
+    return star_h + gap + (diag_bar_h(s) if nd else 0)
+
+
+def svc_star_diag(years, star_unit=10, diag_unit=3, s=1.0, wreath=True, star_sp=3.9):
+    """잎 관 별 = star_unit년, 사선 막대(／, 45°) = diag_unit년. 별 줄 위, 사선 막대 줄 아래(가로로 나란히). (0,0) 기준.
+    star_sp: 별 사이(R 배수). 3.9면 20·26년의 잎 관 두 개가 붙지 않는다."""
+    ns, rest = divmod(years, star_unit)
+    nd = rest // diag_unit
+    R = 13 * s
+    star_h = (R * 3.4 if wreath else R * 2.1) if ns else 0
+    gap = 12 * s if ns and nd else 0
+    y = -svc_star_diag_h(years, star_unit, diag_unit, s, wreath) / 2
     g = []
     if ns:
-        sp = R * 3.6 if wreath else R * 2.5
+        sp = R * star_sp if wreath else R * 2.5
         for k in range(ns):
             cx = (k - (ns - 1) / 2) * sp
             if wreath:
@@ -558,12 +590,7 @@ def svc_star_diag(years, star_unit=10, diag_unit=3, s=1.0, wreath=True):
                 g.append(f'<path d="{star(cx, y + star_h / 2, R, R * 0.42)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
         y += star_h + gap
     if nd:
-        span = (nd - 1) * dsp
-        for k in range(nd):
-            cx = -span / 2 + k * dsp
-            x0, x1 = cx - dw / 2, cx + dw / 2
-            g.append(f'<path d="M{x0:.1f},{y + dh:.1f} L{x1 - dt:.1f},{y:.1f} L{x1:.1f},{y:.1f} L{x0 + dt:.1f},{y + dh:.1f} Z" '
-                     f'fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        g.append(diag_bars(nd, y, s))
     return "".join(g)
 
 
