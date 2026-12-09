@@ -198,6 +198,10 @@ def swatch_tile(x, y, s=64, rx=10):
 # 검토 뒤 고침: 뚜껑 쪽으로 내리고(아래 끝 336, 뚜껑 윗선 340) 왼쪽으로 옮겨 라펠 선과 수직 거리 약 2(3E 4.5px, 3F 7px)를 둔다.
 # 폭 52는 3F 글자('홍길동 2009' 약 146px)가 3.3배에서 양옆 약 13px 여유를 갖게 그대로 둔다. 주머니 가운데(400)에서 5.5 비켜남.
 TAG = (394.5, 330, 52, 12)
+# 3E 칸 이름표: 위 TAG는 주머니 가운데(400)에서 5.5 비켜나 있어, 3E 칸에서 이름표와 뚜껑 단추·휘장(주머니 가운데)의 세로 줄이
+# 어긋나 보였다(독립 검토·제미나이 3차 2번). 새 자리 규칙은 '이름표 아랫변에서 같은 거리만큼 아래 가운데'이므로, 3E 칸만
+# svc3e TAG3와 같은 값(주머니 가운데, 폭 46 = 라펠 선과 약 1.2 띄움)을 쓴다. 3F 칸은 글자 폭 때문에 TAG 그대로.
+TAG_E = (400, 332, 46, 12)
 
 
 def _lapel_gap(cx, cy, w, h, sw):
@@ -217,14 +221,22 @@ def name_tag(J, cx, cy, w, h, sw=1.6):
 
 
 NAME_DASH = "#A3A9AE"   # 3E 이름표의 이름 자리 선: 흰색이면 창 안에서 가장 밝아 휘장보다 먼저 눈에 띄어(검토) 회색으로 낮춤
+# 3E 칸 맞주름(주머니 가운데 두 세로선, jacket_front 그대로 x 392·408): 휘장이 두 선 사이에 걸려 보고서 크기에서 세로 띠에
+# 매달린 것처럼 보였다(3E_service_badge·4A·3B 가슴과 같은 문제, 독립 검토). 자리·굵기는 그대로 두고 색만 옅게(재킷 검정에
+# 흰색 15%, 외곽선 30%) — svc3e PLEAT_C·cat4 MS_PLEAT_C와 같은 값. 3F·3H 칸은 주머니에 휘장이 없어 그대로 둔다.
+E_PLEAT = '<path d="M392,360 L392,466 M408,360 L408,466" stroke="'
+E_PLEAT_C = mix(BLACK, "#FFFFFF", .15)
 
 
 def panel_3E():
     i = 0
     x = COL_X[i]
     d, body, J = same_jacket("e", (335, 285, 455, 285 + CROP_E / 2.2), 2.2, (x, WIN_Y))
+    assert body.count(E_PLEAT) == 1, "jacket_front()의 착용자 오른쪽 가슴 주머니 맞주름 선을 찾지 못함"
+    ip = body.index(E_PLEAT) + len(E_PLEAT)
+    body = body[:ip] + E_PLEAT_C + body[body.index('"', ip):]   # 맞주름 색만 옅게(E_PLEAT_C, 위 설명)
     g = [body]
-    tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG)
+    tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG_E)
     g.append(tag)
     # 이름 자리: 글자 대신 짧은 가로선 3개(그림 글자는 26px 이상이어야 해서). 3F '홍길동' 세 글자와 같은 수
     tcy, seg, gap = (ty0 + ty1) / 2, 20, 11

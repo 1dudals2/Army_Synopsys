@@ -188,6 +188,10 @@ MM = .76                         # 재킷 도식 1mm(px). jacket_front() 주석�
 MS_BADGE_D = 20                  # svc3e.py와 같은 값: 휘장 지름(재킷 좌표, 10·20년, 30년은 36/32배)
 MS_BTN_RE = re.compile(r'<circle cx="400" cy="368" r="7\.5" ([^>]*)/>')   # jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추
 MS_BTN_DIM = .35                 # 단추 위 반투명 검정(위 설명)
+# 맞주름(주머니 가운데 두 세로선, jacket_front x 392·408): 외곽선과 같은 밝기면 660px에서 휘장·점선 원이 세로 띠에 매달린
+# 것처럼 보였다(제미나이 3차 1번). 자리·굵기는 그대로, 색만 옅게(재킷 검정에 흰색 15%, 외곽선은 30%). svc3e PLEAT_C와 같은 값
+MS_PLEAT = '<path d="M392,360 L392,466 M408,360 L408,466" stroke="'
+MS_PLEAT_C = mix(BLACK, "#FFFFFF", .15)
 MS_WIN_BG = "#EEF1ED"            # 어깨 조각 바탕(어깨선 위 = 재킷 밖)
 MS_BREAK_LINE = "#9AA09B"        # 생략 물결선(svc3e 화살표와 같은 회색)
 
@@ -254,6 +258,9 @@ def fig_4A_milestones():
         body, nb = MS_BTN_RE.subn(lambda m: m.group(0) + f'<circle cx="400" cy="368" r="8.1" fill="{BLACK}" '
                                             f'opacity="{MS_BTN_DIM}"/>', body)
         assert nb == 1, "jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추를 찾지 못함"
+        assert body.count(MS_PLEAT) == 1, "jacket_front()의 착용자 오른쪽 가슴 주머니 맞주름 선을 찾지 못함"
+        ip = body.index(MS_PLEAT) + len(MS_PLEAT)
+        body = body[:ip] + MS_PLEAT_C + body[body.index('"', ip):]
         inner = [body]
         tag, (tx0, ty0, tx1, ty1) = name_tag(J, *MS_TAG, sw=round(2 * k, 2))
         inner.append(tag)

@@ -190,12 +190,14 @@ C_WIN = (344, 318, 456, 440)           # 재킷 좌표 창(112 × 122): 이름�
 C_LINE = ('stroke-width="2.2"', 'stroke-width="1.2"')   # 칸 안 재킷 외곽선(뚜껑·주머니·라펠)을 가늘게: 작은 칸에서 휘장보다 먼저 보이지 않게
 C_BTN = '<circle cx="400" cy="368" r="7.5" '            # jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추(크기·자리 그대로)
 C_BTN_DIM = .35                        # 단추 위 반투명 검정: 보고서 크기에서 금색 단추가 작은 휘장보다 먼저 보여서(4A와 같은 값)
+C_PLEAT = '<path d="M392,360 L392,466 M408,360 L408,466" stroke="'   # jacket_front()의 착용자 오른쪽 가슴 주머니 맞주름 두 선
+C_PLEAT_K = .15                        # 맞주름 색 = 흑녹에 흰색 15%(외곽선 30%): 휘장이 세로 띠에 매달려 보이지 않게(3E·4A와 같은 값)
 
 
 def chest_cell(cx, y, uid="bc"):
     """작은 가슴 칸(흑녹 상의, 착용자 오른쪽 가슴): 이름표(이름 자리 회색 선 3개, 3E 그림과 같은 표현) · 주머니 뚜껑과 단추 ·
     뚜껑 아래 주머니 몸판 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위로 라펠이 지나가 가슴임을 보인다.
-    크기는 C_WIN × C_JS(가로 약 202 · 세로 약 220px). 재킷 외곽선은 가늘게(C_LINE), 뚜껑 단추는 조금 눌러(C_BTN_DIM)
+    크기는 C_WIN × C_JS(가로 약 202 · 세로 약 220px). 재킷 외곽선은 가늘게(C_LINE), 맞주름은 옅게(C_PLEAT_K), 뚜껑 단추는 조금 눌러(C_BTN_DIM)
     뚜껑은 옅은 윤곽 + 단추로 뒤에 서고 휘장이 앞에 선다. 반환 (defs, svg, 칸 높이)."""
     from svcnew import NAME_DASH, name_tag, svc_badge      # 읽기만
     from svc3e import POCKET_CY, TAG3                       # 읽기만: 3E_service_badge 그림의 이름표·휘장 자리
@@ -208,6 +210,9 @@ def chest_cell(cx, y, uid="bc"):
     assert i >= 0, "jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추를 찾지 못함"
     j = body.index("/>", i) + 2
     body = body[:j] + f'<circle cx="400" cy="368" r="8.1" fill="{BLACK}" opacity="{C_BTN_DIM}"/>' + body[j:]
+    assert body.count(C_PLEAT) == 1, "jacket_front()의 착용자 오른쪽 가슴 주머니 맞주름 선을 찾지 못함"
+    ip = body.index(C_PLEAT) + len(C_PLEAT)
+    body = body[:ip] + mix(DEEP, "#FFFFFF", C_PLEAT_K) + body[body.index('"', ip):]
     rect = f'x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h:.1f}"'
     d += f'<clipPath id="{uid}C"><rect {rect} rx="14"/></clipPath>'
     k = C_JS / 2.7                                          # svc3e 가슴 확대(2.7배 기준)의 이름표 선 굵기·이름 자리 선을 이 배율로
