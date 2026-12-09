@@ -4,7 +4,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
   python3 design/src/v5figs/svcnew.py [key ...]   → design/v5/<key>.svg
 
 같은 재킷(흑색 #15171A, 암록 칼라 #2A5034)의 부분 그림 네 칸. 화면 왼쪽 = 착용자 오른쪽.
-  3E 연륜 휘장: 착용자 오른쪽 가슴(이름표 아래, 윗주머니 가운데) 20년 휘장 + 아래 10→20→30년 견본(바꿔 단다는 화살표)
+  3E 연륜 휘장: 착용자 오른쪽 가슴(이름표 아래, 윗주머니 가운데) 20년 휘장 + 창 아래 띠에 10→20→30년 견본(바꿔 단다는 화살표)
   3F 임관 연도: 이름표 확대(홍길동 2009)
   3G 어깨 5년 잎: 견장대 확대, 상사 계급장 아래 띄워서 무궁화 잎 4장(20년, 잎 관 아래 절반)
   3H 지금대로: 착용자 왼쪽 가슴 약장 열, 근속기장(파란 바탕 흰 줄 2) 하나만 흰 테, 나머지 흐리게
@@ -30,13 +30,17 @@ OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
 # 칸 배치: 가로 4칸(폭 264). 사양은 창 y 36~432(264×396)·견본 452~516·라벨 572/616이었으나, 그러면 위 여백 36에 아래가
-# 약 130px 비어 그림이 위로 쏠린다(같은 보고서의 3C·3D는 위 64~96·아래 90~100). 그래서 창을 y 60부터 420px로 늘리고
-# (재킷 확대 배율·창 위 끝은 사양 그대로라 창마다 아래로 조금 더 보인다: 3E·3H는 주머니 끝까지) 견본·라벨을 같은 간격으로 내렸다.
+# 약 130px 비어 그림이 위로 쏠린다(같은 보고서의 3C·3D는 위 64~96·아래 90~100). 그래서 창을 y 60부터 내렸다.
+# 검토 뒤 고침(제미나이 5번·1번): 3E만 창 아래에 견본 줄이 있어 3F~3H 창 아래 140px가 비고 라벨이 창과 떨어져 보였고,
+# 추천인 3E 창이 다른 칸보다 작아 보였다. 그래서 네 칸 창을 모두 같은 높이(504)로 하고, 3E는 그 안을 재킷 420px +
+# 아래 견본 띠 84px(연한 녹회색)로 나눴다. 암록 테가 재킷과 견본을 함께 둘러 3E가 한 덩어리 '추천 칸'으로 읽힌다.
+# 재킷 확대 배율·창 위 끝은 사양 그대로라 3F~3H는 아래로 조금 더 보인다.
 COL_X = (36, 324, 612, 900)
 COL_W = 264
-WIN_Y, WIN_H = 60, 420
-SW_Y = WIN_Y + WIN_H + 20           # 3E 견본 줄 위 끝(창 아래 20px), 높이 64
-LAB_Y = SW_Y + 64 + 56              # 큰 라벨 기준선(견본 아래 56px, 사양과 같은 간격)
+WIN_Y, WIN_H = 68, 504                # 위 여백 68 · 아래 여백 약 74(작은 라벨 아래 끝 약 676)
+CROP_E = 420                        # 3E 창 안 재킷 부분 높이(그 아래 84px = 견본 띠)
+STRIP = "#EDF2EE"                   # 3E 견본 띠 바탕(흰 바탕과 구별되는 연한 녹회색)
+LAB_Y = WIN_Y + WIN_H + 56          # 큰 라벨 기준선(창 아래 56px, 사양과 같은 간격)
 SUB_Y = LAB_Y + 44                  # 작은 라벨 기준선
 BACK_COLLAR = 'd="M432,108 Q500,86 568,108 L560,122 Q500,104 440,122 Z" fill="'   # jacket_front()의 목 뒤 칼라 띠
 
@@ -189,9 +193,19 @@ def swatch_tile(x, y, s=64, rx=10):
             f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="{rx}" fill="url(#twill)"/>')
 
 
-# 이름표(재킷 좌표 가운데 x, y, 폭, 높이). 사양은 (400, 324, 56, 12)이나, 재킷 도식의 넓은 라펠 선이 오른쪽 위 모서리를
-# 지나가서(y 318에서 x 420) 이름표가 라펠에 걸쳐 보였다 → 3·2만큼 옮기고 폭을 52로 줄여 선과 떨어뜨렸다.
-TAG = (397, 326, 52, 12)
+# 이름표(재킷 좌표 가운데 x, y, 폭, 높이). 사양은 (400, 324, 56, 12)이나, 재킷 도식의 넓은 라펠 선(TIP→BREAK)이 오른쪽 위
+# 모서리를 지나가서 이름표가 라펠에 걸쳐 보였다. 처음 고친 (397, 326, 52)도 모서리가 라펠 선에 약 2.3 겹쳤다(3E 5px, 3F 7px).
+# 검토 뒤 고침: 뚜껑 쪽으로 내리고(아래 끝 336, 뚜껑 윗선 340) 왼쪽으로 옮겨 라펠 선과 수직 거리 약 2(3E 4.5px, 3F 7px)를 둔다.
+# 폭 52는 3F 글자('홍길동 2009' 약 146px)가 3.3배에서 양옆 약 13px 여유를 갖게 그대로 둔다. 주머니 가운데(400)에서 5.5 비켜남.
+TAG = (394.5, 330, 52, 12)
+
+
+def _lapel_gap(cx, cy, w, h, sw):
+    """이름표 오른쪽 위 모서리(테 바깥)와 착용자 오른쪽 라펠 바깥선(테 바깥) 사이 수직 거리(재킷 좌표). 음수면 겹침."""
+    k = (BREAK[0] - TIP[0]) / (BREAK[1] - TIP[1])
+    top, right = cy - h / 2 - sw / 2, cx + w / 2 + sw / 2
+    lap_x = TIP[0] + (top - TIP[1]) * k - 2.2 / 2           # jacket_front 외곽선 굵기 2.2
+    return (lap_x - right) * math.cos(math.atan(k))
 
 
 def name_tag(J, cx, cy, w, h, sw=1.6):
@@ -202,38 +216,45 @@ def name_tag(J, cx, cy, w, h, sw=1.6):
             f'fill="{TAG_BG}" stroke="{TAG_EDGE}" stroke-width="{sw}"/>'), (x0, y0, x1, y1)
 
 
+NAME_DASH = "#A3A9AE"   # 3E 이름표의 이름 자리 선: 흰색이면 창 안에서 가장 밝아 휘장보다 먼저 눈에 띄어(검토) 회색으로 낮춤
+
+
 def panel_3E():
     i = 0
     x = COL_X[i]
-    d, body, J = same_jacket("e", (335, 285, 455, 285 + WIN_H / 2.2), 2.2, (x, WIN_Y))
+    d, body, J = same_jacket("e", (335, 285, 455, 285 + CROP_E / 2.2), 2.2, (x, WIN_Y))
     g = [body]
     tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG)
     g.append(tag)
-    # 이름 자리: 글자 대신 흰 짧은 가로선 3개(그림 글자는 26px 이상이어야 해서)
+    # 이름 자리: 글자 대신 짧은 가로선 3개(그림 글자는 26px 이상이어야 해서). 3F '홍길동' 세 글자와 같은 수
     tcy, seg, gap = (ty0 + ty1) / 2, 20, 11
     sx = (tx0 + tx1) / 2 - (3 * seg + 2 * gap) / 2
     for k in range(3):
-        g.append(f'<rect x="{sx + k * (seg + gap):.1f}" y="{tcy - 2.4:.1f}" width="{seg}" height="4.8" rx="2.4" fill="#FFFFFF"/>')
+        g.append(f'<rect x="{sx + k * (seg + gap):.1f}" y="{tcy - 2.4:.1f}" width="{seg}" height="4.8" rx="2.4" fill="{NAME_DASH}"/>')
     bx, by = J(400, 418)
     g.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(20, 20 * 2.2)}</g>')
+    # 창 아래쪽 띠(창 테 안): 10년 → 20년 → 30년 견본(하나를 바꿔 단다). 검정 사각은 띠 가운데, 테 안쪽 끝과 5px 띄움.
+    # 사각은 사양 64 → 66: 30년(지름 56)의 바깥 테가 사각 끝에 4px로 붙어 답답했다(제미나이 재검토 1번). 휘장 크기는 그대로.
+    sy0 = WIN_Y + CROP_E
+    g.append(f'<rect x="{x}" y="{sy0}" width="{COL_W}" height="{WIN_H - CROP_E}" fill="{STRIP}"/>')
+    ts, gp = 66, 26
+    tx = x + (COL_W - (3 * ts + 2 * gp)) / 2
+    ty = sy0 + (WIN_H - CROP_E - ts) / 2
+    for k, (yrs, dd) in enumerate(((10, 50), (20, 50), (30, 56))):
+        sx_ = tx + k * (ts + gp)
+        g.append(swatch_tile(sx_, ty, ts))
+        g.append(f'<g transform="translate({sx_ + ts / 2},{ty + ts / 2})">{svc_badge(yrs, dd)}</g>')
+        if k < 2:
+            g.append(arrow(sx_ + ts + 4, sx_ + ts + gp - 4, ty + ts / 2))
     dw, gw = window(i, "".join(g), "eW", rec=True)
-    d += dw
-    # 창 아래: 10년 → 20년 → 30년 견본(하나를 바꿔 단다)
-    out = [gw]
-    ty, ts = SW_Y, 64
-    for sx_, yrs, dd in ((36, 10, 50), (136, 20, 50), (236, 30, 56)):
-        out.append(swatch_tile(sx_, ty, ts))
-        out.append(f'<g transform="translate({sx_ + ts / 2},{ty + ts / 2})">{svc_badge(yrs, dd)}</g>')
-    out.append(arrow(106, 130, ty + ts / 2))
-    out.append(arrow(206, 230, ty + ts / 2))
-    return d, "".join(out)
+    return d + dw, gw
 
 
 # ───────────────────────── 3F 임관 연도 ─────────────────────────
 def panel_3F():
     i = 1
     x = COL_X[i]
-    # 창은 사양 (360,296)–(440,416)에서 이름표를 옮긴 만큼(-3) 옮겨 이름표가 칸 가운데에 오게
+    # 창은 사양 (360,296)–(440,416)에서 이름표를 옮긴 만큼(가로 -5.5) 옮겨 이름표가 칸 가운데에 오게
     d, body, J = same_jacket("f", (TAG[0] - 40, 296, TAG[0] + 40, 296 + WIN_H / 3.3), 3.3, (x, WIN_Y))
     g = [body]
     tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG, sw=2)
@@ -266,21 +287,23 @@ def _leaf_pts(L, Wd, rot, px, py):
     return [(px + x * math.cos(a) - y * math.sin(a), py + x * math.sin(a) + y * math.cos(a)) for x, y in pts]
 
 
-LEAF_ARC = dict(R=40, phis=(20, 60), lift=10, L=26, Wd=10)   # 원 반지름·잎자루 각도(아래에서)·바깥으로 더 세우는 각
+# 잎 4장 자리(오른쪽 절반, 왼쪽은 좌우 거울): (잎자루 x, y, 잎이 가리키는 각도 = 가로에서 위로 °). (0,0) = 잎 무리 아래 가운데.
+# 검토 뒤 고침(제미나이 6번): 처음 배치(반지름 40 원 위 20°·60°, 잎을 30°·70°로 세움)는 안쪽 잎이 바깥 잎 쪽으로 비스듬히
+# 이어져 잎 무리 윤곽이 V가 되어, 바로 위 갈매기(V)의 네 번째 줄처럼 보였다. 안쪽 2장은 거의 눕히고(16°) 바깥 2장은 거의
+# 세워(74°) 바닥이 평평한 U(잔 모양)로 바꿨다: 2B 잎 관의 아래 절반(아래는 누운 잎, 옆은 선 잎)과 같고, 4장이 따로 떨어져 보인다.
+# 제미나이 재검토 2번(660px에서 잎이 흩어진 조각처럼 보임)으로 조금 안쪽으로 모았다(폭 약 100 → 92px). 더 모으면 두 장씩 뭉친다.
+LEAVES = ((12, 0, 18), (35, -18, 70))
+LEAF_L, LEAF_W = 26, 10             # 사양: 길이 26·폭 10px(mugung_leaf 인자)
 
 
-def leaf_arc(R=40, phis=(20, 60), lift=10, L=26, Wd=10):
-    """금색 무궁화 잎 4장(5·10·15·20년)을 위로 열린 호(가운데 아래가 빈 U, 폭 약 95px) 위에 놓는다.
-    잎은 호를 따라 아래에서 위로 자라는 방향(접선)에 lift°만큼 바깥으로 더 세운다: 2B 잎 관의 아래 절반('반 관')처럼 읽히고,
-    잎이 하나씩 떨어져 있어 1~4장을 세지 않고 안다. 처음에 그린 얕은 호(잎이 거의 눕는 것)는 잎 두 장씩 뭉쳐 보였다.
-    (0,0) = 호를 이루는 원의 가장 낮은 점. 반환 (svg, (top, bottom))."""
+def leaf_arc(pos=LEAVES, L=LEAF_L, Wd=LEAF_W):
+    """금색 무궁화 잎 4장(5·10·15·20년)을 위로 열린 U(가운데 아래가 빈 반 관, 폭 약 100px)로 놓는다.
+    반환 (svg, (top, bottom)) — 잎 윤곽의 위·아래 끝 y."""
     g, ys = [], []
-    for phi in phis:
+    for px0, py, ang in pos:
         for sd in (-1, 1):
-            a = math.radians(phi)
-            px, py = sd * R * math.sin(a), -R * (1 - math.cos(a))
-            ang = -(phi + lift)                       # 오른쪽: 오른쪽 위로
-            rot = ang if sd > 0 else 180 - ang
+            px = sd * px0
+            rot = -ang if sd > 0 else 180 + ang       # 오른쪽: 오른쪽 위로, 왼쪽: 왼쪽 위로
             g.append(f'<g transform="translate({px:.2f},{py:.2f}) rotate({rot:.1f})">'
                      f'<path d="{mugung_leaf(L, Wd, 3)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>'
                      f'<path d="M2,0 L{L * .8:.1f},0" stroke="{GOLD_D}" stroke-width=".9"/></g>')
@@ -292,15 +315,15 @@ def panel_3G():
     """견장대 확대(위 = 목 쪽): 상사 계급장, 그 아래 30px 띄워 잎 4장. 계급장 + 간격 + 잎 묶음을 단추 아래 빈 칸 가운데에."""
     i = 2
     x = COL_X[i]
-    bw, bl = 120, 320                                 # 사양 120×300, 창이 길어져 320(실물 견장대 약 5×14cm 비율에 가까움)
+    bw, bl = 120, 350                                 # 사양 120×300, 창이 504로 길어져 350(실물 견장대 약 5×14cm 비율)
     bx, by = x + (COL_W - bw) / 2, WIN_Y + (WIN_H - bl) / 2
     brd, btn_bot = strap_board(bx, by, bw, bl)
     g = [brd]                                         # 창 바탕은 다른 칸 재킷처럼 결 없는 검정(window()가 칠함)
     s = .68
     c = insignia_center_y(3)
     r_top, r_bot = (25 - c) * s, (151 - c) * s        # 상사 계급장 위(맨 위 갈매기)·아래(받침 잎) 끝, 가운데 기준
-    gap = 30                                          # 받침과 잎 사이(8mm 이상): 계급장 일부로 붙어 보이지 않게
-    leaves, (l_top, l_bot) = leaf_arc(**LEAF_ARC)
+    gap = 40                                          # 받침과 잎 사이(사양 30 → 40, 약 17mm): 계급장 일부로 붙어 보이지 않게(제미나이 6번)
+    leaves, (l_top, l_bot) = leaf_arc()
     total = (r_bot - r_top) + gap + (l_bot - l_top)
     top = btn_bot + (by + bl - 9 - btn_bot - total) / 2
     rcy = top - r_top
@@ -317,9 +340,11 @@ SVC_BLUE = "#2E5FA8"                 # 근속기장 약장 도식: 파란 바탕
 
 
 # 약장 열(재킷 좌표). 사양은 리본 22×6.5, 가운데 x 600, 아랫줄 아래 끝 y 334이나, 이 재킷 도식에서는 왼쪽 리본이
-# 라펠 선(윗줄 y 314에서 x 582) 위에 걸치고, 오른쪽으로 옮기면 소매 이음선(x 약 647~650)에 닿는다.
-# 그래서 리본을 19×5.8(약 30×9mm)로 조금 줄이고 두 선 사이 가운데(x 613)에 놓았다(양쪽 약 4.4씩 띄움).
-RACK_CX, RACK_BOT, RIB_W, RIB_H, RIB_GAP = 613, 337, 19, 5.8, 0.7
+# 라펠 선(윗줄 y 314에서 x 582) 위에 걸치고, 오른쪽으로 옮기면 소매 이음선(x 약 646~650)에 닿는다.
+# 처음 고친 값(19×5.8, 가운데 613, 아래 끝 337)은 근속기장 흰 테 아래 끝이 주머니 뚜껑 윗선에 닿았다(검토·제미나이 4번).
+# 검토 뒤 고침: 리본을 18×5.3(약 29×8.5mm, 실물 35×10mm 비율 3.4:1)으로 줄이고 사양의 아래 끝 334 가까이(334.5) 올려
+# 흰 테와 뚜껑 선 사이 약 4.7px, 라펠 선과 약 11px·소매 이음선과 약 7px(재킷 좌표 각각 4.9·3.4)를 둔다(제미나이 재검토 4번).
+RACK_CX, RACK_BOT, RIB_W, RIB_H, RIB_GAP = 614.8, 334.5, 18, 5.3, 0.6
 
 
 def panel_3H():
@@ -357,13 +382,18 @@ def panel_3H():
 
 
 # ───────────────────────── 그림 ─────────────────────────
+# 작은 라벨은 'N번 + 무엇 · 언제' 꼴로 맞췄다(검토·제미나이 2번). 3F 사양 '0번 · 처음 한 번'은 '0번'과 '한 번'이 서로 어긋나
+# 보여 '0번 교체 · 임관 때 한 번'(약 241px)으로, 3G 사양 '4번 · …'은 무엇이 4번인지 빠져 '4번 추가 · …'(약 258px,
+# 칸 폭 264 안, 옆 라벨과 39px 이상)로 고쳤다. 3G는 잎을 더하는 것이라 '교체'가 아니라 '추가'.
 LABELS = (("3E 연륜 휘장", "3번 교체 · 10·20·30년"),
-          ("3F 임관 연도", "0번 · 처음 한 번"),
-          ("3G 어깨 5년 잎", "4번 · 5·10·15·20년"),
+          ("3F 임관 연도", "0번 교체 · 임관 때 한 번"),
+          ("3G 어깨 5년 잎", "4번 추가 · 5·10·15·20년"),
           ("3H 지금대로", "새 표지 0번"))
 
 
 def fig_3_svc_new():
+    # 이름표가 라펠 선에 걸치지 않는지(3E 테 1.6px/2.2배, 3F 테 2px/3.3배) — 재킷 좌표 1.5(약 3~5px) 이상
+    assert min(_lapel_gap(*TAG, 1.6 / 2.2), _lapel_gap(*TAG, 2 / 3.3)) > 1.5, "이름표가 라펠 선에 닿음"
     defs = gold_grad() + silver_grad() + TWILL
     g = []
     for fn in (panel_3E, panel_3F, panel_3G, panel_3H):
