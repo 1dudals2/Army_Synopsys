@@ -376,10 +376,11 @@ def lining_window(win, lbl, welt=None, uid="lw"):
     g.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="{SHADE}" stroke-width="2.6"/>')
     # 젖힌 겉감 조각: 오른쪽 변을 경첩으로 앞쪽으로 열린 문. 뒷면(심지 쪽)이 보이고, 먼 끝이 조금 더 크다(원근).
     # 창 오른쪽 아래에서 진동둘레선(겨드랑이 선)에 조금 걸치지만 앞으로 들려 있으므로 그 위에 그린다
-    fl = [(x1, y0), (x1 + FLAP_W, y0 - FLAP_SK), (x1 + FLAP_W, y1 + FLAP_SK), (x1, y1)]
-    g.append(f'<path d="M{" L".join(f"{x:.1f},{y:.1f}" for x, y in fl)} Z" fill="url(#{uid}Fl)" stroke="{SHADE}" '
-             f'stroke-width="1.6" stroke-linejoin="round"/>'
-             f'<path d="M{x1 + FLAP_W},{y0 - FLAP_SK} L{x1 + FLAP_W},{y1 + FLAP_SK}" stroke="#6B7177" stroke-width="1.4"/>')
+    # 먼 끝은 바깥으로 살짝 휘게(딱딱한 문이 아니라 천), 바깥 세 변은 밝은 선으로 소매선(어두운 선)과 구분(제미나이 2차)
+    fx, ym = x1 + FLAP_W, (y0 + y1) / 2
+    outer = f"M{x1},{y0} L{fx},{y0 - FLAP_SK} Q{fx + 5},{ym:.1f} {fx},{y1 + FLAP_SK} L{x1},{y1}"
+    g.append(f'<path d="{outer} Z" fill="url(#{uid}Fl)"/>'
+             f'<path d="{outer}" fill="none" stroke="#8A9096" stroke-width="1.8" stroke-linejoin="round"/>')
     return "".join(g)
 
 
