@@ -360,10 +360,10 @@ def build():
 /* VOICE work: 제안자와 함께 고르는 결정용 브리핑, 차분하고 정확하게
    IDEA 피복 시안집: 원단 견본 카드에 사양표가 붙은 군 피복 시안 묶음
    PICTURE 첫 화면의 옵션 지도: 부문 4줄 × 옵션 썸네일, 추천 옵션은 금색 테
-   COLOUR 흰 바탕, 흑녹 머리 띠 #141C17, 암록 #34533F 작업색, 금 #B08A2E 강조
+   COLOUR 흰 바탕, 흑녹 머리 띠 #141C17, 암록 #2A5034(육군 공식 상징색) 작업색, 금 #B08A2E 강조
    TYPE Pretendard 하나로 굵기 대비, 제목 34~46px
    LAYOUT 랩톱: 머리 띠 아래 옵션 지도 전체 폭, 부문 절은 2열 카드 / 폰: 1열 */
-:root{{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F1411);--ink:light-dark(#18201B,#E4E8E3);--mut:light-dark(#5A635C,#A3ACA5);--line:light-dark(#DCE0DB,#2A332D);--panel:light-dark(#F4F6F3,#161D19);--head:#141C17;--headink:#EEF1EC;--am:light-dark(#34533F,#7FA58C);--gold:light-dark(#9A7623,#D7B45C);--goldbg:light-dark(#F6EED8,#2B2615)}}
+:root{{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F1411);--ink:light-dark(#18201B,#E4E8E3);--mut:light-dark(#5A635C,#A3ACA5);--line:light-dark(#DCE0DB,#2A332D);--panel:light-dark(#F4F6F3,#161D19);--head:#141C17;--headink:#EEF1EC;--am:light-dark(#2A5034,#7FA58C);--gold:light-dark(#9A7623,#D7B45C);--goldbg:light-dark(#F6EED8,#2B2615)}}
 :root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}
 *{{box-sizing:border-box;min-width:0}}
 html{{scroll-padding-top:72px}}
