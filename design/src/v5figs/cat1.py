@@ -1,13 +1,14 @@
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")); from gen_options_v5 import *  # noqa: E401,E702,F403
 
-"""① 정복 디자인 — 옵션 그림 2종(1B·1D). 캔버스 1200×750, 흰 바탕.
+"""① 정복 디자인 — 옵션 그림 3종(1B·1D·1E). 캔버스 1200×750, 흰 바탕.
 
-  python3 design/src/v5figs/cat1.py          → design/v5/1B_nco_kit.svg, design/v5/1D_care_spec.svg
-  python3 design/src/v5figs/cat1.py 1B_nco_kit
+  python3 design/src/v5figs/cat1.py          → design/v5/1B_nco_kit.svg, 1D_care_spec.svg, 1E_gender_front.svg
+  python3 design/src/v5figs/cat1.py 1E_gender_front
 
-공용 부품(gen_options_v5·gen_assets·gen_assets_v4)은 고치지 않고 불러 쓴다.
-근속 표지는 계급장처럼 보이지 않는 모양(잎 관 별 10년 + 사선 막대 ／ 3년)만 쓰고, 실제 계급장은 rank_mark()로만 그린다.
-칼라 휘장은 2B '연륜 잎 관' 마크(wreath_branch_mark)다.
+공용 부품(gen_options_v5·gen_assets·gen_assets_v4)을 불러 쓴다. 1E를 위해 jacket_front()에 chest·lower·seams 인자를
+더했다(기본값은 예전과 같은 SVG). 실제 계급장은 rank_mark()로만 그린다.
+1B(1C 1단계)는 슬라이드에 계급장만 달고 칼라 휘장·근속 표지를 넣지 않는다.
+1D(기존 그림, 다시 그리지 않음)는 예전 근속 표지(잎 관 별 10년 + 사선 막대 ／ 3년)를 그대로 둔다.
 """
 
 W, H = 1200, 750
@@ -93,16 +94,6 @@ def pointer(x0, y0, x1, y1, halo=True, dot=True):
     return g
 
 
-def ring_pointer(cx, cy, r, x1, y1):
-    """작은 부품을 흰 고리로 둘러 표시하고 고리 가장자리에서 글 쪽 (x1,y1)으로 설명선을 긋는다(2B 그림과 같은 방식).
-    점을 부품 위에 찍으면 22px 남짓한 휘장이 가려지므로 고리를 쓴다."""
-    dx, dy = x1 - cx, y1 - cy
-    dd = math.hypot(dx, dy)
-    sx, sy = cx + dx / dd * r, cy + dy / dd * r
-    return (pointer(sx, sy, x1, y1, halo=True, dot=False)
-            + f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>')
-
-
 def bracket(x, y0, y1, tick=9, c=MUTED, stub=10, sw=3.0):
     """세로 괄호 ] (왼쪽의 묶음을 가리킴) + 오른쪽으로 짧은 선. 반환 (svg, 글 시작 x, 가운데 y).
     sw 3px: 보고서 크기(가로 660px)로 줄여도 흐려지지 않게."""
@@ -170,20 +161,21 @@ def marker(cx, cy, n, r=19, size=26):
             + text(f"{cx:.1f}", f"{cy + size * 0.36:.1f}", str(n), size, 800, INK, "middle"))
 
 
-# ───────────────────────── 1B 흑녹 유지·부사관 세트 ─────────────────────────
-BADGE_AT = (419, 188)          # 칼라 휘장 자리(재킷 좌표, 화면 왼쪽 = 착용자 오른쪽 위 칼라)
-BADGE_R = 9.6                  # wreath_branch_mark 반지름(지름 약 22px ≈ 실물 22mm보다 조금 크게)
+# ───────────────────────── 1B 흑녹 유지 + 끼우는 암록 견장 슬라이드(1C 1단계) ─────────────────────────
+# 슬라이드에는 지금 금속 계급장(상사)만 단다. 근속 표지(옛 3A~3D)는 제안자가 모두 물려 지웠고, 슬라이드 아래쪽은 비워 둔다.
+# 칼라 휘장도 지웠다: 정복 깃에 병과장이 이미 달리는지 확인하지 못했다(C13). 비운 왼쪽 위로 셔츠 원을 올린다.
+# 라벨 4개: '1단계 암록 슬라이드 (금 테 3mm)'·'금속 계급장 그대로'·'셔츠에도 옮겨 달기'·'정복은 지금 흑녹 그대로'.
 
 
 def shirt_vignette(cx, cy, r, uid="sv"):
-    """셔츠 원단 동그라미 안에 셔츠 견장대 끝(흰 단추) + 같은 암록 슬라이드."""
+    """셔츠 원단 동그라미 안에 셔츠 견장대 끝(흰 단추) + 같은 암록 슬라이드(계급장만)."""
     cid = f"{uid}Clip"
     defs = f'<clipPath id="{cid}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
-    # 보고서 크기(가로 660px)에서도 계급장·잎 관 별이 뭉개지지 않게 슬라이드를 원 안에서 크게(72×170) 둔다.
+    # 보고서 크기(가로 660px)에서도 계급장이 뭉개지지 않게 슬라이드를 원 안에서 크게(72×170) 둔다.
     # 슬라이드 아래 모서리가 원에 걸리지 않게 견장대 끝을 원 위쪽에 바짝 붙인다.
-    rk, sv = rank_svc(.32, .49)
+    rk = rank_mark(3, False, .32)
     sl, _ = closeup_slide(cx, cy - r + 4, 72, 170, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
-                          top_svg=rk, bottom_svg=sv, top_dy=42, bottom_dy=126, ew=3.0, strap_w=60, tip=25)
+                          top_svg=rk, top_dy=42, ew=3.0, strap_w=60, tip=25)
     g = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{SHIRT}"/>'
          f'<g clip-path="url(#{cid})"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#twillD)"/>{sl}</g>'
          f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
@@ -197,58 +189,42 @@ TWILL_D = ('<pattern id="twillD" width="6" height="6" patternUnits="userSpaceOnU
 def fig_1B_nco_kit():
     defs = gold_grad() + TWILL + TWILL_D
     g = []
-    # ── 가운데: 현행 흑녹 상의 + 끼운 암록 슬라이드(금 테) + 칼라 휘장 한 쌍
-    rk, sv = rank_svc(.18, .23)
-    ov = [strap_slide(s, AMROK, GOLD_P, rk, sv) for s in (-1, 1)]
-    for sx in (-1, 1):
-        bx = BADGE_AT[0] if sx < 0 else 1000 - BADGE_AT[0]
-        ov.append(f'<g transform="translate({bx},{BADGE_AT[1]})">{wreath_branch_mark(BADGE_R)}</g>')
+    # ── 가운데: 현행 흑녹 상의 + 양 어깨에 끼운 암록 슬라이드(금 테 3mm). 슬라이드 위에는 금속 계급장만
+    rk = rank_mark(3, False, .18)
+    ov = "".join(strap_slide(s, AMROK, GOLD_P, rk) for s in (-1, 1))
     # 자르기 경계: 둘째 단추(재킷 y 533~555)가 다 보이고 조금 아래에서 자른다(반쯤 잘린 단추가 남지 않게).
     win, js = (225, 84, 775, 576), 1.0
-    d, body, J = jacket_view("k1", win, js, (270, 160), "".join(ov), base=DEEP, cuff="none", strap="plain")
+    d, body, J = jacket_view("k1", win, js, (270, 160), ov, base=DEEP, cuff="none", strap="plain")
     defs += d
     g.append(body)
     jx_mid = J(500, 0)[0]
-    BOT = 702                       # 아래 글 기준선(가운데 글과 '셔츠에도'를 같은 높이에)
-    g.append(text(jx_mid, BOT, "정복은 지금 흑녹 그대로", 30, 800, INK, "middle"))
+    g.append(text(jx_mid, 702, "정복은 지금 흑녹 그대로", 30, 800, INK, "middle"))
 
-    # ── 왼쪽 위: 칼라 휘장(확대) + 설명. 상의의 휘장은 흰 고리로 두르고, 설명선은 견장대 끝 아래로 지나가게 왼쪽 아래로 내린다.
-    icx, icy, icr = 152, 216, 56
-    g.append(f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="{DEEP}"/>'
-             f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="url(#twill)"/>'
-             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(40)}</g>'
-             # 가는 회색 테: '셔츠에도' 원과 같은 '부분 확대' 표시(둥근 천 패치로 읽히지 않게)
-             f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
-    lab_y = 322
-    bxc, byc = J(*BADGE_AT)
-    g.append(ring_pointer(bxc, byc, 16, 266, lab_y - 11))
-    g.append(text(256, lab_y, f'<tspan fill="{AMROK}">+</tspan> 칼라 휘장 한 쌍', 32, 800, INK, "end"))
+    # ── 오른쪽: 견장 슬라이드 확대(위 = 목 쪽). 슬라이드 아래 끝을 상의 자르기 경계(y 652)에 맞춘다. 아래쪽은 비워 둔다.
+    scx, sw_, sL = 912, 140, 420
+    over = mix(DEEP, "#FFFFFF", .06)
+    sl, ys = closeup_slide(scx, 142, sw_, sL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
+                           top_svg=rank_mark(3, False, .64), top_dy=118)
+    g.append(sl)
+    # 위 글은 한 줄이면 가로 400px 가까이 되어 두 줄로: 이름 + (금 테 3mm)
+    g.append(text(scx, 70, "1단계 암록 슬라이드", 32, 800, INK, "middle"))
+    g.append(text(scx, 108, "(금 테 3mm)", 28, 700, MUTED, "middle"))
+    # 화면 오른쪽(착용자 왼쪽) 견장 → 위 글 첫 줄 왼쪽 끝
+    sxj, syj = J(*strap_pt(1, 75))
+    g.append(pointer(sxj, syj, scx - 136, 60))
+    # 계급장 설명(근속 표지가 빠져 괄호는 계급장 하나만 묶는다). 오른쪽 여백이 좁아 두 줄로
+    ry = ys + 118
+    bg_, tx_, ym_ = bracket(scx + sw_ / 2 + 14, ry - 41, ry + 42)
+    g.append(bg_)
+    g.append(text(tx_, ym_ - 6, "금속 계급장", 30, 800, INK))
+    g.append(text(tx_, ym_ + 30, "그대로", 30, 800, INK))
 
-    # ── 왼쪽 아래: 같은 슬라이드를 셔츠 견장대에
-    vcx, vcy, vr = 152, 524, 116
+    # ── 왼쪽 위: 같은 슬라이드를 셔츠 견장대에(비운 칼라 휘장 자리로 올림)
+    vcx, vcy, vr = 152, 300, 116
     vd, vg = shirt_vignette(vcx, vcy, vr)
     defs += vd
     g.append(vg)
-    g.append(text(vcx, BOT, "셔츠에도", 30, 800, INK, "middle"))
-
-    # ── 오른쪽: 견장 슬라이드 확대(위 = 목 쪽). 슬라이드 아래 끝을 상의 자르기 경계(y 652)에 맞춘다.
-    scx, sw_, sL = 912, 140, 420
-    rk3, sv3 = rank_svc(.64, 1.05)
-    over = mix(DEEP, "#FFFFFF", .06)
-    sl, ys = closeup_slide(scx, 142, sw_, sL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
-                           top_svg=rk3, bottom_svg=sv3, top_dy=118, bottom_dy=300)
-    g.append(sl)
-    g.append(text(scx, 102, f'<tspan fill="{AMROK}">+</tspan> 견장 슬라이드', 32, 800, INK, "middle"))
-    # 화면 오른쪽(착용자 왼쪽) 견장 → 위 글. 확대 슬라이드는 이 착용자 왼쪽 것이다(근속 표지를 뒤집지 않은 기본형).
-    sxj, syj = J(*strap_pt(1, 75))
-    g.append(pointer(sxj, syj, scx - 122, 92))
-    # 계급·근속 설명
-    ry, vy = ys + 118, ys + 300
-    bx_ = scx + sw_ / 2 + 14
-    for (y0, y1, lab) in ((ry - 41, ry + 42, "계급"), (vy - 48, vy + 48, "근속 19년")):
-        bg_, tx_, ym_ = bracket(bx_, y0, y1)
-        g.append(bg_)
-        g.append(text(tx_, ym_ + 11, lab, 30, 800, INK))
+    g.append(text(vcx, vcy + vr + 46, "셔츠에도 옮겨 달기", 30, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
