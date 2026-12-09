@@ -426,23 +426,55 @@ def qmark(cx, cy, r=18, size=26):
             + text(f"{cx:.1f}", f"{cy + size * .36:.1f}", "?", size, 800, INK, "middle"))
 
 
+def women_ribbon_tie():
+    """여군 리본형 넥타이(재킷 좌표, jacket_front 위에 덧그림). 별도 2 여군 정복 그림처럼 가운데 매듭 + 좌우 고리 +
+    아래로 벌어진 꼬리 둘(Λ)이다(꼬리는 엇갈리지 않음. 엇갈린 검은 리본은 근조 리본처럼 읽힌다).
+    jacket_front의 일반 넥타이를 V자 셔츠 자리(칼라 잎·라펠 안쪽 선 사이)만큼 셔츠색으로 덮고, 덮을 때 가려진
+    칼라 잎·라펠 안쪽 선의 안쪽 절반을 다시 그린 뒤 리본을 얹는다. 옵션 1E는 넥타이를 바꾸지 않으므로 여군 두 상의에 같이 쓴다."""
+    ln = mix(DEEP, "#FFFFFF", 0.30)                       # jacket_front 외곽선 색(같은 바탕)
+    v = [(461, 119), (539, 119), (1000 - ROLL[0], ROLL[1]), BREAK, ROLL]     # 칼라 잎 안쪽 → 라펠 안쪽 선
+    g = [f'<path d="{path(v)}" fill="{SHIRT}"/>',
+         f'<path d="M461,119 L{ROLL[0]},{ROLL[1]} L{BREAK[0]},{BREAK[1]} L{1000 - ROLL[0]},{ROLL[1]} L539,119" fill="none" '
+         f'stroke="{ln}" stroke-width="2.2" stroke-linejoin="round"/>']
+    edge = mix(TIE, "#FFFFFF", .35)
+    st = f'fill="{TIE}" stroke="{edge}" stroke-width="1.1" stroke-linejoin="round"'
+    # 꼬리: 매듭 밑 (495,137)에서 (479,187)로 내려가는 띠(폭 10) + 끝 V자 홈. 다른 꼬리는 좌우 대칭
+    (ax, ay), (bx, by), hw, notch = (495, 137), (479, 187), 5.0, 5.5
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    nx, ny = uy, -ux
+    tail = [(ax + nx * hw, ay + ny * hw), (bx + nx * hw, by + ny * hw), (bx - ux * notch, by - uy * notch),
+            (bx - nx * hw, by - ny * hw), (ax - nx * hw, ay - ny * hw)]
+    for pts in (tail, mirror(tail)):
+        g.append(f'<path d="{path(pts)}" {st}/>')
+    # 좌우 고리(매듭 쪽이 좁고 바깥 끝이 둥근 날개) + 가운데 매듭
+    g.append(f'<path d="M494,125.5 L469,120 Q462,131 469,142 L494,136.5 Z" {st}/>'
+             f'<path d="M506,125.5 L531,120 Q538,131 531,142 L506,136.5 Z" {st}/>')
+    g.append(f'<rect x="493" y="124" width="14" height="14" rx="2.5" {st}/>')
+    return "".join(g)
+
+
 def fig_1E_gender_front():
     defs = gold_grad()
     g = []
-    panels = [("남군 지금", dict(chest="pocket")),
-              ("여군 지금", dict(chest="none", lower="slant", seams=True)),
-              ("여군 제안", dict(chest="flap", lower="slant", seams=True))]
+    # 패널 제목: 이름(진하게) + 가슴 상태(옅게). 셋째 상의의 가슴 뚜껑이 작아 660px에서 눈에 덜 띄어 제목에서 짚어 준다.
+    # 여군 상의에는 허리 사선 주머니가 있으므로 둘째는 '주머니 없음'이 아니라 '가슴 주머니 없음'.
+    panels = [(("남군 지금", "가슴 주머니"), dict(chest="pocket")),
+              (("여군 지금", "가슴 주머니 없음"), dict(chest="none", lower="slant", seams=True)),
+              (("여군 제안", "가슴 뚜껑"), dict(chest="flap", lower="slant", seams=True))]
     ref_sy = G_TOP + (REF_Y - 70) * G_SCALE          # 기준선 화면 y
     marks = []
-    for i, ((title, kw), cx) in enumerate(zip(panels, G_CX)):
+    for i, (((title, sub), kw), cx) in enumerate(zip(panels, G_CX)):
         X = cx - (500 - 150) * G_SCALE
         d, body, _ = jacket_crop(DEEP, None, f"g{i + 1}", scale=G_SCALE, y_cut=G_CUT, cuff="mugung", strap="plain", **kw)
         defs += d
         g.append(f'<g transform="translate({X:.1f},{G_TOP})">{body}</g>')
+        if kw["chest"] != "pocket":                   # 여군 상의(지금·제안): 리본형 넥타이
+            g.append(f'<g transform="translate({X:.1f},{G_TOP}) scale({G_SCALE}) translate(-150,-70)">{women_ribbon_tie()}</g>')
 
         def S(x, y, X=X):
             return X + (x - 150) * G_SCALE, G_TOP + (y - 70) * G_SCALE
-        g.append(text(cx, 60, title, 28, 800, INK, "middle"))
+        g.append(text(cx, 60, f'{title} <tspan fill="{MUTED}" font-weight="700">· {sub}</tspan>', 28, 800, INK, "middle"))
         if kw["chest"] == "none":
             # 주머니가 없어 기준이 없음: 이름표·약장 자리에 '?'
             for xm in ((TAG_X0 + TAG_X1) / 2, 1000 - (TAG_X0 + TAG_X1) / 2):
@@ -458,10 +490,12 @@ def fig_1E_gender_front():
     gx = (G_CX[1] + G_CX[2]) / 2
     g.append(text(f"{gx:.1f}", f"{ref_sy - 40:.1f}", "같은 높이", 26, 800, GOLD_D, "middle"))
     g.append(text(f"{gx:.1f}", f"{ref_sy - 9:.1f}", "기준선", 26, 800, GOLD_D, "middle"))
-    # 아래 규칙 띠
+    # 아래 규칙 띠. 1줄은 그림의 좌우 순서(화면 왼쪽 이름표 → 오른쪽 약장)대로 쓰고, 절 사이는 '·'(낱말 묶음)와 갈리게
+    # 옅은 세로줄로 끊는다. 2줄 '주머니·뚜껑 없는 옷'은 뚜껑만 단 여군 제안 상의가 이 예외에 들지 않음을 분명히 한다.
+    sep = f'\u00a0\u00a0<tspan fill="{Q_GRAY}" font-weight="400">|</tspan>\u00a0\u00a0'
     g.append(f'<rect x="15" y="{BAND_Y}" width="1170" height="{BAND_H}" rx="16" fill="{BAND_BG}"/>')
-    g.append(text(600, BAND_Y + 58, "착용자 왼쪽 가슴 = 약장·자격 · 오른쪽 가슴 = 이름·소속", 28, 800, INK, "middle"))
-    g.append(text(600, BAND_Y + 104, "주머니 없는 옷: 맨 위 단추 위 ○cm · 모든 착용자 ±○cm", 26, 700, MUTED, "middle"))
+    g.append(text(600, BAND_Y + 58, f"착용자 오른쪽 가슴 = 이름·소속{sep}왼쪽 가슴 = 약장·자격", 28, 800, INK, "middle"))
+    g.append(text(600, BAND_Y + 104, f"주머니·뚜껑 없는 옷: 맨 위 단추 위 ○cm{sep}모든 착용자 ±○cm", 26, 700, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
