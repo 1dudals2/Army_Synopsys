@@ -240,19 +240,24 @@ def today_jacket(uid, crop, scale, badge_svg):
                          spots=[PIN], tag=TAG)
 
 
-def pin_callout(JX, JY, tos, label_xy, rr):
-    """가슴 핀 동그라미 + 위 글자까지 설명선. 재킷 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선."""
+def pin_callout(JX, JY, tos, scale, lab_y):
+    """위 글자(아래 끝 y = lab_y)에서 가슴 핀 바로 위까지 내려오는 세로 설명선 + 작은 화살촉.
+    재킷 위에서는 흰 선, 흰 바탕에서는 회색 선(견장대 윗선에서 바꿈). 핀 둘레 고리 표시는 핀의 테처럼 보이고(검토),
+    핀이 라펠 선·이름표와 가까워(각 약 5·7.5 재킷 px) 넉넉한 고리를 둘 자리도 없어 쓰지 않는다."""
     px, py = tos(*PIN)
     px, py = JX + px, JY + py
-    g = [ring(px, py, rr)]
-    p_ring, p_lab = (px, py - rr - 1.3), label_xy
+    tip = py - PIN_D / 2 * scale - 2.5                 # 화살촉 끝: 핀 위 끝에서 2.5px 위
+    ah, aw = 12, 7
+    p_lab, p_end = (px, lab_y), (px, tip - ah + 1)
     sx = lambda p: (JX + tos(*p)[0], JY + tos(*p)[1])          # noqa: E731  재킷 좌표 → 화면
-    cut = seg_cross(p_ring, p_lab, sx(STRAP_TOP_L[0]), sx(STRAP_TOP_L[1]))
+    cut = seg_cross(p_lab, p_end, sx(STRAP_TOP_L[0]), sx(STRAP_TOP_L[1]))
+    g = []
     if cut:
-        g.append(leader(*p_ring, *cut, "#FFFFFF", 2.6))
-        g.append(leader(*cut, *p_lab))
+        g.append(leader(*p_lab, *cut))
+        g.append(leader(*cut, *p_end, "#FFFFFF", 2.6))
     else:
-        g.append(leader(*p_ring, *p_lab))
+        g.append(leader(*p_lab, *p_end, "#FFFFFF", 2.6))
+    g.append(f'<path d="M{px - aw:.1f},{tip - ah:.1f} L{px + aw:.1f},{tip - ah:.1f} L{px:.1f},{tip:.1f} Z" fill="#FFFFFF"/>')
     return "".join(g), (px, py)
 
 
