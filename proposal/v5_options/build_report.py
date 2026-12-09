@@ -50,7 +50,9 @@ def img_block(im, used):
     used.add(fn)
     tag = '<span class="ai">AI 콘셉트 이미지</span>' if ai else ""
     cls = "photo" if ai else "vec"
-    return (f'<figure class="{cls}"><div class="frame"><img src="img/{e(fn)}" alt="{cap}" loading="lazy">{tag}</div>'
+    return (f'<figure class="{cls}"><button type="button" class="frame zoom" data-src="img/{e(fn)}" data-cap="{cap}" '
+            f'aria-label="크게 보기: {cap}"><img src="img/{e(fn)}" alt="{cap}" loading="lazy">{tag}'
+            f'<span class="zhint" aria-hidden="true">크게 보기</span></button>'
             f'<figcaption>{cap}</figcaption></figure>')
 
 
@@ -198,6 +200,16 @@ h4{{font-size:14px;margin:0 0 6px;color:var(--mut);font-weight:700}}
 .opt .frame{{position:relative;background:#EDEFEC;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}}
 .opt figure.vec .frame{{background:#FFFFFF}}
 .opt .frame img{{width:100%;height:100%;object-fit:contain}}
+button.frame{{border:0;padding:0;margin:0;width:100%;cursor:zoom-in;font:inherit;color:inherit;display:flex}}
+button.frame:focus-visible{{outline:3px solid var(--gold);outline-offset:-3px}}
+.zhint{{position:absolute;left:10px;bottom:10px;font-size:12px;background:rgba(20,28,23,.78);color:#EEF1EC;padding:3px 8px;border-radius:5px}}
+dialog.lb{{border:0;padding:0;background:#0F1411;color:#EEF1EC;max-width:min(1500px,98vw);width:98vw;border-radius:12px}}
+dialog.lb::backdrop{{background:rgba(0,0,0,.82)}}
+.lbbar{{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px}}
+.lbbar p{{margin:0;font-size:15px}}
+.lbbar button{{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3A463E;background:#1D2721;color:#EEF1EC;cursor:pointer;flex:none}}
+.lbwrap{{overflow:auto;max-height:84vh;background:#FFFFFF}}
+.lbwrap img{{width:max(100%,900px);height:auto}}
 .ai{{position:absolute;right:10px;top:10px;font-size:12px;background:rgba(255,255,255,.88);color:#3B433D;padding:3px 8px;border-radius:5px}}
 .opt figcaption{{font-size:13px;color:var(--mut);padding:8px 14px}}
 .noimg{{color:var(--mut);font-size:14px;padding:30px}}
@@ -255,7 +267,18 @@ footer{{font-size:13px;color:var(--mut)}}
 <p>{e(g.get("summary"))}</p>
 <div class="gm"><div><h4>반영</h4><ul>{gacc}</ul></div><div><h4>반영하지 않음</h4><ul>{grej}</ul></div></div>
 </div></section>
+<dialog class="lb" id="lb" aria-label="그림 크게 보기"><div class="lbbar"><p id="lbcap"></p><button type="button" id="lbx">닫기</button></div>
+<div class="lbwrap"><img id="lbimg" alt=""></div></dialog>
 <footer class="band"><div class="wrap">자료: 군인복제령(국가법령정보센터), 국방부·육군 공개 자료, 보도, 해외 군 공식 문서. 조사 노트는 저장소 research/v5, 옵션 원문은 proposal/v5_options에 있습니다. 사진은 생성형 AI로 만든 콘셉트 이미지이며 실제 사양이 아닙니다.</div></footer>
+<script>{{
+const lb=document.getElementById('lb'),im=document.getElementById('lbimg'),cp=document.getElementById('lbcap');
+document.querySelectorAll('button.zoom').forEach(b=>b.addEventListener('click',()=>{{
+  im.src=b.dataset.src;im.alt=b.dataset.cap||'';cp.textContent=b.dataset.cap||'';
+  try{{lb.showModal()}}catch(err){{lb.setAttribute('open','')}}
+}}));
+document.getElementById('lbx').addEventListener('click',()=>lb.close());
+lb.addEventListener('click',ev=>{{if(ev.target===lb)lb.close()}});
+}}</script>
 </body></html>'''
     os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
     for fn in os.listdir(os.path.join(SITE, "img")):
