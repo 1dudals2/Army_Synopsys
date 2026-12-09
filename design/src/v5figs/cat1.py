@@ -1,0 +1,383 @@
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")); from gen_options_v5 import *  # noqa: E401,E702,F403
+
+"""① 정복 디자인 — 옵션 그림 2종(1B·1D). 캔버스 1200×750, 흰 바탕.
+
+  python3 design/src/v5figs/cat1.py          → design/v5/1B_nco_kit.svg, design/v5/1D_care_spec.svg
+  python3 design/src/v5figs/cat1.py 1B_nco_kit
+
+공용 부품(gen_options_v5·gen_assets·gen_assets_v4)은 고치지 않고 불러 쓴다.
+근속 표지는 계급장처럼 보이지 않는 모양(잎 관 별 10년 + 사선 막대 ／ 3년)만 쓰고, 실제 계급장은 rank_mark()로만 그린다.
+칼라 휘장은 2B '연륜 잎 관' 마크(wreath_branch_mark)다.
+"""
+
+W, H = 1200, 750
+DEEP = COLORS["deepgreen"][1]          # 현행 흑녹 #1E2823
+AMROK = "#2E5A3E"                      # 어두운 바탕에서도 읽히는 암록
+GOLD_P = "#C9A13E"                     # 가는 선·테두리용 금색
+SHIRT_DD = "#7E857D"
+OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
+REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
+
+
+# ───────────────────────── 공통 도우미 ─────────────────────────
+def jacket_view(uid, win, scale, at, overlay="", defs_fix=None, **kw):
+    """jacket_front()를 창(win = 재킷 좌표 x0,y0,x1,y1)으로 잘라 화면 at에 scale 배로 놓는다.
+    overlay = 재킷 좌표로 그린 덧그림(같은 창 안). defs_fix(defs) → 바꾼 defs.
+    반환 (defs, body, J): J(x, y)는 재킷 좌표 → 화면 좌표."""
+    x0, y0, x1, y1 = win
+    d, b = jacket_front(uid=uid, **kw)
+    if defs_fix:
+        d = defs_fix(d)
+    d += f'<clipPath id="{uid}Win"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
+    ox, oy = at
+    body = (f'<g transform="translate({ox},{oy}) scale({scale}) translate({-x0},{-y0})">'
+            f'<g clip-path="url(#{uid}Win)">{b}{overlay}</g></g>')
+
+    def J(x, y):
+        return ox + (x - x0) * scale, oy + (y - y0) * scale
+    return d, body, J
+
+
+def strap_axes(side):
+    """jacket_front()의 견장대 축. side=-1 화면 왼쪽(착용자 오른쪽), +1 화면 오른쪽.
+    반환 p0(칼라 쪽 끝), u(어깨 쪽 단위벡터), n(법선), L(길이), rot(내용의 위가 목 쪽을 향하는 회전각)."""
+    p0 = (440, 136) if side < 0 else (560, 136)
+    p1 = (314, 178) if side < 0 else (686, 178)
+    ux, uy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(ux, uy)
+    ux, uy = ux / L, uy / L
+    return p0, (ux, uy), (uy, -ux), L, math.degrees(math.atan2(-ux, uy))
+
+
+def strap_pt(side, t, off=0.0):
+    """견장대 칼라 쪽 끝에서 어깨 쪽으로 t px, 법선 방향으로 off px 떨어진 재킷 좌표."""
+    p0, (ux, uy), (nx, ny), _, _ = strap_axes(side)
+    return p0[0] + ux * t + nx * off, p0[1] + uy * t + ny * off
+
+
+def strap_slide(side, fill, edge, top_svg="", bottom_svg="", t0=17, top_t=46, bottom_t=104, half=16.6, ew=2.4,
+                stitch=None):
+    """견장대에 끼운 슬라이드(재킷 좌표). 견장대 끝(단추 쪽)은 드러나고 나머지를 덮는다."""
+    p0, (ux, uy), (nx, ny), L, rot = strap_axes(side)
+    a = (p0[0] + ux * t0, p0[1] + uy * t0)
+    b = (p0[0] + ux * (L + 1.5), p0[1] + uy * (L + 1.5))
+    pts = [(a[0] + nx * half, a[1] + ny * half), (b[0] + nx * half, b[1] + ny * half),
+           (b[0] - nx * half, b[1] - ny * half), (a[0] - nx * half, a[1] - ny * half)]
+    g = [f'<path d="{path(pts)}" fill="{fill}" stroke="{edge}" stroke-width="{ew}" stroke-linejoin="round"/>']
+    if stitch:
+        hi = half - 4.2
+        ip = [(a[0] + ux * 4 + nx * hi, a[1] + uy * 4 + ny * hi), (b[0] - ux * 4 + nx * hi, b[1] - uy * 4 + ny * hi),
+              (b[0] - ux * 4 - nx * hi, b[1] - uy * 4 - ny * hi), (a[0] + ux * 4 - nx * hi, a[1] + uy * 4 - ny * hi)]
+        g.append(f'<path d="{path(ip)}" fill="none" stroke="{stitch}" stroke-width=".9" stroke-dasharray="3 2.4"/>')
+    for t, content in ((top_t, top_svg), (bottom_t, bottom_svg)):
+        if content:
+            cx, cy = p0[0] + ux * t, p0[1] + uy * t
+            g.append(f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot:.1f})">{content}</g>')
+    return "".join(g)
+
+
+def pointer(x0, y0, x1, y1, halo=True, dot=True):
+    """설명선: (x0,y0) = 가리키는 부품 위 점, (x1,y1) = 글 쪽 끝. halo = 어두운 원단 위에서도 보이게 흰 테."""
+    g = ""
+    if halo:
+        g += (f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="#FFFFFF" stroke-width="5.5" fill="none" '
+              f'stroke-linecap="round"/>')
+    g += f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="{MUTED}" stroke-width="2.2" fill="none"/>'
+    if dot:
+        g += f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="6.5" fill="{GOLD_D}" stroke="#FFFFFF" stroke-width="2.2"/>'
+    return g
+
+
+def bracket(x, y0, y1, tick=9, c=MUTED, stub=10):
+    """세로 괄호 ] (왼쪽의 묶음을 가리킴) + 오른쪽으로 짧은 선. 반환 (svg, 글 시작 x, 가운데 y)."""
+    ym = (y0 + y1) / 2
+    g = (f'<path d="M{x - tick},{y0:.1f} L{x},{y0:.1f} L{x},{y1:.1f} L{x - tick},{y1:.1f} M{x},{ym:.1f} L{x + stub},{ym:.1f}" '
+         f'fill="none" stroke="{c}" stroke-width="2.2" stroke-linejoin="round"/>')
+    return g, x + stub + 8, ym
+
+
+def closeup_slide(cx, y_top, w, L, strap_fill, strap_line, button, slide_fill=AMROK, edge=GOLD_P,
+                  top_svg="", bottom_svg="", top_dy=0.0, bottom_dy=0.0, ew=5.0, tip=None, strap_w=None):
+    """견장대 끝(단추) + 그 위에 끼운 슬라이드 확대(위 = 목 쪽). button = 단추 SVG 함수(cx, cy, r).
+    y_top = 견장대 뾰족한 끝. 슬라이드는 단추 아래부터 L 길이. top_dy·bottom_dy = 슬라이드 위 끝에서 내용 가운데까지.
+    반환 (svg, 슬라이드 위 끝 y)."""
+    sw = strap_w or w * 0.9
+    tip = tip if tip is not None else sw * 0.42
+    br = sw * 0.11
+    by = y_top + tip + br * 0.2
+    ys = by + br + w * 0.14                       # 슬라이드 위 끝
+    g = [f'<path d="{path([(cx - sw / 2, y_top + tip), (cx, y_top), (cx + sw / 2, y_top + tip), (cx + sw / 2, ys + 20), (cx - sw / 2, ys + 20)])}" '
+         f'fill="{strap_fill}" stroke="{strap_line}" stroke-width="2" stroke-linejoin="round"/>',
+         button(cx, by, br)]
+    x = cx - w / 2
+    rx = w * 0.04
+    g.append(f'<rect x="{x:.1f}" y="{ys:.1f}" width="{w}" height="{L}" rx="{rx:.1f}" fill="{slide_fill}"/>')
+    ins = ew / 2 + 1.5
+    g.append(f'<rect x="{x + ins:.1f}" y="{ys + ins:.1f}" width="{w - 2 * ins:.1f}" height="{L - 2 * ins:.1f}" rx="{max(1, rx - ins):.1f}" '
+             f'fill="none" stroke="{edge}" stroke-width="{ew}"/>')
+    st = ins + ew / 2 + w * 0.045
+    g.append(f'<rect x="{x + st:.1f}" y="{ys + st:.1f}" width="{w - 2 * st:.1f}" height="{L - 2 * st:.1f}" rx="2" fill="none" '
+             f'stroke="{mix(slide_fill, "#FFFFFF", .32)}" stroke-width="1.3" stroke-dasharray="5 4"/>')
+    if top_svg:
+        g.append(f'<g transform="translate({cx:.1f},{ys + top_dy:.1f})">{top_svg}</g>')
+    if bottom_svg:
+        g.append(f'<g transform="translate({cx:.1f},{ys + bottom_dy:.1f})">{bottom_svg}</g>')
+    return "".join(g), ys
+
+
+def gold_button(cx, cy, r):
+    return f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1.2"/>'
+
+
+def shirt_button(cx, cy, r):
+    return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="#ECEEEB" stroke="{SHIRT_DD}" stroke-width="1.4"/>'
+            f'<circle cx="{cx - r * .3:.1f}" cy="{cy - r * .25:.1f}" r="{r * .14:.1f}" fill="{SHIRT_DD}"/>'
+            f'<circle cx="{cx + r * .3:.1f}" cy="{cy + r * .25:.1f}" r="{r * .14:.1f}" fill="{SHIRT_DD}"/>')
+
+
+def rank_svc(rank_scale, svc_s):
+    """슬라이드 내용: 위 = 상사 계급장, 아래 = 근속 19년(잎 관 별 1 + 사선 막대 3)."""
+    return rank_mark(3, False, rank_scale), svc_star_diag(19, s=svc_s)
+
+
+def matte_grad(gid="gGold"):
+    """무광(새틴) 금색: 밝은 반사를 줄인 완만한 그라데이션."""
+    return (f'<linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
+            f'<stop offset="0" stop-color="#DCC583"/><stop offset=".5" stop-color="#C0A04F"/>'
+            f'<stop offset="1" stop-color="#9E8139"/></linearGradient>')
+
+
+def marker(cx, cy, n, r=19, size=26):
+    """번호 표지(흰 원 + 검은 테 + 숫자). 어두운 원단 위에서도 보인다."""
+    return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="#FFFFFF" stroke="{INK}" stroke-width="2.6"/>'
+            + text(f"{cx:.1f}", f"{cy + size * 0.36:.1f}", str(n), size, 800, INK, "middle"))
+
+
+# ───────────────────────── 1B 흑녹 유지·부사관 세트 ─────────────────────────
+BADGE_AT = (419, 188)          # 칼라 휘장 자리(재킷 좌표, 화면 왼쪽 = 착용자 오른쪽 위 칼라)
+BADGE_R = 9.6                  # wreath_branch_mark 반지름(지름 약 22px ≈ 실물 22mm보다 조금 크게)
+
+
+def shirt_vignette(cx, cy, r, uid="sv"):
+    """셔츠 원단 동그라미 안에 셔츠 견장대 끝(흰 단추) + 같은 암록 슬라이드."""
+    cid = f"{uid}Clip"
+    defs = f'<clipPath id="{cid}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
+    rk, sv = rank_svc(.22, .34)
+    sl, _ = closeup_slide(cx, cy - r + 10, 50, 150, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
+                          top_svg=rk, bottom_svg=sv, top_dy=42, bottom_dy=107, ew=2.4, strap_w=42, tip=18)
+    g = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{SHIRT}"/>'
+         f'<g clip-path="url(#{cid})"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#twillD)"/>{sl}</g>'
+         f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
+    return defs, g
+
+
+TWILL_D = ('<pattern id="twillD" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">'
+           '<line x1="0" y1="0" x2="0" y2="6" stroke="#000000" stroke-opacity=".035" stroke-width="2"/></pattern>')
+
+
+def fig_1B_nco_kit():
+    defs = gold_grad() + TWILL + TWILL_D
+    g = []
+    # ── 가운데: 현행 흑녹 상의 + 끼운 암록 슬라이드(금 테) + 칼라 휘장 한 쌍
+    rk, sv = rank_svc(.165, .21)
+    ov = [strap_slide(s, AMROK, GOLD_P, rk, sv) for s in (-1, 1)]
+    for sx in (-1, 1):
+        bx = BADGE_AT[0] if sx < 0 else 1000 - BADGE_AT[0]
+        ov.append(f'<g transform="translate({bx},{BADGE_AT[1]})">{wreath_branch_mark(BADGE_R)}</g>')
+    win, js = (225, 84, 775, 548), 1.0
+    d, body, J = jacket_view("k1", win, js, (270, 182), "".join(ov), base=DEEP, cuff="none", strap="plain")
+    defs += d
+    g.append(body)
+    jx_mid = J(500, 0)[0]
+    jy_bot = J(0, win[3])[1]
+    g.append(text(jx_mid, jy_bot + 54, "정복은 지금 흑녹 그대로", 30, 800, INK, "middle"))
+
+    # ── 왼쪽 위: 칼라 휘장(확대) + 설명. 설명선은 견장대 아래로 지나가게 왼쪽 아래로 내린다.
+    bxc, byc = J(BADGE_AT[0] - 10, BADGE_AT[1] + 2)
+    icx, icy, icr = 152, 236, 50
+    g.append(f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="{DEEP}"/>'
+             f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="url(#twill)"/>'
+             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(36)}</g>')
+    lab_y = 340
+    g.append(pointer(bxc, byc, 266, lab_y - 11))
+    g.append(text(256, lab_y, f'<tspan fill="{AMROK}">+</tspan> 칼라 휘장 한 쌍', 32, 800, INK, "end"))
+
+    # ── 왼쪽 아래: 같은 슬라이드를 셔츠 견장대에
+    vcx, vcy, vr = 152, 528, 112
+    vd, vg = shirt_vignette(vcx, vcy, vr)
+    defs += vd
+    g.append(vg)
+    g.append(text(vcx, vcy + vr + 50, "셔츠에도", 30, 800, INK, "middle"))
+
+    # ── 오른쪽: 견장 슬라이드 확대(위 = 목 쪽)
+    scx, sw_, sL = 912, 140, 420
+    rk3, sv3 = rank_svc(.64, 1.05)
+    over = mix(DEEP, "#FFFFFF", .06)
+    sl, ys = closeup_slide(scx, 134, sw_, sL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
+                           top_svg=rk3, bottom_svg=sv3, top_dy=118, bottom_dy=300)
+    g.append(sl)
+    g.append(text(scx, 102, f'<tspan fill="{AMROK}">+</tspan> 견장 슬라이드', 32, 800, INK, "middle"))
+    # 상의 오른쪽 견장(화면 오른쪽) → 제목 글
+    sxj, syj = J(*strap_pt(1, 75))
+    g.append(pointer(sxj, syj, scx - 122, 92))
+    # 계급·근속 설명
+    ry, vy = ys + 118, ys + 300
+    bx_ = scx + sw_ / 2 + 14
+    for (y0, y1, lab) in ((ry - 41, ry + 42, "계급"), (vy - 48, vy + 48, "근속 19년")):
+        bg_, tx_, ym_ = bracket(bx_, y0, y1)
+        g.append(bg_)
+        g.append(text(tx_, ym_ + 11, lab, 30, 800, INK))
+    return svg(W, H, "".join(g), defs, bg=PAPER)
+
+
+# ───────────────────────── 1D 10년 입는 옷 사양 ─────────────────────────
+def waist_tab(side=-1):
+    """허리 옆 조절 탭(재킷 좌표): 옆선에 걸친 탭 + 단추 + 조절 화살표(↔)."""
+    x_edge, y = 362, 546
+    x0, x1 = (x_edge - 12, x_edge + 48) if side < 0 else (1000 - x_edge - 48, 1000 - x_edge + 12)
+    over = mix(DEEP, "#FFFFFF", .12)
+    ln = mix(DEEP, "#FFFFFF", .45)
+    bx = x1 - 11 if side < 0 else x0 + 11
+    ay = y + 25
+    a0, a1 = (x_edge + 8, x1 + 2) if side < 0 else (x0 - 2, 1000 - x_edge - 8)
+    arrow = (f'<path d="M{a0},{ay} L{a1},{ay}" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4"/>'
+             f'<path d="M{a0 + 8},{ay - 6} L{a0},{ay} L{a0 + 8},{ay + 6} M{a1 - 8},{ay - 6} L{a1},{ay} L{a1 - 8},{ay + 6}" '
+             f'fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4" stroke-linejoin="round"/>')
+    return (f'<rect x="{x0}" y="{y - 12}" width="{x1 - x0}" height="24" rx="5" fill="{over}" stroke="{ln}" stroke-width="2"/>'
+            f'<rect x="{x0 + 3.5}" y="{y - 8.5}" width="{x1 - x0 - 7}" height="17" rx="3" fill="none" stroke="{ln}" stroke-width="1" '
+            f'stroke-dasharray="3 2.5"/>'
+            f'<circle cx="{bx}" cy="{y}" r="6" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>' + arrow)
+
+
+def seam_allowance(side=1):
+    """솔기 여유분(재킷 좌표): 옆선·소매 안쪽 솔기 안쪽에 숨은 여유 천을 점선으로."""
+    s = 1 if side > 0 else -1
+    X = (lambda x: 1000 - x) if s > 0 else (lambda x: x)
+    inset = 10
+    # 몸판 옆선(Q 곡선)을 안쪽으로 inset 만큼 옮긴 점선
+    body = (f"M{X(352 + inset)},{340} Q{X(372 + inset)},540 {X(354 + inset)},{770}")
+    # 소매 안쪽 솔기(겨드랑이 → 소매 끝 안쪽)를 소매 안쪽으로 옮긴 점선
+    y_end = 578
+    x_end = 352 + (316 - 352) * (y_end - 322) / (668 - 322)
+    sl = f"M{X(352 - 9)},{338} L{X(x_end - 9):.1f},{y_end}"
+    st = 'fill="none" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="2.4" stroke-dasharray="7 5"'
+    # 허리 주머니 뚜껑(재킷 좌표 x 532~640, y 600~654) 위로는 점선을 그리지 않는다
+    fx0 = 532 if s > 0 else 360
+    mask = (f'<mask id="seamMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">'
+            f'<rect width="1000" height="1000" fill="#fff"/>'
+            f'<path d="{path([(fx0 - 3, 597), (fx0 + 111, 597), (fx0 + 111, 643), (fx0 + 54, 657), (fx0 - 3, 643)])}" fill="#000"/></mask>')
+    return mask + f'<path d="{body}" {st} mask="url(#seamMask)"/><path d="{sl}" {st}/>'
+
+
+def care_label_spot():
+    """안쪽 손질법 라벨 자리(재킷 좌표, 화면 오른쪽 가슴 안쪽): 점선 사각 + 글줄 표시."""
+    x, y, w, h = 516, 474, 40, 52
+    g = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3" fill="none" stroke="#FFFFFF" stroke-opacity=".9" '
+         f'stroke-width="2.2" stroke-dasharray="5 4"/>']
+    for k in range(3):
+        g.append(f'<path d="M{x + 9},{y + 16 + k * 11} L{x + w - 9 - (k % 2) * 6},{y + 16 + k * 11}" stroke="#FFFFFF" '
+                 f'stroke-opacity=".7" stroke-width="2"/>')
+    return "".join(g)
+
+
+def garment_cover(x, y, s=1.0):
+    """통기 보관 커버(옷 덮개): 어깨선이 있는 긴 덮개 + 가운데 지퍼 + 아래 통기 그물 + 옷걸이 고리."""
+    def P(px, py):
+        return f"{x + px * s:.1f},{y + py * s:.1f}"
+    fill, ln = "#E9ECE7", "#7F877E"
+    bag = (f"M{P(85, 26)} C{P(58, 26)} {P(20, 42)} {P(6, 60)} L{P(6, 240)} Q{P(6, 252)} {P(18, 252)} "
+           f"L{P(152, 252)} Q{P(164, 252)} {P(164, 240)} L{P(164, 60)} C{P(150, 42)} {P(112, 26)} {P(85, 26)} Z")
+    hook = f"M{P(85, 27)} L{P(85, 12)} C{P(85, -4)} {P(106, -6)} {P(108, 8)}"
+    g = [f'<path d="{hook}" fill="none" stroke="#5E655F" stroke-width="{4 * s:.1f}" stroke-linecap="round"/>',
+         f'<path d="{bag}" fill="{fill}" stroke="{ln}" stroke-width="{2.2 * s:.1f}" stroke-linejoin="round"/>']
+    # 통기 그물(아래 띠)
+    mx0, my0, mx1, my1 = 16, 176, 154, 238
+    cid = "covMesh"
+    g.append(f'<clipPath id="{cid}"><rect x="{x + mx0 * s:.1f}" y="{y + my0 * s:.1f}" width="{(mx1 - mx0) * s:.1f}" '
+             f'height="{(my1 - my0) * s:.1f}" rx="{6 * s:.1f}"/></clipPath>')
+    lines = []
+    for k in range(-12, 26):
+        x0 = mx0 + k * 9
+        lines.append(f"M{P(x0, my0)} L{P(x0 + (my1 - my0), my1)}")
+        lines.append(f"M{P(x0 + (my1 - my0), my0)} L{P(x0, my1)}")
+    g.append(f'<rect x="{x + mx0 * s:.1f}" y="{y + my0 * s:.1f}" width="{(mx1 - mx0) * s:.1f}" height="{(my1 - my0) * s:.1f}" '
+             f'rx="{6 * s:.1f}" fill="#D5DAD3" stroke="{ln}" stroke-width="{1.6 * s:.1f}"/>')
+    g.append(f'<g clip-path="url(#{cid})"><path d="{" ".join(lines)}" stroke="{ln}" stroke-width="{1.1 * s:.1f}" '
+             f'stroke-opacity=".75" fill="none"/></g>')
+    # 지퍼(가운데) + 손잡이
+    g.append(f'<path d="M{P(85, 40)} L{P(85, 170)}" stroke="#5E655F" stroke-width="{2.6 * s:.1f}" stroke-dasharray="{3 * s:.1f} {3 * s:.1f}"/>')
+    g.append(f'<rect x="{x + 79 * s:.1f}" y="{y + 40 * s:.1f}" width="{12 * s:.1f}" height="{20 * s:.1f}" rx="{3 * s:.1f}" fill="#5E655F"/>')
+    return "".join(g)
+
+
+def wide_hanger(x, y, s=1.0):
+    """어깨가 넓은 옷걸이(나무): 고리 + 두툼한 어깨 + 아래 바지걸이 막대."""
+    def P(px, py):
+        return f"{x + px * s:.1f},{y + py * s:.1f}"
+    wood, wood_d, wood_l = "#A07A52", "#6E5236", "#C29A6C"
+    hook = f"M{P(110, 34)} L{P(110, 16)} C{P(110, -2)} {P(133, -4)} {P(135, 12)}"
+    bodyp = (f"M{P(110, 30)} C{P(78, 30)} {P(30, 52)} {P(10, 70)} Q{P(0, 80)} {P(4, 94)} Q{P(9, 106)} {P(26, 103)} "
+             f"C{P(48, 98)} {P(78, 66)} {P(110, 63)} C{P(142, 66)} {P(172, 98)} {P(194, 103)} Q{P(211, 106)} {P(216, 94)} "
+             f"Q{P(220, 80)} {P(210, 70)} C{P(190, 52)} {P(142, 30)} {P(110, 30)} Z")
+    bar = f'<rect x="{x + 16 * s:.1f}" y="{y + 99 * s:.1f}" width="{188 * s:.1f}" height="{9 * s:.1f}" rx="{4.5 * s:.1f}" fill="{wood}" stroke="{wood_d}" stroke-width="{2 * s:.1f}"/>'
+    return (f'<path d="{hook}" fill="none" stroke="#5E655F" stroke-width="{4.5 * s:.1f}" stroke-linecap="round"/>'
+            + bar
+            + f'<path d="{bodyp}" fill="{wood}" stroke="{wood_d}" stroke-width="{2 * s:.1f}" stroke-linejoin="round"/>'
+            f'<path d="M{P(30, 84)} C{P(60, 60)} {P(86, 48)} {P(110, 46)} C{P(134, 48)} {P(160, 60)} {P(190, 84)}" fill="none" '
+            f'stroke="{wood_l}" stroke-width="{2 * s:.1f}" stroke-opacity=".8"/>')
+
+
+def fig_1D_care_spec():
+    defs = matte_grad("gGold") + TWILL
+    win, js = (222, 82, 778, 802), 0.92
+    rk, sv = rank_svc(.165, .21)
+    over_line = mix(DEEP, "#FFFFFF", .42)
+    ov = (waist_tab(-1) + seam_allowance(1) + care_label_spot()
+          + strap_slide(-1, mix(DEEP, "#FFFFFF", .12), over_line, rk, sv, ew=1.8, stitch=over_line))
+    d, body, J = jacket_view("d1", win, js, (24, 40), ov, defs_fix=lambda s: s.replace(gold_grad("d1Gold"), matte_grad("d1Gold")),
+                             base=DEEP, cuff="mugung", strap="plain")
+    defs += d
+    g = [body]
+    # 번호 표지(재킷 위)
+    sx, sy = J(*strap_pt(-1, 70))
+    m3 = (J(338, 98))
+    g.append(pointer(sx, sy, m3[0] + 8, m3[1] + 14, halo=False, dot=False))
+    marks = {
+        1: J(436, 546),
+        2: J(603, 690),
+        3: m3,
+        4: J(458, 712),
+        5: J(596, 500),
+    }
+    for n, (mx, my) in marks.items():
+        g.append(marker(mx, my, n))
+    # 범례
+    items = [(1, "허리 조절 탭", "±2.5cm"), (2, "솔기 여유분", "2cm"), (3, "끼우는 견장 슬라이드", ""),
+             (4, "무광 금색 단추", ""), (5, "안쪽 손질법 라벨", ""), (6, "함께 지급: 보관 커버·옷걸이", "")]
+    lx, ly0, step = 616, 96, 62
+    for i, (n, lab, val) in enumerate(items):
+        y = ly0 + i * step
+        g.append(marker(lx, y, n))
+        g.append(text(lx + 34, y + 11, lab + (f' <tspan fill="{GOLD_D}">{val}</tspan>' if val else ""), 30, 800, INK))
+    # 보관 커버 + 옷걸이
+    cx0, cy0 = 654, 462
+    g.append(garment_cover(cx0, cy0, 1.0))
+    g.append(wide_hanger(cx0 + 220, cy0 + 96, 1.0))
+    g.append(marker(lx, cy0 + 44, 6))
+    return svg(W, H, "".join(g), defs, bg=PAPER)
+
+
+FIGS = {
+    "1B_nco_kit": fig_1B_nco_kit,
+    "1D_care_spec": fig_1D_care_spec,
+}
+
+
+if __name__ == "__main__":
+    os.makedirs(OUTDIR, exist_ok=True)
+    keys = sys.argv[1:] or list(FIGS)
+    for key in keys:
+        pth = os.path.join(OUTDIR, key + ".svg")
+        with open(pth, "w", encoding="utf-8") as f:
+            f.write(FIGS[key]())
+        print("saved", os.path.relpath(pth, REPO))
