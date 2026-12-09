@@ -610,6 +610,8 @@ ENCODERS = {
     "combo": (lambda y, s=1.0: service_combo(y, w=78 * s, bar_h=10 * s, gap=6 * s, dot_r=5 * s, big_r=14 * s),
               lambda y: f"10년 마름모 {y // 10} + 5년 막대 {(y % 10) // 5} + 1년 점 {y % 5}"),
     "number": (lambda y, s=1.0: laurel_number(y, r=44 * s), lambda y: f"숫자 {y}"),
+    "star_diag": (lambda y, s=1.0: svc_star_diag(y, s=s),
+                  lambda y: f"잎 관 별 {y // 10}(10년) + 사선 막대 {(y % 10) // 3}(3년)"),
 }
 
 
@@ -730,7 +732,26 @@ def preview():
     save("_preview_grid.svg", svg(w + 20, h + 20, f'<g transform="translate(10,10)">{body}</g>', gold_grad(), bg=PAPER))
 
 
+def build_report_images(outdir):
+    """옵션 보고서용 벡터 도식을 SVG로 저장(outdir). PNG 변환은 render_many.js로."""
+    os.makedirs(outdir, exist_ok=True)
+    items = {
+        "3_svc_check": fig_star_chevron_check(),
+        "3_svc_safe3": fig_safe_encodings(),
+        "3_shoulder_pair": fig_shoulder_pair(rank=(3, False, "상사"), years=19, enc="star_diag"),
+    }
+    paths = []
+    for k, v in items.items():
+        pth = os.path.join(outdir, k + ".svg")
+        with open(pth, "w", encoding="utf-8") as f:
+            f.write(v)
+        paths.append(pth)
+    return paths
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "report":
+        print("\n".join(build_report_images(sys.argv[2])))
     if len(sys.argv) > 1 and sys.argv[1] == "preview":
         preview()
         save("_preview_shoulder_pair.svg", fig_shoulder_pair())
