@@ -623,10 +623,11 @@
               "key": "1C_deepgreen_amrok_strap",
               "kind": "photo",
               "size": "1024x1536",
-              "prompt_en": "Ghost-mannequin product photo of a military service dress jacket floating with natural 3D volume; the hollow neck shows the inside back collar. No person, no visible mannequin, no hanger. Single-breasted, four matte gold buttons, peaked lapels, two chest patch pockets with pointed buttoned flaps, two lower flap pockets. Body: very dark blackish-green matte wool twill #18211C, almost black indoors, green in good light. Shoulder straps: dark army-green wool #2A5034 with a 3 mm matte gold border #C9A13E and a small gold button near the collar. Upper collar outer edge: 3 mm matte gold piping #C9A13E; no other piping. One narrow gold embroidered band, about 3 cm wide, around each sleeve 7 cm above the cuff. Pale gray shirt #D3D6D2, deep wine-red tie. No insignia, badges, medals, ribbons or name tag. Three-quarter front view, whole garment in frame, seamless light gray backdrop #EAEAEA, soft even light, realistic weave and stitching, real catalogue photo. No text, letters, numbers, logos or watermark.",
+              "prompt_en": "Ghost-mannequin product photo of a military service dress jacket floating with natural 3D volume; the hollow neck shows the inside of the shirt collar at the back. No person, no visible mannequin, no hanger, no hanger loop, no labels. Single-breasted, four matte brushed-gold domed buttons down the front. Peaked lapels: the lapel points are sharp and sweep upward toward the shoulders (not notched lapels). Two chest patch pockets with pointed buttoned flaps, two lower flap pockets. Body: very dark blackish-green matte wool twill #18211C - close to black, but with a subtle, visible deep green cast, clearer on the lit side (not neutral black, not charcoal, not bright green). Shoulder straps: dark army-green wool #2A5034, a muted forest green that stands out clearly from the body (noticeably greener and a little lighter), edged all around with a thin 3 mm matte gold border #C9A13E, with a small gold button near the collar. Collar: clean, standard tailored collar. At the back of the neck the jacket collar folds over neatly in a single layer and a little of the shirt collar shows above it; no extra inner collar layer, no tall stand. 3 mm matte gold piping #C9A13E runs along the whole outer edge of the upper collar as one continuous line - from one collar notch, over the shoulder, around the back of the neck and down to the other notch. No piping on the lapel edges, front edge, pockets or anywhere else. Sleeves: around each sleeve, one gold embroidered band 2.8 cm wide - a bit wider than the diameter of the front buttons and many times wider than the collar piping. It sits low, close to the cuff: its lower edge is only 7 cm above the sleeve hem (about three button-diameters). Nothing else on the sleeves. Pale gray shirt #D3D6D2, deep wine-red tie. No insignia, badges, medals, ribbons or name tag. Three-quarter front view, whole garment in frame, seamless light gray backdrop #EAEAEA, soft even light, faint contact shadow, realistic weave and stitching, real catalogue photo, not CGI. No text, letters, numbers, logos or watermark.",
               "spec": "완료(커밋 aa5ce90, 5장 가운데 고름). 다시 만들 때만: python3 proposal/v5_options/gen_photos.py --only 1C_deepgreen_amrok_strap",
               "caption": "2단계: 검은빛 흑녹 바탕 + 암록 견장대(금 테 3mm) + 위 칼라 바깥 금 파이핑. AI 콘셉트, 색은 근사",
-              "existing": true
+              "existing": true,
+              "note": "화면 오른쪽 칼라 안쪽(셔츠 쪽) 금선은 AI가 잘못 그린 것입니다. 파이핑은 위 칼라 바깥 가장자리에만 둡니다. 소매 띠는 지금 수장(폭 2.8cm, 소매 끝에서 7cm)입니다."
             },
             {
               "key": "1B_nco_kit",
@@ -687,8 +688,7 @@
               "key": "1D_care_spec",
               "kind": "vector",
               "spec": "작은 수정: design/src/v5figs/cat1.py fig_1D_care_spec에서 strap_slide에 넘기는 근속 표지 sv(rank_svc가 만드는 svc_star_diag 19년: 잎 관 별 + 사선 막대, 지난 후보)를 빈 문자열로 바꿔 양 어깨 슬라이드에 계급장(rank_mark(3, False, .18))만 남김(③ 3B·3E). 선택: 슬라이드 색을 1C·3B와 같은 암록 #2A5034 + 금 테로 맞춤. 번호·범례·보관 커버는 그대로(1200×750). 다시 그리면 이 그림의 note('고치기 전'·'지울 예정')를 지움.",
-              "caption": "10년 입는 옷 사양: 허리 옆 조절 탭·솔기 여유분·끼우는 슬라이드·무광 단추·손질법 라벨·보관 커버",
-              "note": "어깨 슬라이드의 작은 근속 표지(잎 관 별 + 사선 막대)는 지난 후보라 지울 예정입니다."
+              "caption": "10년 입는 옷 사양: 허리 옆 조절 탭·솔기 여유분·끼우는 슬라이드·무광 단추·손질법 라벨·보관 커버와 옷걸이"
             }
           ]
         },
@@ -791,7 +791,7 @@
               "key": "1E_gender_front",
               "kind": "vector",
               "spec": "완료(커밋 13d6f7a). 새 그림: 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상. design/src/gen_options_v5.py jacket_front에 인자 3개를 더함: chest='pocket'(기본, 지금 남군)|'none'|'flap', lower='flap'(기본)|'slant', seams=False. chest='none'은 가슴 주머니·뚜껑을 그리지 않음. chest='flap'은 주머니 몸판 없이 뚜껑만: x0−2~x0+82, y 340~374(84×34px, 이 도식 1cm≈7.6px라 약 110×45mm) + 단추 1개(r 7.5, y 360). lower='slant'는 허리 뚜껑 대신 바깥쪽으로 20° 내려가는 사선 입술선 2개(길이 120px, 화면 왼쪽 (480,606)→(367,647), 오른쪽은 좌우 대칭, 선 2.4px). seams=True는 앞판 세로 절개선 2줄(M395,196 Q376,430 392,712와 좌우 대칭, 1.6px, 뚜껑보다 먼저 그림). 패널 3개: jacket_crop(base='#1E2823', accent=None, scale=.55, y_cut=700, cuff='mugung', strap='plain', uid 'g1'·'g2'·'g3')를 x=15·415·815, y=96에 둠. ① chest='pocket' ② chest='none', lower='slant', seams=True ③ chest='flap', lower='slant', seams=True. 패널 위 글(28px 굵게): '남군 지금'·'여군 지금'·'여군 제안'. 원본 y=340(뚜껑 윗선, 화면 y≈245)에 세 패널을 가로지르는 금색 점선(#C9A13E, 3px, dash 10 7), 오른쪽 끝 위 라벨 '같은 높이 기준선'. 기준선 바로 위에 착용자 오른쪽(화면 왼쪽) 이름표(#F4F4F2, 원본 95×22px), 착용자 왼쪽 약장(2줄×3칸, 칸 원본 30×10px, 금 #C9A13E·암록 #2A5034·#5A6B60 번갈아). ①③에는 이름표·약장을 그리고, ②에는 같은 자리에 회색(#9AA19C) 원(r 18)과 '?'(26px). 아래 띠(y 600~740, 바탕 #F4F6F3): 1줄 '왼쪽 가슴 = 약장·자격 · 오른쪽 가슴 = 이름·소속'(28px), 2줄 '주머니 없는 옷: 맨 위 단추 위 ○cm · 모든 착용자 ±○cm'(26px). 라벨 6개.",
-              "caption": "남군 지금 · 여군 지금 · 여군 제안: 같은 높이 기준선에 이름표·약장을 같은 규칙으로",
+              "caption": "여군 상의에 남군과 같은 높이로 가슴 뚜껑(주머니 없이)을 답니다. 이름표·약장은 남녀가 같은 기준선에 답니다",
               "existing": true
             }
           ]
@@ -1271,7 +1271,7 @@
               "kind": "vector",
               "caption": "양 어깨 같게: 암록 슬라이드 위에 금속 계급장만. 근속은 가슴 휘장(3E)으로 따로",
               "spec": "남은 일(416b959 판 기준): 근속 표지는 지웠음. 그러나 ① 재킷이 아직 검정 바탕·암록 위 칼라(1A 색)임 → 흑녹 바탕, 칼라 암록 없음. ② 가슴 칸(3E 휘장)이 없음. ③ 괄호·점선 연결선이 남아 있음. 다시 그림: design/src/v5figs/cat3new.py fig_3B_shoulder_both를 고침(캔버스 1200×750 그대로, 그림 안 제목 없음, 글자 26px 이상, AMROK '#2A5034'). ① 왼쪽 재킷: jacket_view의 바탕을 지금 흑녹 '#1E2823'으로 바꾸고 암록 칼라(collar_fill)와 back_collar는 빼며, strap='accent'(견장대 암록 + GOLD_P 테 = 1C 1단계 슬라이드). 두 견장에는 rank_mark(3, False, .15)만 담(svc_star_diag 없음, 좌우 거울). ② 오른쪽: 확대 슬라이드 1장(위 rank_mark(3, False, .7), 아래는 비움), 글 '계급장만'. 그 아래 작은 가슴 칸에 svcnew.svc_badge(20, 56), 글 '근속은 가슴 휘장(3E)'. ③ 괄호(bracket)와 점선 연결선은 지움. ④ 재킷 위 글 '양 어깨 같게' 유지, 아래 메모 글 '남녀 한 치수(작은 견장 115×50mm 이하)'. 라벨 4개.",
-              "note": "재킷 색은 예시입니다. 3B는 옷은 그대로 두고 견장 슬라이드만 바꿉니다."
+              "note": "재킷은 지금 흑녹 정복입니다. 옷은 그대로 두고 견장 슬라이드만 바꿉니다. 가슴 칸은 3E 휘장 예시입니다."
             }
           ]
         },
@@ -1446,14 +1446,16 @@
               "kind": "vector",
               "caption": "근속 휘장 하나를 10·20·30년에 바꿔 달기: 은·속 비움 → 금·암록 → 테 두른 큰 금색, 남녀 같은 자리",
               "spec": "완료(커밋 416b959). 새 그림(다른 에이전트가 그림): 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상. design/src/v5figs/svcnew.py의 svc_badge(years, D)로 휘장 세 단계를 크게 나란히: 10년(은색 잎 관·가지, 속 비움, 금 무궁화 1, 32mm) → 20년(금색, 암록 #2A5034 바탕 + 안쪽 금 테, 2송이, 32mm) → 30년(금색, 암록 바탕 + 바깥 닫힌 금 테, 3송이, 36mm). 단계 사이에 '바꿔 단다' 화살표(쌓지 않음). 아래에 남녀 재킷 앞판 부분 그림 2개: 같은 기준(이름표 바로 아래 가운데)에 같은 휘장, 글 '남녀 같은 자리 · 한 치수'. 계급장 모양(아래 향한 V·가로 막대·마름모·맨 별)은 쓰지 않음. 라벨 5~6개.",
-              "existing": true
+              "existing": true,
+              "note": "재킷 색과 휘장 가운데 상징(곧은 가지)은 예시입니다. 가운데 상징은 ② Q1에서 정합니다."
             },
             {
               "key": "3_svc_new",
               "kind": "vector",
               "existing": true,
               "caption": "새 후보 네 개: 3E 근속 휘장 · 3F 임관 연도 · 3G 어깨 5년 잎 · 3H 지금대로",
-              "spec": "기존 그림(design/src/v5figs/svcnew.py, 1200×750) 다시 그리지 않음."
+              "spec": "기존 그림(design/src/v5figs/svcnew.py, 1200×750) 다시 그리지 않음.",
+              "note": "네 후보를 한눈에 견준 그림입니다. 3E 휘장의 자리는 위 3E 그림처럼 이름표 바로 아래입니다(원칙 상자 1)."
             }
           ]
         },
@@ -1690,7 +1692,7 @@
           "key": "3_svc_check",
           "kind": "vector",
           "existing": true,
-          "caption": "막대·V·마름모·맨 별을 근속에 쓰면 계급장과 헷갈리는 이유(지난 후보 검토)",
+          "caption": "근속을 갈매기(V)·맨 별로 달면 중사·원사·장성 계급장과 헷갈리는 이유(지난 후보 검토)",
           "note": "오른쪽 '잎 관 별 + 사선 막대'도 지난 후보라 이제 쓰지 않습니다. 견장은 비교용이라 일부러 테 없는 흑색입니다."
         }
       ],
@@ -1825,10 +1827,10 @@
             {
               "key": "4A_milestones",
               "kind": "vector",
-              "caption": "임관 → 10년 → 20년 → 30년: 계급장은 진급 때, 근속 휘장은 근속기장 받는 날 가족이 바꿔 달아 줍니다(계급은 예시)",
+              "caption": "임관 → 10·20·30년: 계급장은 진급 때, 근속 휘장은 근속기장 받는 날 가족이 바꿔 달아 줍니다(계급은 예시)",
               "spec": "완료(커밋 5f18cce). 새 그림(다른 에이전트가 그림, design/src/v5figs/cat4.py에 새 함수 fig_4A_milestones): 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상. 정복 생애 4칸: 임관 · 10년 · 20년 · 30년. 칸마다 위에 어깨 암록 슬라이드의 계급장(rank_mark 1·2·3, 마지막은 rank_mark(3, True) 원사, 예시), 아래에 가슴 근속 휘장 하나(svcnew.svc_badge: 없음 · 10년 은 · 20년 금·암록 · 30년 테 두른 금). 칸 사이 화살표 '바꿔 단다'. 아래 띠(바탕 #F4F6F3): '계급장은 진급 때 · 근속 휘장은 근속기장 받는 날, 가족이 달아 줌'(26px). 라벨 6개.",
               "existing": true,
-              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다."
+              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다. 휘장 가운데 상징은 ② Q1에서 정합니다."
             }
           ]
         },
@@ -1891,9 +1893,9 @@
               "key": "4B_heritage_label",
               "kind": "vector",
               "spec": "완료(커밋 5f18cce). 가운데 상징은 아직 곧은 가지(wreath_branch_mark)라 ② Q1을 정한 뒤 맞춤. 다시 그림: design/src/v5figs/cat4.py fig_4B_heritage_label과 heritage_label()을 고침(캔버스 1200×750 그대로, 그림 안 제목 없음, 글자 26px 이상). 라벨 90×65mm를 7px/mm로 630×455px: 바탕 #15171A, 금 테 3px(#C9A13E), 왼쪽 위에 2B의 wreath_pillar_mark(지름 110px). 글(금색): '대한민국 육군 부사관'(36px 굵게) / '부대전통 계승자'(28px) / '1897 정교 · 광복군 · 하사관 · 부사관'(26px, 점선 밑줄 = 선택 줄) / '임관 ____년 __월'(28px) / 칸 3개(각 96×56px, 금 테 2px) 안에 '10' '20' '30'(28px), 칸 오른쪽에 작은 글 '5년판이면 6칸'(26px). 오른쪽: cat4.jacket_view로 재킷 안쪽 느낌의 윤곽(base '#3A3F3C', collar_fill 없음) + 목둘레선 아래 137px(이 도식 1cm≈7.6px라 180mm) 자리에 금색 점선 사각, 글 '안쪽 왼쪽 안감 · 목둘레선 아래 180mm · 남녀 같은 자리'. 라벨 아래 글 '실제 크기 90 × 65mm'. 라벨 4개.",
-              "caption": "안감 기록 라벨 90×65mm: 부사관 · 부대전통 계승자 · 임관 연월 · 근속 휘장 칸 3개(10·20·30년), 계보 줄은 선택(목둘레선 아래 180mm, 남녀 같은 자리)",
+              "caption": "안감 기록 라벨(90×65mm)을 안쪽 왼쪽 안감, 목둘레선 아래 180mm에 답니다(남녀 같은 자리). 계보 줄은 선택",
               "existing": true,
-              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다."
+              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다. 마크 가운데 상징은 ② Q1에서 정합니다."
             }
           ]
         },
@@ -1955,9 +1957,9 @@
               "key": "4D_wear_day",
               "kind": "vector",
               "spec": "완료(커밋 5f18cce). 다시 그림: design/src/v5figs/cat4.py fig_4D_wear_day를 고침(캔버스 1200×750 그대로, 그림 안 제목 없음, 글자 26px 이상). ① 임관 칸, ③ 진급 신고 칸, 아래 '보관 커버 착용 기록' 띠는 그대로 둠. ② 가운데 칸 제목 '② 근속 표지 수여'를 '② 근속 휘장 수여'로, 아래 글 '3년마다'를 '10·20·30년'으로 바꿈. 칸 안의 암록 견장(계급 + 사선 막대 2, slide_content(2, 6, …))은 지우고, 재킷 오른쪽 가슴 부분 그림(이름표 + 그 아래 3E 20년 휘장, svcnew.svc_badge(20, D))과 '바꿔 달아 줌' 점선 화살표로 바꿈. 라벨 5개.",
-              "caption": "입는 날 세 번: ① 임관(가족이 계급장) ② 근속 휘장 수여(10·20·30년) ③ 진급 신고(표준 사진), 아래는 보관 커버 기록(날짜 · 행사 · 달아 준 사람)",
+              "caption": "입는 날 세 번: 임관 · 근속 휘장 수여(10·20·30년) · 진급 신고. 아래는 보관 커버 기록 칸",
               "existing": true,
-              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다."
+              "note": "재킷 색(검정·암록 칼라)은 예시입니다. 어느 정복에도 같게 씁니다. 휘장 가운데 상징은 ② Q1에서 정합니다."
             }
           ]
         }
