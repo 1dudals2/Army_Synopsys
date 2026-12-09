@@ -3,11 +3,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from gen_options_v5 import *  # noqa: E402,F401,F403
 from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 들어오지 않는다)
 from gen_assets import SERIF  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # 같은 폴더의 svcnew를 불러오려고
+from svcnew import NAME_DASH, TAG, name_tag, silver_grad, svc_badge  # noqa: E402  (읽기만, svcnew.py는 고치지 않음)
+from svcnew import jacket_view as jacket_win  # noqa: E402  (창 자르기 + 목 뒤 칼라 띠 색, 반환 J)
 
 # ④ 역사와 전통(4A·4B·4C·4D) — 토론용 옵션 보고서의 벡터 도식.
 #   python3 design/src/v5figs/cat4.py [key ...]   → design/v5/<key>.svg
 # 캔버스 1200×750(보고서 카드 16:10), 흰 바탕, 글자 26px 이상, 그림 안에 제목을 넣지 않는다.
-# 공용 부품(gen_options_v5 등)은 고치지 않고 가져다 쓰기만 한다.
+# 공용 부품(gen_options_v5 등)은 고치지 않고 가져다 쓰기만 한다. 3E 근속 휘장은 svcnew.svc_badge()를 그대로 쓴다.
+# 재킷은 1A 모습(흑색 바탕 + 암록 위칼라, 목 뒤 칼라 띠까지)으로 그린다.
 
 try:
     from PIL import ImageFont
@@ -91,10 +95,19 @@ def board_slots(top, w, L):
     return top + tip + (L - tip) * 0.56, top + tip + 4 + w * 0.12
 
 
-def jacket_view(uid, crop, scale, base, accent=AMROK, extra="", **kw):
+BACK_COLLAR = 'd="M432,108 Q500,86 568,108 L560,122 Q500,104 440,122 Z" fill="'   # jacket_front()의 목 뒤 칼라 띠
+
+
+def jacket_view(uid, crop, scale, base, accent=AMROK, extra="", back_collar=None, **kw):
     """jacket_front를 crop=(x0,y0,x1,y1)(재킷 좌표) 부분만 scale배로. extra는 재킷 좌표계에 덧그린다.
+    back_collar: 목 뒤 칼라 띠 색(collar_fill은 앞 칼라 잎에만 칠해져 목 뒤에서 끊기므로 따로 칠한다, cat3new와 같은 방식).
     반환 (defs, body, (w, h)) — body의 (0,0)은 crop 왼쪽 위."""
     d, b = jacket_front(base, accent, uid=uid, **kw)
+    if back_collar:
+        i = b.find(BACK_COLLAR)
+        assert i >= 0, "jacket_front()의 목 뒤 칼라 띠를 찾지 못함"
+        j = b.find('"', i + len(BACK_COLLAR))
+        b = b[:i + len(BACK_COLLAR)] + back_collar + b[j:]
     x0, y0, x1, y1 = crop
     d += f'<clipPath id="{uid}Cp"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
     body = f'<g transform="scale({scale}) translate({-x0},{-y0})"><g clip-path="url(#{uid}Cp)">{b}{extra}</g></g>'
@@ -137,33 +150,145 @@ def fig_4A_accumulate():
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
-# ───────────────────────── 4B 안감 계보 라벨 ─────────────────────────
-LABEL_YEARS = (3, 6, 9, 10, 13, 16, 19, 20, 30)
+# ───────────────────────── 4A 정복 생애: 임관 → 10·20·30년(새 그림) ─────────────────────────
+# 네 칸 모두 같은 재킷(1A: 흑색 + 암록 위칼라, 목 뒤 띠까지)의 착용자 오른쪽 어깨·가슴 확대(화면 왼쪽 = 착용자 오른쪽).
+#   어깨: 암록 견장대 + 금 테, 그 위 금속 계급장(rank_mark, 예시: 하사 → 중사 → 상사 → 원사).
+#   가슴: 이름표, 그 아래(남군 상의는 오른쪽 윗주머니 가운데, 3_svc_new 3E 칸과 같은 자리) 3E 근속 휘장 하나.
+#         임관 = 빈자리(옅은 점선 원) → 10년 은·속 비움 → 20년 금·암록 → 30년 금·암록·바깥 테(한 단계 큼). 쌓지 않고 바꿔 단다.
+# 휘장 지름은 노트 26 사양(10·20년 32mm, 30년 36mm)을 재킷 도식 비율(1cm ≈ 7.6px)로 옮겼다.
+# 어깨와 휘장 사이(가슴 위쪽)는 비어 있어 한 창으로 자르면 1.6배밖에 안 돼 계급장·휘장이 보고서 크기에서 너무 작았다(첫 시안).
+# 그래서 같은 재킷·같은 배율로 어깨 창과 가슴 창 두 개를 위아래로 붙여(가운데 생략) 약 2.3배로 키웠다.
+MS_STEPS = (("임관", 1, False, 0), ("10년", 2, False, 10), ("20년", 3, False, 20), ("30년", 3, True, 30))
+MS_TOP = (116, 188)              # 어깨 창의 재킷 좌표 세로 범위: 견장대 위 끝(약 122) ~ 창 왼쪽 끝의 견장대 아래 끝(약 184)
+MS_BOT = (314, 444)              # 가슴 창: 이름표(324~336) ~ 30년 휘장 아래 끝(약 432) + 여유
+MS_XC = 400.5                    # 창 가운데 x(재킷 좌표): 이름표·주머니·휘장 가운데(400)
+MS_GAP = 14                      # 두 창 사이(px)
+MS_RANK = .21                    # 견장대 위 계급장 배율: 잎 끝까지 폭 약 25 < 견장대 안쪽 폭 약 27(30 - 금 테)
+MS_RANK_T = 48                   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로 48px(1B 슬라이드의 46px과 비슷, 단추 쪽)
+MM = .76                         # 재킷 도식 1mm(px). jacket_front() 주석의 1cm ≈ 7.6px
+BADGE_AT = (400, 418)            # 3E 휘장 가운데(재킷 좌표)
+MS_WIN_BG = "#EEF1ED"            # 어깨 창 바탕(어깨선 위 = 재킷 밖)
 
 
-def heritage_label(mm=12):
-    """60×30mm 직조 라벨을 mm(px/mm)배로. (0,0) = 라벨 왼쪽 위. 반환 (svg, (w, h))."""
-    LW, LH = 60 * mm, 30 * mm
-    k = mm / 12                                    # 아래 수치는 12배 기준
+def _ms_window(uid, x, y, w, h, inner, bg=MS_WIN_BG):
+    """모서리 둥근 창(바탕 → 내용 → 회색 테). 반환 (defs, body)."""
+    rect = f'x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}"'
+    return (f'<clipPath id="{uid}R"><rect {rect} rx="14"/></clipPath>',
+            f'<g clip-path="url(#{uid}R)"><rect {rect} fill="{bg}"/>{inner}</g>'
+            f'<rect {rect} rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>')
+
+
+def strap_rank(J, sc, n, star_, t=MS_RANK_T, s=MS_RANK):
+    """착용자 오른쪽(화면 왼쪽) 견장대 위 계급장을 화면 좌표로. 견장대 축·회전은 jacket_front()와 같은 계산
+    (내용의 위가 목 쪽), 자리만 t(칼라 쪽 끝에서의 거리)로 정한다."""
+    p0, p1 = (440, 136), (314, 178)
+    L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+    ux, uy = (p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L
+    x, y = J(p0[0] + ux * t, p0[1] + uy * t)
+    rot = math.degrees(math.atan2(-ux, uy))
+    return f'<g transform="translate({x:.1f},{y:.1f}) rotate({rot:.1f}) scale({sc:.3f})">{rank_mark(n, star_, s)}</g>'
+
+
+def fig_4A_milestones():
+    """정복을 입는 날이 표지가 바뀌는 날: 임관 → 10년 → 20년 → 30년, 같은 재킷 확대 네 칸(계급은 예시)."""
+    defs = gold_grad() + silver_grad()
+    M, G = 28, 44                                   # 바깥 여백, 칸 사이(화살표 자리)
+    CW = (W - 2 * M - 3 * G) / 4
+    WY, CH = 28, 512
+    sc = (CH - MS_GAP) / ((MS_TOP[1] - MS_TOP[0]) + (MS_BOT[1] - MS_BOT[0]))
+    half = CW / sc / 2
+    h1, h2 = (MS_TOP[1] - MS_TOP[0]) * sc, (MS_BOT[1] - MS_BOT[0]) * sc
+    y2 = WY + h1 + MS_GAP
+    lab_y = WY + CH + 54
+    jk = dict(back_collar=AMROK, base=BLACK, accent=AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T, cuff="none")
+    g = []
+    for i, (lab, n, star_, yrs) in enumerate(MS_STEPS):
+        x = M + i * (CW + G)
+        uid = f"ms{i}"
+        # 어깨 창: 암록 견장대 + 금 테 위 계급장(예시)
+        d, body, Ja = jacket_win(uid + "a", (MS_XC - half, MS_TOP[0], MS_XC + half, MS_TOP[1]), sc, (x, WY), **jk)
+        dw, gw = _ms_window(uid + "a", x, WY, CW, h1, body + strap_rank(Ja, sc, n, star_))
+        defs += d + dw
+        g.append(gw)
+        # 가슴 창: 이름표 + 3E 근속 휘장
+        d, body, J = jacket_win(uid + "b", (MS_XC - half, MS_BOT[0], MS_XC + half, MS_BOT[1]), sc, (x, y2), **jk)
+        inner = [body]
+        tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG)
+        inner.append(tag)
+        # 이름 자리: 글자 대신 짧은 회색 선 3개(3_svc_new 3E 칸과 같음, 배율만 맞춤)
+        k = sc / 2.2
+        tcy, seg, gap = (ty0 + ty1) / 2, 20 * k, 11 * k
+        sx = (tx0 + tx1) / 2 - (3 * seg + 2 * gap) / 2
+        for q in range(3):
+            inner.append(f'<rect x="{sx + q * (seg + gap):.1f}" y="{tcy - 2.4 * k:.1f}" width="{seg:.1f}" height="{4.8 * k:.1f}" '
+                         f'rx="{2.4 * k:.1f}" fill="{NAME_DASH}"/>')
+        bx, by = J(*BADGE_AT)
+        if yrs:
+            D = (36 if yrs == 30 else 32) * MM * sc
+            inner.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(yrs, D)}</g>')
+        else:                                       # 임관: 아직 빈자리
+            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{32 * MM * sc / 2:.1f}" fill="none" stroke="#FFFFFF" '
+                         f'stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="5 5"/>')
+        dw, gw = _ms_window(uid + "b", x, y2, CW, h2, "".join(inner), bg=BLACK)   # 팔과 몸판 사이 틈이 희게 보이지 않게
+        defs += d + dw
+        g.append(gw)
+        if i < len(MS_STEPS) - 1:                   # 화살표는 휘장 높이에: 빈자리 → 10 → 20 → 30
+            g.append(arrow_h(x + CW + 9, x + CW + G - 9, by))
+        g.append(text(round(x + CW / 2, 1), lab_y, lab, 34, 800, INK, "middle"))
+    # 아래 띠: 한 줄 설명 + 작은 주의
+    by0, bh = lab_y + 34, 74
+    g.append(f'<rect x="{M}" y="{by0}" width="{W - 2 * M}" height="{bh}" rx="16" fill="#F4F6F3"/>')
+    base_y = by0 + bh / 2 + 10
+    g.append(text(M + 28, base_y, "근속 휘장은 근속기장 받는 날 · 가족이 달아 줌", 28, 700, INK))
+    g.append(text(W - M - 28, base_y, "계급은 예시", 26, 600, MUTED, "end"))
+    return svg(W, H, "".join(g), defs, bg=PAPER)
+
+
+# ───────────────────────── 4B 안감 기록 라벨 ─────────────────────────
+# 라벨 90×65mm(제안값, options.json 4B). 예전 그림(60×30mm, 근속 칸 3·6·9·…·30년 9칸)은 근속 표시를 다시 짜면서(노트 26)
+# 3E 근속 휘장 수여 칸 3개(10·20·30년)로 바꿨다. 글: 대한민국 육군 부사관 / 부대전통 계승자(부대관리훈령 제16조 책무) /
+# 계보 한 줄(선택, 점선 테) / 임관 ____년 __월 / 근속 휘장 칸 10·20·30. 마크는 지금 2B 마크(wreath_branch_mark).
+LABEL_MM = (90, 65)
+SVC_SLOTS = (10, 20, 30)
+LINEAGE = "1897 정교 · 광복군 · 하사관 · 부사관"     # options.json 4B 계보 한 줄(선택). 1946년 계급 이름은 넣지 않음
+
+
+def heritage_label(mm=7):
+    """90×65mm 직조 라벨을 mm(px/mm)배로. (0,0) = 라벨 왼쪽 위. 반환 (svg, (w, h)). 아래 수치는 7px/mm(630×455) 기준."""
+    LW, LH = LABEL_MM[0] * mm, LABEL_MM[1] * mm
+    k = mm / 7
     g = [f'<rect width="{LW}" height="{LH}" rx="{8 * k:.1f}" fill="{BLACK}"/>']
     g.append("".join(f'<line x1="0" y1="{y:.1f}" x2="{LW}" y2="{y:.1f}" stroke="#1F2226" stroke-width="{1.4 * k:.2f}"/>'
                      for y in [i * 5 * k for i in range(1, int(LH / (5 * k)))]))
-    ins = 17 * k
-    g.append(f'<rect x="{ins:.1f}" y="{ins:.1f}" width="{LW - 2 * ins:.1f}" height="{LH - 2 * ins:.1f}" rx="{5 * k:.1f}" '
-             f'fill="none" stroke="{GOLD_T}" stroke-width="{2.6 * k:.1f}"/>')
-    # 왼쪽 1/3: 2B '연륜 잎 관' 마크
-    g.append(f'<g transform="translate({126 * k:.1f},{LH / 2:.1f})">{wreath_branch_mark(r=76 * k)}</g>')
-    g.append(f'<path d="M{246 * k:.1f},{54 * k:.1f} L{246 * k:.1f},{LH - 54 * k:.1f}" stroke="{GOLD_T}" stroke-width="{2 * k:.1f}" opacity=".6"/>')
-    tx = 274 * k
-    g.append(stext(round(tx, 1), round(96 * k, 1), "대한민국 육군 부사관", max(30, round(40 * k)), 900, GOLD_T, ls=1))
-    g.append(text(round(tx + 2 * k, 1), round(148 * k, 1), "정교 · 정사 · 하사관 · 부사관", max(26, round(29 * k)), 700, GOLD_T))
-    g.append(text(round(tx + 2 * k, 1), round(199 * k, 1), "임관  ____년  __월", max(26, round(29 * k)), 700, GOLD_T))
-    pitch, bx = 46 * k, 17 * k
-    for j, yr in enumerate(LABEL_YEARS):
-        cx = tx + 18 * k + j * pitch
-        g.append(text(round(cx, 1), round(256 * k, 1), str(yr), max(26, round(26 * k)), 700, GOLD_T, "middle"))
-        g.append(f'<rect x="{cx - bx:.1f}" y="{268 * k:.1f}" width="{2 * bx:.1f}" height="{2 * bx:.1f}" rx="{3 * k:.1f}" '
-                 f'fill="none" stroke="{GOLD_T}" stroke-width="{2.2 * k:.1f}"/>')
+    ins = 16 * k
+    g.append(f'<rect x="{ins:.1f}" y="{ins:.1f}" width="{LW - 2 * ins:.1f}" height="{LH - 2 * ins:.1f}" rx="{6 * k:.1f}" '
+             f'fill="none" stroke="{GOLD_T}" stroke-width="{3 * k:.1f}"/>')
+    # 위: 2B 마크(왼쪽) + 이름 두 줄
+    g.append(f'<g transform="translate({98 * k:.1f},{104 * k:.1f})">{wreath_branch_mark(r=52 * k)}</g>')
+    tx = 178 * k
+    g.append(stext(round(tx, 1), round(96 * k, 1), "대한민국 육군 부사관", max(30, round(38 * k)), 900, GOLD_T, ls=1))
+    g.append(text(round(tx + 2 * k, 1), round(144 * k, 1), "부대전통 계승자", max(26, round(28 * k)), 700, GOLD_T))
+    g.append(f'<path d="M{40 * k:.1f},{184 * k:.1f} L{LW - 40 * k:.1f},{184 * k:.1f}" stroke="{GOLD_T}" stroke-width="{2 * k:.1f}" opacity=".55"/>')
+    # 아래: 기록 줄. 계보 줄은 고를 수 있는 줄이라 점선 테로 두른다
+    x0 = 46 * k
+    fs = max(26, round(26 * k))
+    lw_ = tw(LINEAGE, fs, 700)
+    g.append(f'<rect x="{x0 - 12 * k:.1f}" y="{204 * k:.1f}" width="{lw_ + 24 * k:.1f}" height="{44 * k:.1f}" rx="{6 * k:.1f}" '
+             f'fill="none" stroke="{GOLD_T}" stroke-width="{1.8 * k:.1f}" stroke-dasharray="{6 * k:.1f} {5 * k:.1f}" opacity=".85"/>')
+    g.append(text(round(x0, 1), round(235 * k, 1), LINEAGE, fs, 700, GOLD_T))
+    fr = max(26, round(28 * k))
+    g.append(text(round(x0, 1), round(298 * k, 1), "임관  ____년  __월", fr, 700, GOLD_T))
+    # 근속 휘장 수여 칸 3개(10·20·30년): 숫자 아래 빈칸, 수여 때 자수 또는 각인
+    head = "근속 휘장"
+    g.append(text(round(x0, 1), round(397 * k, 1), head, fr, 700, GOLD_T))
+    bx0, bx1 = x0 + tw(head, fr, 700) + 40 * k, LW - 40 * k
+    bw, bh = 104 * k, 46 * k
+    gap = (bx1 - bx0 - len(SVC_SLOTS) * bw) / (len(SVC_SLOTS) - 1)
+    for j, yr in enumerate(SVC_SLOTS):
+        bx = bx0 + j * (bw + gap)
+        g.append(text(round(bx + bw / 2, 1), round(352 * k, 1), str(yr), fr, 700, GOLD_T, "middle"))
+        g.append(f'<rect x="{bx:.1f}" y="{364 * k:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="{4 * k:.1f}" '
+                 f'fill="none" stroke="{GOLD_T}" stroke-width="{2.4 * k:.1f}"/>')
     return "".join(g), (LW, LH)
 
 
@@ -202,23 +327,30 @@ def lining_window_defs(uid, win):
             f'<stop offset="1" stop-color="#2A322C" stop-opacity="0"/></linearGradient>')
 
 
-def lining_window(win, lbl, welt, uid="lw"):
+def lining_window(win, lbl, welt=None, uid="lw"):
     """재킷 좌표계에 그리는 '겉감을 잘라 낸 자리': 물결 가장자리 + 안쪽 그림자(움푹 들어가 보이게) 안에
-    안감 + 안주머니 입구 + 작은 라벨. win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h). defs는 lining_window_defs()로."""
+    안감 + 작은 라벨(+ 안주머니 입구, welt를 줄 때만). win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h).
+    defs는 lining_window_defs()로. 4B는 안주머니에 기대지 않으므로(여군 상의 안주머니는 확인 못 함) welt 없이 그린다."""
     x0, y0, x1, y1 = win
     w, h = x1 - x0, y1 - y0
     edge = cut_edge_path(*win)
     g = [f'<g clip-path="url(#{uid}Win)">',
          f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="{h + 12}" fill="{LINING}"/>']
-    wx, wy, ww, wh = welt                          # 안주머니 입구(바른 입술 주머니)
-    g.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2.5" fill="#59625A"/>'
-             f'<path d="M{wx + 2},{wy + wh / 2:.1f} L{wx + ww - 2},{wy + wh / 2:.1f}" stroke="{DEEP}" stroke-width="2.2"/>')
-    lx, ly, lw, lh = lbl                           # 작은 라벨(60×30mm, 실제 비율): 검정 + 금 테 + 마크 자리 + 글 줄
-    g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="2" fill="{BLACK}"/>'
-             f'<rect x="{lx + 2}" y="{ly + 2}" width="{lw - 4}" height="{lh - 4}" rx="1.5" fill="none" stroke="{GOLD_T}" stroke-width="1.3"/>'
-             f'<circle cx="{lx + lw * .22:.1f}" cy="{ly + lh / 2:.1f}" r="{lh * .24:.1f}" fill="none" stroke="{GOLD_T}" stroke-width="1.4"/>'
-             + "".join(f'<path d="M{lx + lw * .44:.1f},{ly + lh * f:.1f} L{lx + lw * e:.1f},{ly + lh * f:.1f}" stroke="{GOLD_T}" stroke-width="1.6"/>'
-                       for f, e in ((.34, .86), (.54, .80), (.72, .72))))
+    if welt:                                       # 안주머니 입구(바른 입술 주머니)
+        wx, wy, ww, wh = welt
+        g.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2.5" fill="#59625A"/>'
+                 f'<path d="M{wx + 2},{wy + wh / 2:.1f} L{wx + ww - 2},{wy + wh / 2:.1f}" stroke="{DEEP}" stroke-width="2.2"/>')
+    lx, ly, lw, lh = lbl                           # 작은 라벨(90×65mm, 실제 비율): 큰 라벨과 같은 배치를 줄여 그림
+    gl = [f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw:.1f}" height="{lh:.1f}" rx="2" fill="{BLACK}"/>',
+          f'<rect x="{lx + 2:.1f}" y="{ly + 2:.1f}" width="{lw - 4:.1f}" height="{lh - 4:.1f}" rx="1.5" fill="none" stroke="{GOLD_T}" stroke-width="1.2"/>',
+          f'<circle cx="{lx + lw * .16:.1f}" cy="{ly + lh * .23:.1f}" r="{lh * .11:.1f}" fill="none" stroke="{GOLD_T}" stroke-width="1.3"/>']
+    for f, a, e, sw in ((.2, .3, .85, 1.7), (.32, .3, .58, 1.2), (.55, .1, .62, 1.1), (.68, .1, .4, 1.2)):
+        gl.append(f'<path d="M{lx + lw * a:.1f},{ly + lh * f:.1f} L{lx + lw * e:.1f},{ly + lh * f:.1f}" stroke="{GOLD_T}" stroke-width="{sw}"/>')
+    gl.append(f'<path d="M{lx + lw * .08:.1f},{ly + lh * .42:.1f} L{lx + lw * .92:.1f},{ly + lh * .42:.1f}" stroke="{GOLD_T}" stroke-width=".7" opacity=".6"/>')
+    for j in range(3):                             # 근속 휘장 칸 3개
+        gl.append(f'<rect x="{lx + lw * (.36 + j * .2):.1f}" y="{ly + lh * .76:.1f}" width="{lw * .15:.1f}" height="{lh * .12:.1f}" '
+                  f'fill="none" stroke="{GOLD_T}" stroke-width=".9"/>')
+    g.append("".join(gl))
     # 안쪽 그림자: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌)
     g.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="16" fill="url(#{uid}ShT)"/>'
              f'<rect x="{x0 - 6}" y="{y0 - 6}" width="14" height="{h + 12}" fill="url(#{uid}ShL)"/>')
@@ -228,34 +360,47 @@ def lining_window(win, lbl, welt, uid="lw"):
     return "".join(g)
 
 
+# 라벨 자리(재킷 좌표, 1mm = MM px): 안쪽 왼쪽 안감(착용자 왼쪽 = 화면 오른쪽), 목둘레선 아래 180mm(제안값).
+# 목둘레선은 목옆점(NP, y 118)으로 잡아 라벨 위 끝 = 118 + 180mm. 가로는 왼쪽 앞판 안쪽 가운데(라펠 뒤, 가슴 주머니 위쪽).
+# 남녀 같은 자리이고 안주머니 위치에 기대지 않는다(여군 상의 안주머니는 확인 못 함).
+LBL_TOP = NP[1] + 180 * MM
+LBL_W, LBL_H = LABEL_MM[0] * MM, LABEL_MM[1] * MM
+LBL_X = 590 - LBL_W / 2
+
+
 def fig_4B_heritage_label():
-    """왼쪽: 라벨 11배 확대 + 실제 크기. 오른쪽: 상의(현행 흑녹) 착용자 왼가슴 안쪽 — 겉감을 잘라 낸 창으로 안감·안주머니·라벨."""
+    """왼쪽: 라벨 7배 확대(90×65mm → 630×455px) + 실제 크기. 오른쪽: 상의(1A: 흑색 + 암록 칼라) 착용자 왼가슴 안쪽 —
+    겉감을 잘라 낸 창으로 안감과 라벨(실제 비율)을 보인다."""
     defs = gold_grad() + fade_def("lbFade")
-    lab, (LW, LH) = heritage_label(11)
+    lab, (LW, LH) = heritage_label(7)
     note_gap = 56                                  # 라벨 아래 끝 → '실제 크기' 글 기준선
     LX, LY = 24, (H - (LH + note_gap)) / 2 - 4
+    note_y = round(LY + LH + note_gap, 1)
     g = [f'<g transform="translate({LX},{LY:.1f})">{lab}</g>',
-         text(LX + LW / 2, round(LY + LH + note_gap, 1), "실제 크기 60 × 30mm", 28, 600, MUTED, "middle")]
-    # 상의: 화면 오른쪽 = 착용자 왼쪽. 안주머니는 가슴 주머니 높이(겉 주머니 뒤)에 있으므로 그 자리를 잘라 낸 창으로 보인다.
-    win = (516, 386, 634, 476)                     # 재킷 좌표(1cm ≈ 7.6px). 첫 단추와 몸판 옆선 안쪽, 가슴 주머니 몸판(356~468) 아래쪽을 덮는다
-    lbl = (530, 408, 46, 23)                       # 라벨 60×30mm
-    welt = (543, 446, 83, 9)                       # 안주머니 입구(약 11cm). 왼쪽 끝을 라벨 왼쪽보다 안으로(설명선이 지나가게)
-    crop = (226, 84, 774, 596)                     # 허리 주머니 뚜껑(600~) 위에서 자르고 흐림은 짧게: 둘째 단추(533~555)는 흐림 위에 온전히
-    jx0 = LX + LW + 34
+         text(LX + LW / 2, note_y, "실제 크기 90 × 65mm", 28, 600, MUTED, "middle")]
+    lbl = (LBL_X, LBL_TOP, LBL_W, LBL_H)
+    m = 15                                         # 창 = 라벨 둘레 15px(약 2cm) 여유
+    win = (round(LBL_X - m), round(LBL_TOP - m), round(LBL_X + LBL_W + m), round(LBL_TOP + LBL_H + m))
+    crop = (240, 84, 760, 500)                     # 어깨 위 ~ 첫 단추 아래: 라벨이 있는 윗몸판을 크게
+    jx0 = LX + LW + 30
     s = (W - 24 - jx0) / (crop[2] - crop[0])
-    d, jb, (jw, jh) = jacket_view("lb", crop, s, BLACK, AMROK, collar_fill=AMROK, extra=lining_window(win, lbl, welt, "lw"), cuff="none")  # 1A 추천안(흑색 + 암록 칼라)에 맞춤
+    d, jb, (jw, jh) = jacket_view("lb", crop, s, BLACK, AMROK, collar_fill=AMROK, back_collar=AMROK,
+                                  extra=lining_window(win, lbl, None, "lw"), cuff="none")
     defs += d + lining_window_defs("lw", win)
-    ty_gap = 66                                    # 재킷 아래 끝 → 설명 글 기준선
-    JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 4
+    ty_gap, sub_gap = 62, 40                        # 재킷 아래 끝 → 설명 글 기준선, 설명 글 → 작은 글
+    JX = jx0
+    JY = note_y - sub_gap - ty_gap - jh             # 작은 글 기준선을 왼쪽 '실제 크기' 글과 맞춤
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
     g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 30:.1f}" width="{jw + 4:.1f}" height="32" fill="url(#lbFade)"/>')
 
     def J(x, y):
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
-    px, py = J(lbl[0] + 3, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 끝 → 곧게 아래로(안주머니 입구 왼쪽 끝 바깥으로 지나감)
+    # 설명선: 라벨 아래 테에서 곧게 아래로. x 575 = 가슴 주머니 뚜껑 단추(592.5~607.5)와 주름선(592)을 피한 자리
+    px, py = J(575, LBL_TOP + LBL_H)
     ty = JY + jh + ty_gap
-    g.append(leader(px, py, px, ty - 38, r=3.8))   # 점을 작게: 작은 라벨 모서리를 가리지 않게
-    g.append(text(round(px, 1), round(ty, 1), "안감 · 안주머니 위", 32, 800, INK, "middle"))
+    g.append(leader(px, py, px, ty - 38, r=3.8))   # 점을 작게: 작은 라벨 테를 가리지 않게
+    g.append(text(round(px, 1), round(ty, 1), "안쪽 왼쪽 안감", 32, 800, INK, "middle"))
+    g.append(text(round(px, 1), round(ty + sub_gap, 1), "목둘레선 아래 180mm", 26, 600, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -376,14 +521,20 @@ def garment_bag(x, y, c=INK):
             f'<path d="M{x + 6},{y + 34} L{x + 6},{y + 76}" stroke="{c}" stroke-width="2" stroke-dasharray="4 3"/>')
 
 
+def fabric_tile(x, y, s, rx=20):
+    """검정 원단 견본 칸(아주 옅은 능직 결, defs에 TWILL 필요). 3_svc_new·3D의 견본 칸과 같은 모습."""
+    return (f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rx}" fill="{BLACK}"/>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rx}" fill="url(#twill)"/>')
+
+
 def fig_4D_wear_day():
-    defs = gold_grad() + fade_def("w1Fade", c=CARD)
+    defs = gold_grad() + fade_def("w1Fade", c=CARD) + TWILL
     cw_, gap, ctop, ch_ = 368, 24, 24, 566
     xs = [24 + i * (cw_ + gap) for i in range(3)]
     mids = [x + cw_ / 2 for x in xs]
     note_y = ctop + 520
     g = []
-    for i, title in enumerate(("① 임관", "② 근속 표지 수여", "③ 진급 신고")):
+    for i, title in enumerate(("① 임관", "② 근속 휘장 수여", "③ 진급 신고")):
         g.append(f'<rect x="{xs[i]}" y="{ctop}" width="{cw_}" height="{ch_}" rx="20" fill="{CARD}"/>')
         g.append(text(mids[i], ctop + 58, title, 32, 800, INK, "middle"))
 
@@ -393,7 +544,7 @@ def fig_4D_wear_day():
     crop = (240, 84, 760, 440)                       # 첫 단추(y 445~467) 위에서 자른다(흐림 속에 반쯤 남지 않게)
     s1 = (cw_ - 30) / (crop[2] - crop[0])
     d, jb, (jw, jh) = jacket_view("w1", crop, s1, BLACK, AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T,
-                                  cuff="none", strap_left=rm, strap_right=None)
+                                  cuff="none", strap_left=rm, strap_right=None, back_collar=AMROK)   # 1A: 목 뒤 칼라 띠도 암록
     defs += d
     JX, JY = mids[0] - jw / 2, ctop + 212
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
@@ -415,12 +566,13 @@ def fig_4D_wear_day():
              f'fill="{GOLD_D}" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>')
     g.append(text(mids[0], note_y, "가족이 달아 줌", 28, 700, AMROK, "middle"))
 
-    # ② 근속 표지 수여: 암록 견장(금 테) — 계급(중사) + 근속 6년(사선 막대 2)
-    bw, bl, btop = 136, 346, ctop + 112
-    ccy, btn = board_slots(btop, bw, bl)
-    content = slide_content(2, 6, .8, 1.25, (btn + 78) - ccy, (btn + 162) - ccy)
-    g.append(board(mids[1] - bw / 2, btop, w=bw, L=bl, base=AMROK, edge=GOLD_T, content=content))
-    g.append(text(mids[1], note_y, "3년마다", 28, 700, AMROK, "middle"))
+    # ② 근속 휘장 수여: ③ 3E 20년 휘장(금 잎 관·암록 바탕·안쪽 금 테·금 무궁화 2송이)을 검정 원단 칸 가운데에 크게.
+    #    예전 그림의 암록 견장(계급 + 사선 막대 2, 3년 단위 근속 표지)은 근속 표시를 다시 짜면서(노트 26) 뺐다.
+    ts = 264                                         # 칸 위아래를 ③ 사진 틀(ctop+142 ~ +416)과 비슷하게
+    tx0, ty0 = mids[1] - ts / 2, ctop + 146
+    g.append(fabric_tile(tx0, ty0, ts))
+    g.append(f'<g transform="translate({mids[1]:.1f},{ty0 + ts / 2:.1f})">{svc_badge(20, 204)}</g>')
+    g.append(text(mids[1], note_y, "10·20·30년", 28, 700, AMROK, "middle"))
 
     # ③ 진급 신고: 표준 구도 사진 → 개인 기록
     fcx, ftop = mids[2] - 22, ctop + 142
@@ -458,7 +610,8 @@ def clean(svg_str):
 
 
 FIGS = {
-    "4A_accumulate": fig_4A_accumulate,
+    "4A_accumulate": fig_4A_accumulate,          # 옛 그림(근속 표지 3년 단위, 바뀐 안) — 예전 렌더를 다시 만들 수 있게 남겨 둠
+    "4A_milestones": fig_4A_milestones,
     "4B_heritage_label": fig_4B_heritage_label,
     "4C_lineage_cuff": fig_4C_lineage_cuff,
     "4D_wear_day": fig_4D_wear_day,
