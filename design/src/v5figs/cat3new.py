@@ -6,8 +6,9 @@ from gen_assets import insignia_center_y  # noqa: E402
 #   python3 design/src/v5figs/cat3new.py [key ...]   → design/v5/<key>.svg
 # 공용 부품(gen_options_v5)은 고치지 않고 불러 쓴다. 실제 계급장은 rank_mark()로만 그린다.
 # 지금 쓰는 그림: 3B_shoulder_both(양 어깨 암록 슬라이드에 계급장만), 3C_nco_cuffband(지금 수장 → 암록 바탕 부사관 수장).
-#   제안자가 옛 근속 표지(3A~3D: 잎 관 별·사선 막대 ／·소매 ∧·숫자 잎 관)를 모두 물려, 두 그림에는 근속 표지가 없다.
-#   근속은 가슴 휘장 하나(3E, svc3e.py)가 맡는다.
+#   두 안 모두 옷은 그대로 두고 한 부분만 바꾸므로 상의·소매는 지금 흑녹(#1E2823)으로 그린다(①의 1A 색을 빌리지 않음).
+#   제안자가 옛 근속 표지(3A~3D: 잎 관 별·사선 막대 ／·소매 ∧·숫자 잎 관)를 모두 물려, 두 그림의 어깨·소매에는 근속 표지가 없다.
+#   근속은 가슴 휘장 하나(3E, svc3e.py)가 맡는다(3B 오른쪽 아래 작은 가슴 칸).
 # 예전 그림(3C_sleeve_service·3D_number_badge)은 기록용으로 함수와 키를 그대로 둔다.
 # 글자의 '∧'는 Pretendard에 없는 글자라 모양이 같은 'Λ'로 쓴다.
 
@@ -26,10 +27,11 @@ OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 BACK_COLLAR = 'd="M432,108 Q500,86 568,108 L560,122 Q500,104 440,122 Z" fill="'   # jacket_front()의 목 뒤 칼라 띠
 
 
-def jacket_view(uid, win, scale, at, back_collar=None, **kw):
+def jacket_view(uid, win, scale, at, back_collar=None, overlay="", **kw):
     """jacket_front()를 창(win = 재킷 좌표 x0,y0,x1,y1)으로 잘라 화면 at에 scale 배로 놓는다.
     back_collar: 목 뒤 칼라 띠 색. jacket_front()의 collar_fill은 앞 칼라 잎에만 칠해져 칼라가 목 뒤에서 끊겨
     보이므로, 공용 부품을 고치지 않고 여기서 그 띠의 색만 바꾼다.
+    overlay: 재킷 좌표로 그린 덧그림(같은 창 안, 재킷 위). 기본값 ""이면 예전과 같은 SVG.
     반환 (defs, body, J): J(x, y)는 재킷 좌표 → 화면 좌표."""
     x0, y0, x1, y1 = win
     d, b = jacket_front(uid=uid, **kw)
@@ -41,7 +43,7 @@ def jacket_view(uid, win, scale, at, back_collar=None, **kw):
     d += f'<clipPath id="{uid}Win"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
     ox, oy = at
     body = (f'<g transform="translate({ox},{oy}) scale({scale}) translate({-x0},{-y0})">'
-            f'<g clip-path="url(#{uid}Win)">{b}</g></g>')
+            f'<g clip-path="url(#{uid}Win)">{b}{overlay}</g></g>')
 
     def J(x, y):
         return ox + (x - x0) * scale, oy + (y - y0) * scale
@@ -109,70 +111,128 @@ def slide(x, y, w, L, top_svg, bottom_svg, top_y, bottom_y, uid="sl"):
 
 
 # ───────────────────────── 3B 양 어깨 같게: 암록 슬라이드에 계급장만 ─────────────────────────
-# 제안자가 옛 근속 표지를 모두 물려(26번 노트) 슬라이드에는 금속 계급장(상사)만 단다. 근속은 가슴 휘장(3E)이 따로 맡는다.
-# 옛 그림의 잎 관 별·사선 막대, '근속 19년' 괄호, 아래 메모(프랑스 육군)는 지웠다.
-# 슬라이드: 남녀 한 치수(작은 견장 115×50mm 이하)라 확대 슬라이드도 그 비율(약 2.4 : 1)로 줄이고, 계급장은 단추 아래 빈 칸 가운데.
-# 라벨 4개: '계급장'(괄호) · '양 어깨 같게' · '셔츠·근무복에도' · '남녀 한 치수'.
-B_SW, B_SL = 170, 410                  # 확대 슬라이드 폭·길이(px, 약 2.4 : 1). 위 뾰족한 끝 0.42폭 + 단추 포함
-B_RS = .78                             # 확대 슬라이드 계급장 배율(폭 94px ≈ 슬라이드 폭의 55%, 실물 25mm/50mm에 가깝게)
-B_RJ = .17                             # 재킷 견장대 계급장 배율
+# 3B는 옷은 그대로 두고 견장 슬라이드만 바꾼다(③은 ①과 따로 내는 부문). 그래서 상의는 지금 흑녹(칼라 암록 없음)이고,
+# 슬라이드는 1C 1단계(그림 1B_nco_kit)와 같은 것: 견장대 끝(단추)은 드러나고 나머지를 암록 + 금 테가 덮는다.
+# 슬라이드에는 금속 계급장(상사)만 단다. 근속은 어깨에 두지 않고 가슴 휘장 하나(3E)가 맡는다 — 오른쪽 아래 작은 가슴 칸.
+# 옛 그림의 근속 표지·괄호·점선 연결선은 지웠다. 확대 슬라이드는 남녀 한 치수(작은 견장 115×50mm 이하)라 약 2.3 : 1.
+# 라벨 4개: '양 어깨 같게' · '계급장만' · '근속은 가슴 휘장(3E)' · '남녀 한 치수(작은 견장 115×50mm 이하)'.
+DEEP = COLORS["deepgreen"][1]          # 지금 흑녹 #1E2823
+B_JS, B_WIN, B_AT = 1.18, (232, 84, 768, 500), (24, 42)     # 재킷 배율·창(재킷 좌표)·화면 왼쪽 위
+B_RJ = .17                             # 재킷 슬라이드 위 계급장 배율(1B는 .18)
+B_SCX, B_STOP, B_SW, B_SL = 905, 40, 128, 296   # 확대 슬라이드: 가운데 x, 견장대 끝 y, 폭, 길이(약 2.3 : 1)
+B_RS, B_RDY = .60, 104                 # 확대 슬라이드 계급장 배율(폭 약 72px = 슬라이드 폭의 56%) · 슬라이드 위 끝에서 가운데까지
 
 
-def b_slide(x, y, uid):
-    """3B 확대 슬라이드: 암록 바탕 + 금 테(board, 위 = 목 쪽) + 상사 계급장(바로 선 그대로). 반환 (svg, 계급장 가운데 y)."""
-    g = board(x, y, w=B_SW, L=B_SL, base=AMROK, edge=GOLD_P, content="", uid=uid)
-    btn_bot = y + B_SW * .42 + 4 + B_SW * .12            # 단추 아래 끝(board()와 같은 식)
-    cy = (btn_bot + y + B_SL - 9) / 2                     # 단추 아래 끝과 안쪽 바느질선 사이 가운데
-    g += f'<g transform="translate({x + B_SW / 2},{cy:.1f})">{rank_mark(3, False, B_RS)}</g>'
-    return g, cy
+# cat1.py에서 옮김(1B_nco_kit와 같은 슬라이드 모양). cat1.py는 다른 검토가 고치는 중이라 불러오지 않고 사본을 둔다.
+def strap_axes(side):
+    """jacket_front()의 견장대 축. side=-1 화면 왼쪽(착용자 오른쪽), +1 화면 오른쪽.
+    반환 p0(칼라 쪽 끝), u(어깨 쪽 단위벡터), n(법선), L(길이), rot(내용의 위가 목 쪽을 향하는 회전각)."""
+    p0 = (440, 136) if side < 0 else (560, 136)
+    p1 = (314, 178) if side < 0 else (686, 178)
+    ux, uy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(ux, uy)
+    ux, uy = ux / L, uy / L
+    return p0, (ux, uy), (uy, -ux), L, math.degrees(math.atan2(-ux, uy))
+
+
+def strap_slide(side, fill, edge, top_svg="", t0=17, top_t=46, half=16.6, ew=2.4):
+    """cat1.py에서 옮김(아래 내용·바느질선 인자는 뺌). 견장대에 끼운 슬라이드(재킷 좌표).
+    견장대 끝(단추 쪽)은 드러나고 나머지를 덮는다. 계급장은 좌우 대칭이라 양 어깨에 그대로 단다."""
+    p0, (ux, uy), (nx, ny), L, rot = strap_axes(side)
+    a = (p0[0] + ux * t0, p0[1] + uy * t0)
+    b = (p0[0] + ux * (L + 1.5), p0[1] + uy * (L + 1.5))
+    pts = [(a[0] + nx * half, a[1] + ny * half), (b[0] + nx * half, b[1] + ny * half),
+           (b[0] - nx * half, b[1] - ny * half), (a[0] - nx * half, a[1] - ny * half)]
+    g = [f'<path d="{path(pts)}" fill="{fill}" stroke="{edge}" stroke-width="{ew}" stroke-linejoin="round"/>']
+    if top_svg:
+        cx, cy = p0[0] + ux * top_t, p0[1] + uy * top_t
+        g.append(f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot:.1f})">{top_svg}</g>')
+    return "".join(g)
+
+
+def gold_button(cx, cy, r):
+    """cat1.py에서 옮김."""
+    return f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1.2"/>'
+
+
+def closeup_slide(cx, y_top, w, L, strap_fill, strap_line, button, slide_fill=AMROK, edge=GOLD_P,
+                  top_svg="", top_dy=0.0, ew=5.0):
+    """cat1.py에서 옮김(아래 내용 인자는 뺌). 견장대 끝(단추) + 그 위에 끼운 슬라이드 확대(위 = 목 쪽).
+    y_top = 견장대 뾰족한 끝. 슬라이드는 단추 아래부터 L 길이. top_dy = 슬라이드 위 끝에서 내용 가운데까지.
+    반환 (svg, 슬라이드 위 끝 y)."""
+    sw = w * 0.9
+    tip = sw * 0.42
+    br = sw * 0.11
+    by = y_top + tip + br * 0.2
+    ys = by + br + w * 0.14                       # 슬라이드 위 끝
+    g = [f'<path d="{path([(cx - sw / 2, y_top + tip), (cx, y_top), (cx + sw / 2, y_top + tip), (cx + sw / 2, ys + 20), (cx - sw / 2, ys + 20)])}" '
+         f'fill="{strap_fill}" stroke="{strap_line}" stroke-width="2" stroke-linejoin="round"/>',
+         button(cx, by, br)]
+    x = cx - w / 2
+    rx = w * 0.04
+    g.append(f'<rect x="{x:.1f}" y="{ys:.1f}" width="{w}" height="{L}" rx="{rx:.1f}" fill="{slide_fill}"/>')
+    ins = ew / 2 + 1.5
+    g.append(f'<rect x="{x + ins:.1f}" y="{ys + ins:.1f}" width="{w - 2 * ins:.1f}" height="{L - 2 * ins:.1f}" rx="{max(1, rx - ins):.1f}" '
+             f'fill="none" stroke="{edge}" stroke-width="{ew}"/>')
+    st = ins + ew / 2 + w * 0.045
+    g.append(f'<rect x="{x + st:.1f}" y="{ys + st:.1f}" width="{w - 2 * st:.1f}" height="{L - 2 * st:.1f}" rx="2" fill="none" '
+             f'stroke="{mix(slide_fill, "#FFFFFF", .32)}" stroke-width="1.3" stroke-dasharray="5 4"/>')
+    if top_svg:
+        g.append(f'<g transform="translate({cx:.1f},{ys + top_dy:.1f})">{top_svg}</g>')
+    return "".join(g), ys
+
+
+def chest_cell(cx, y, w, h, uid="bc"):
+    """작은 가슴 칸(흑녹 원단, 착용자 오른쪽 가슴): 위에 이름표(이름 자리 회색 선 3개, 3E 그림과 같은 표현),
+    그 바로 아래 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위 모서리는 라펠 면(조금 밝게)으로 가슴임을 보인다."""
+    from svcnew import NAME_DASH, TAG_BG, TAG_EDGE, svc_badge      # 읽기만(svcnew.py는 고치지 않음)
+    x = cx - w / 2
+    over = mix(DEEP, "#FFFFFF", .06)
+    ln = mix(DEEP, "#FFFFFF", .30)
+    g = [f'<clipPath id="{uid}C"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14"/></clipPath>',
+         f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" fill="{DEEP}"/>'
+         f'<rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" fill="url(#twill)"/>'
+         f'<path d="M{x + w * .80:.1f},{y - 2} L{x + w + 2:.1f},{y - 2} L{x + w + 2:.1f},{y + h * .62:.1f} Z" fill="{over}" '
+         f'stroke="{ln}" stroke-width="2"/></g>',
+         f'<rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>']
+    tw, th = 104, 26                                # 이름표(가슴 칸 배율에서 약 52×12 재킷 단위 비율)
+    tcx, ty = cx - 12, y + 24
+    g.append(f'<rect x="{tcx - tw / 2:.1f}" y="{ty:.1f}" width="{tw}" height="{th}" rx="2.4" fill="{TAG_BG}" '
+             f'stroke="{TAG_EDGE}" stroke-width="2"/>')
+    seg, gp, sh = 20, 10, 5.0
+    sx = tcx - (3 * seg + 2 * gp) / 2
+    for k in range(3):
+        g.append(f'<rect x="{sx + k * (seg + gp):.1f}" y="{ty + th / 2 - sh / 2:.1f}" width="{seg}" height="{sh}" rx="{sh / 2}" '
+                 f'fill="{NAME_DASH}"/>')
+    bd = 60
+    g.append(f'<g transform="translate({tcx:.1f},{ty + th + 8 + bd / 2:.1f})">{svc_badge(20, bd)}</g>')
+    return "".join(g)
 
 
 def fig_3B_shoulder_both():
     defs = gold_grad() + TWILL
-    # 재킷 견장대에는 계급장 하나만, 견장대 가운데(jacket_front 내용 자리, 칼라 쪽 끝에서 0.58)에 단다.
-    # 계급장은 좌우 대칭이라 양 어깨에 같은 그림을 그대로 단다(견장대 방향대로 돌아갈 뿐).
+    # 재킷: 지금 흑녹, 칼라 암록 없음. 양 어깨에 1B와 같은 암록 슬라이드 + 계급장(좌우 같은 그림, 견장대 방향대로 돌아갈 뿐)
     rk = rank_mark(3, False, B_RJ)
-    js = 1.2
-    win = (250, 84, 750, 474)
-    gap = 30                                       # 슬라이드와 재킷 사이
-    sxL = 40
-    jx0, jy0 = sxL + B_SW + gap, 52
-    jw = (win[2] - win[0]) * js
-    sxR = jx0 + jw + gap
-    sy = 84                                        # 슬라이드 위 끝: 어깨 연결선(약 y 162)이 뾰족한 끝 아래 세로 변에 닿게
-    d, body, J = jacket_view("q1", win, js, (jx0, jy0), back_collar=AMROK, collar_fill=AMROK, base=BLACK, accent=AMROK,
-                             strap="accent", strap_edge=GOLD_P, cuff="none", strap_left=rk, strap_right=rk)
+    ov = "".join(strap_slide(s, AMROK, GOLD_P, rk) for s in (-1, 1))
+    d, body, J = jacket_view("q1", B_WIN, B_JS, B_AT, overlay=ov, base=DEEP, cuff="none", strap="plain")
     defs += d
     g = [body]
+    jcx = J(500, 0)[0]
+    jbot = J(0, B_WIN[3])[1]
+    g.append(text(jcx, jbot + 62, "양 어깨 같게", 34, 800, INK, "middle"))
+    g.append(note(jcx, jbot + 146, "남녀 한 치수(작은 견장 115×50mm 이하)", 26, 22))
 
-    # 확대 슬라이드 두 장(양 어깨에 같은 것) — 재킷 양옆, 각 어깨 쪽. 바깥 모양도 좌우 대칭이라 그대로 같다.
-    cys = []
-    for sx, uid in ((sxL, "bL"), (sxR, "bR")):
-        sl, cy = b_slide(sx, sy, uid)
-        g.append(sl)
-        cys.append(cy)
-    # 재킷 견장 바깥 끝(점) → 같은 쪽 확대 슬라이드(점선)
-    for side, edge_x in ((-1, sxL + B_SW), (1, sxR)):
-        ex, ey = J(*strap_point(side, 0, 49))
-        g.append(f'<path d="M{ex:.1f},{ey:.1f} L{edge_x:.1f},{ey:.1f}" stroke="{LINK}" stroke-width="2.2" '
-                 f'stroke-dasharray="6 5" fill="none"/>')
-        g.append(dot(ex, ey))
-    # 오른쪽 슬라이드 옆 괄호 이름표: 계급장(맨 위 갈매기 위 끝 ~ 받침 아래 끝)
-    bx = sxR + B_SW + 18
-    c = insignia_center_y(3)
-    r_top, r_bot = cys[1] + (25 - c) * B_RS, cys[1] + (151 - c) * B_RS
-    g.append(bracket(bx, r_top, r_bot))
-    g.append(text(bx + 14, (r_top + r_bot) / 2 + 11, "계급장", 32, 800))
-    # 아래 글: 재킷 가운데 축(넥타이·단추)에 맞춘다. 큰 글 하나 + 알약 메모 둘(나란히)
-    cx = jx0 + jw / 2
-    g.append(text(cx, 600, "양 어깨 같게", 34, 800, INK, "middle"))
-    pills = ("셔츠·근무복에도", "남녀 한 치수")
-    size, pad, pgap = 28, 22, 26
-    ws = [text_w(s, size) + pad * 2 for s in pills]
-    x = cx - (sum(ws) + pgap) / 2
-    for s, w_ in zip(pills, ws):
-        g.append(note(x + w_ / 2, 684, s, size, pad))
-        x += w_ + pgap
+    # 오른쪽 위: 슬라이드 확대(위 = 목 쪽, 견장대 끝 단추는 드러남). 계급장만, 아래쪽은 비워 둠
+    over = mix(DEEP, "#FFFFFF", .06)
+    sl, ys = closeup_slide(B_SCX, B_STOP, B_SW, B_SL, over, mix(DEEP, "#FFFFFF", .3), gold_button,
+                           top_svg=rank_mark(3, False, B_RS), top_dy=B_RDY)
+    g.append(sl)
+    g.append(text(B_SCX + B_SW / 2 + 24, ys + B_RDY + 11, "계급장만", 32, 800, INK))
+
+    # 오른쪽 아래: 작은 가슴 칸(이름표 아래 3E 20년 휘장) — 근속은 어깨가 아니라 가슴에서 따로
+    cy0, cw, ch = ys + B_SL + 34, 236, 142
+    g.append(chest_cell(B_SCX, cy0, cw, ch))
+    g.append(text(B_SCX, cy0 + ch + 44, "근속은 가슴 휘장(3E)", 28, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -239,7 +299,9 @@ def fig_3C_sleeve_service():
 
 
 # ───────────────────────── 3C 부사관 수장(암록 바탕) ─────────────────────────
-# 소매 둘(1A 흑색 상의, 소매 끝이 아래)을 나란히: 왼쪽 지금 수장(위관과 같음) → 오른쪽 부사관 수장.
+# 소매 둘(지금 흑녹 상의, 소매 끝이 아래)을 나란히: 왼쪽 지금 수장(위관과 같음) → 오른쪽 부사관 수장.
+# 3C는 옷은 그대로 두고 수장 바탕만 바꾸는 안이라(3B와 같이) 소매는 지금 흑녹이다. 암록 띠는 흑녹 위에서 밝기 차가
+# 작아(1.66:1, 본문 단점) 위아래 금 테가 경계를 세운다 — 그림도 그 모습 그대로 보여 준다.
 # 수장 그림은 3C_sleeve_service·jacket_front(cuff='mugung')와 같은 band_mugung(무궁화 잎·꽃 금색 1줄)을 sleeve_side()로 그린다.
 # sleeve_side 1cm ≈ 16.6px: 수장 폭 2.8cm(46px), 소매 끝에서 7cm(116px). 부사관 수장은 같은 폭·같은 자리에 암록 띠를 깔고
 # 위아래에 얇은 금 테(3px ≈ 1.8mm)를 둔 뒤 같은 자수를 그대로 얹는다(자수 높이는 띠의 약 72%라 금 테와 닿지 않음).
@@ -266,7 +328,7 @@ def fig_3C_nco_cuffband():
     band = None
     for i, nco in enumerate((False, True)):
         uid = f"cb{i}"
-        clip, sl, (yc, bh) = sleeve_side(0, 0, BLACK, band="none" if nco else "mugung", uid=uid, h=sh)
+        clip, sl, (yc, bh) = sleeve_side(0, 0, DEEP, band="none" if nco else "mugung", uid=uid, h=sh)
         band = (yc, bh)
         defs += clip + (f'<linearGradient id="{uid}F" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/>'
                         f'<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>')
