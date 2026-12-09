@@ -77,6 +77,25 @@ def option_card(o, used):
 </article>'''
 
 
+def compare_block(c, used):
+    """부문 안 '함께 비교해 볼 사진' 줄: c["compare"] = [{key, caption, note?, kind?}]. 비율을 지키며 크게 보인다."""
+    figs = []
+    for im in c.get("compare") or []:
+        fn = find_img(im.get("key", ""))
+        if not fn:
+            continue
+        used.add(fn)
+        cap, note = e(im.get("caption")), e(im.get("note"))
+        tag = '<span class="ai">AI 콘셉트 이미지</span>' if im.get("kind", "photo") == "photo" else ""
+        figs.append(f'<figure class="cf"><button type="button" class="frame zoom" data-src="img/{e(fn)}" data-cap="{cap}" '
+                    f'aria-label="크게 보기: {cap}"><img src="img/{e(fn)}" alt="{cap}" loading="lazy">{tag}'
+                    f'<span class="zhint" aria-hidden="true">크게 보기</span></button>'
+                    f'<figcaption><b>{cap}</b>{"<span>" + note + "</span>" if note else ""}</figcaption></figure>')
+    if not figs:
+        return ""
+    return f'<div class="cmp"><h4>함께 비교해 볼 사진</h4><div class="cmpg">{"".join(figs)}</div></div>'
+
+
 def thumb(o, used):
     ims = o.get("images") or []
     fn = find_img(ims[0]["key"]) if ims else None
@@ -117,6 +136,7 @@ def build():
   <h2><span class="mk">{e(c.get("mark"))}</span>{e(c.get("name"))}</h2>
   <div class="np"><div><h4>지금은</h4><p>{e(c.get("now"))}</p></div><div><h4>문제는</h4><p>{e(c.get("problem"))}</p></div></div>
   <div class="opts">{cards}</div>
+  {compare_block(c, used)}
   <div class="qs"><h4>정해 주실 것</h4><ol>{qs}</ol></div>
 </div></section>''')
 
@@ -213,6 +233,13 @@ dialog.lb::backdrop{{background:rgba(0,0,0,.82)}}
 .ai{{position:absolute;right:10px;top:10px;font-size:12px;background:rgba(255,255,255,.88);color:#3B433D;padding:3px 8px;border-radius:5px}}
 .opt figcaption{{font-size:13px;color:var(--mut);padding:8px 14px}}
 .noimg{{color:var(--mut);font-size:14px;padding:30px}}
+.cmp{{margin-top:26px}}
+.cmpg{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:8px}}
+.cf{{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}}
+.cf .frame{{position:relative;background:#F4F4F2;justify-content:center}}
+.cf .frame img{{width:100%;height:auto;max-height:680px;object-fit:contain}}
+.cf figcaption{{padding:10px 14px;font-size:15px;display:grid;gap:2px}}
+.cf figcaption span{{color:var(--mut);font-size:14px}}
 .otext{{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}}
 .ohead{{display:flex;gap:10px;align-items:center;flex-wrap:wrap}}
 .oid{{font-weight:800;color:var(--gold);font-size:18px}}
