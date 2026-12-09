@@ -64,10 +64,12 @@ def arrow_h(x0, x1, y, c=MUTED, sw=3.4, head=14):
             f'<path d="M{x1:.1f},{y:.1f} L{x1 - head:.1f},{y - head * .62:.1f} L{x1 - head:.1f},{y + head * .62:.1f} Z" fill="{c}"/>')
 
 
-def leader(x0, y0, x1, y1, dot=GOLD_L, r=5.5):
-    """설명선: 흰 테두리를 깔아 어두운 원단 위에서도 보이게. (x0,y0) = 가리키는 부분."""
-    return (f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none"/>'
-            f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="{INK}" stroke-width="2.2" fill="none"/>'
+def leader(x0, y0, x1, y1, dot=GOLD_L, r=5.5, via=None):
+    """설명선: 흰 테두리를 깔아 어두운 원단 위에서도 보이게. (x0,y0) = 가리키는 부분. via = 꺾이는 점(없으면 곧은 선)."""
+    mid = f" L{via[0]:.1f},{via[1]:.1f}" if via else ""
+    d = f"M{x0:.1f},{y0:.1f}{mid} L{x1:.1f},{y1:.1f}"
+    return (f'<path d="{d}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+            f'<path d="{d}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round" fill="none"/>'
             f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="{r}" fill="{dot}" stroke="{INK}" stroke-width="{min(2, r * .4):.1f}"/>')
 
 
@@ -153,29 +155,41 @@ def fig_4A_accumulate():
 # ───────────────────────── 4A 정복 생애: 임관 → 10·20·30년(새 그림) ─────────────────────────
 # 네 칸 모두 같은 재킷(1A: 흑색 + 암록 위칼라, 목 뒤 띠까지)의 착용자 오른쪽 어깨·가슴 확대(화면 왼쪽 = 착용자 오른쪽).
 #   어깨: 암록 견장대 + 금 테, 그 위 금속 계급장(rank_mark, 예시: 하사 → 중사 → 상사 → 원사).
-#   가슴: 이름표, 그 아래(남군 상의는 오른쪽 윗주머니 가운데, 3_svc_new 3E 칸과 같은 자리) 3E 근속 휘장 하나.
-#         임관 = 빈자리(옅은 점선 원) → 10년 은·속 비움 → 20년 금·암록 → 30년 금·암록·바깥 테(한 단계 큼). 쌓지 않고 바꿔 단다.
-# 휘장 지름은 노트 26 사양(10·20년 32mm, 30년 36mm)을 재킷 도식 비율(1cm ≈ 7.6px)로 옮겼다.
-# 어깨와 휘장 사이(가슴 위쪽)는 비어 있어 한 창으로 자르면 1.6배밖에 안 돼 계급장·휘장이 보고서 크기에서 너무 작았다(첫 시안).
-# 그래서 같은 재킷·같은 배율로 어깨 창과 가슴 창 두 개를 위아래로 붙여(가운데 생략) 약 2.3배로 키웠다.
+#   가슴: 이름표, 그 바로 아래 가운데 3E 근속 휘장 하나. 자리·크기는 3E_service_badge 그림(svc3e.py)과 같다
+#         (이름표 아래 = 남녀 같은 규칙, 주머니에 기대지 않음).
+#         임관 = 빈자리(흰 점선 원) → 10년 은·속 비움 → 20년 금·암록 → 30년 금·암록·바깥 테(지름 36/32배). 쌓지 않고 바꿔 단다.
+# 어깨와 이름표 사이(가슴 위쪽)는 비어 있어 한 창으로 자르면 계급장·휘장이 보고서 크기에서 너무 작다(첫 시안 1.6배).
+# 그래서 한 칸을 어깨 조각과 가슴 조각으로 나눠 같은 배율(3.5배)로 키우고, 그 사이를 제도의 '생략' 물결선 띠로 이었다
+# (두 장의 사진이 아니라 한 재킷의 위·아래라는 표시. 두 조각의 가로 범위는 같다). 촘촘한 톱니 띠는 두 그림을 붙인 것처럼
+# 보인다는 검토가 있어 굴곡 1.5번의 가는 물결선으로 바꿨다. 화살표는 칸 아래 단계 이름 줄(임관 → 10년 → …)에 둔다.
 MS_STEPS = (("임관", 1, False, 0), ("10년", 2, False, 10), ("20년", 3, False, 20), ("30년", 3, True, 30))
-MS_TOP = (116, 188)              # 어깨 창의 재킷 좌표 세로 범위: 견장대 위 끝(약 122) ~ 창 왼쪽 끝의 견장대 아래 끝(약 184)
-MS_BOT = (314, 444)              # 가슴 창: 이름표(324~336) ~ 30년 휘장 아래 끝(약 432) + 여유
-MS_XC = 400.5                    # 창 가운데 x(재킷 좌표): 이름표·주머니·휘장 가운데(400)
-MS_GAP = 14                      # 두 창 사이(px)
+MS_TOP = (114, 188)              # 어깨 조각(재킷 좌표 y): 견장대(창 안에서 약 122~178) + 위아래 여유
+MS_BOT = (314, 382)              # 가슴 조각: 이름표(324~336) · 휘장(337~361) · 주머니 뚜껑 단추(360~376)
+MS_XC = TAG[0] - 3               # 창 가운데 x. 이름표·휘장 가운데(394.5)와 계급장 자리(t=48, x ≈ 394.5)는 한 세로줄.
+                                 # 3만큼 왼쪽으로 옮긴 것은 창 오른쪽 끝에 견장대 단추(x 429~443)가 금색 조각으로 걸리지 않게
+MS_BREAK = 22                    # 생략 띠 높이(px)
+MS_WAVE = (6, 1.5)               # 생략 물결선: 반 높이(px), 칸 폭 안 굴곡 수(주기)
 MS_RANK = .21                    # 견장대 위 계급장 배율: 잎 끝까지 폭 약 25 < 견장대 안쪽 폭 약 27(30 - 금 테)
 MS_RANK_T = 48                   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로 48px(1B 슬라이드의 46px과 비슷, 단추 쪽)
 MM = .76                         # 재킷 도식 1mm(px). jacket_front() 주석의 1cm ≈ 7.6px
-BADGE_AT = (400, 418)            # 3E 휘장 가운데(재킷 좌표)
-MS_WIN_BG = "#EEF1ED"            # 어깨 창 바탕(어깨선 위 = 재킷 밖)
+MS_BADGE_D, MS_BADGE_GAP = 20, 3.0   # svc3e.py(3E_service_badge)와 같은 값: 휘장 지름(재킷 좌표, 10·20년), 이름표 아래 틈
+MS_BADGE_GAP_30 = 1.5           # 30년(지름 22.5)은 이름표와의 틈을 1.5로: 3이면 아래 뚜껑 단추(금색)에 닿아 한 덩어리로 보였다
+                                 # (이름표·단추와 각각 약 1.3~1.5 띄움. 이름표와 단추 사이가 24.5뿐이라 더 띄울 수 없다)
+MS_BTN = (400, 368, 8.2)         # 가슴 주머니 뚜껑 단추(jacket_front: 가운데 400·368, 반지름 7.5 + 테): 반투명 검정으로 눌러
+                                 # 바로 위 휘장보다 눈에 덜 띄게(검토: 크기·금색이 비슷해 휘장으로 잘못 보임). 모양·자리는 그대로
+MS_WIN_BG = "#EEF1ED"            # 어깨 조각 바탕(어깨선 위 = 재킷 밖)
+MS_BREAK_LINE = "#9AA09B"        # 생략 물결선(svc3e 화살표와 같은 회색)
 
 
-def _ms_window(uid, x, y, w, h, inner, bg=MS_WIN_BG):
-    """모서리 둥근 창(바탕 → 내용 → 회색 테). 반환 (defs, body)."""
-    rect = f'x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}"'
-    return (f'<clipPath id="{uid}R"><rect {rect} rx="14"/></clipPath>',
-            f'<g clip-path="url(#{uid}R)"><rect {rect} fill="{bg}"/>{inner}</g>'
-            f'<rect {rect} rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>')
+def _wave(x0, x1, y, a, periods, n=48):
+    """x0 → x1 물결선 점들(가운데 높이 y, 반 높이 a, 굴곡 수 periods). 방향과 관계없이 화면에서 같은 모양."""
+    lo = min(x0, x1)
+    return [(x, y + a * math.sin(2 * math.pi * periods * (x - lo) / abs(x1 - x0)))
+            for x in (x0 + (x1 - x0) * i / n for i in range(n + 1))]
+
+
+def _pts(pts):
+    return " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
 
 
 def strap_rank(J, sc, n, star_, t=MS_RANK_T, s=MS_RANK):
@@ -192,55 +206,74 @@ def strap_rank(J, sc, n, star_, t=MS_RANK_T, s=MS_RANK):
 def fig_4A_milestones():
     """정복을 입는 날이 표지가 바뀌는 날: 임관 → 10년 → 20년 → 30년, 같은 재킷 확대 네 칸(계급은 예시)."""
     defs = gold_grad() + silver_grad()
-    M, G = 28, 44                                   # 바깥 여백, 칸 사이(화살표 자리)
-    CW = (W - 2 * M - 3 * G) / 4
-    WY, CH = 28, 512
-    sc = (CH - MS_GAP) / ((MS_TOP[1] - MS_TOP[0]) + (MS_BOT[1] - MS_BOT[0]))
+    M, G = 20, 38                                   # 바깥 여백, 칸 사이(화살표 자리)
+    CW = (W - 2 * M - 3 * G) / 4                    # 261.5
+    WY = 40                                         # 위·아래 여백을 맞춤(칸 위 40, 아래 띠 밑 약 45)
+    sc = 3.5                                        # 재킷 배율: 칸 폭 261.5px = 재킷 약 75(이름표 52 + 양옆 약 11)
     half = CW / sc / 2
     h1, h2 = (MS_TOP[1] - MS_TOP[0]) * sc, (MS_BOT[1] - MS_BOT[0]) * sc
-    y2 = WY + h1 + MS_GAP
-    lab_y = WY + CH + 54
+    y1 = WY + h1                                    # 어깨 조각 아래(물결선 가운데 높이)
+    y2 = y1 + MS_BREAK                              # 가슴 조각 위
+    y3 = y2 + h2                                    # 칸 아래
+    wa, wn = MS_WAVE
+    ext = wa / sc                                   # 물결 높이만큼 재킷을 더 그려 둔다(재킷 좌표)
+    lab_y = y3 + 48
+    k = sc / 2.7                                    # svc3e 가슴 확대(2.7배)의 이름표 선 굵기·이름 자리 선을 이 배율로
     jk = dict(back_collar=AMROK, base=BLACK, accent=AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T, cuff="none")
     g = []
     for i, (lab, n, star_, yrs) in enumerate(MS_STEPS):
         x = M + i * (CW + G)
         uid = f"ms{i}"
-        # 어깨 창: 암록 견장대 + 금 테 위 계급장(예시)
-        d, body, Ja = jacket_win(uid + "a", (MS_XC - half, MS_TOP[0], MS_XC + half, MS_TOP[1]), sc, (x, WY), **jk)
-        dw, gw = _ms_window(uid + "a", x, WY, CW, h1, body + strap_rank(Ja, sc, n, star_))
-        defs += d + dw
-        g.append(gw)
-        # 가슴 창: 이름표 + 3E 근속 휘장
-        d, body, J = jacket_win(uid + "b", (MS_XC - half, MS_BOT[0], MS_XC + half, MS_BOT[1]), sc, (x, y2), **jk)
-        inner = [body]
-        tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG)
+        xa, xb = x, x + CW
+        wt = _wave(xb, xa, y1, wa, wn)              # 어깨 조각 아래 끝(오른쪽 → 왼쪽)
+        wb = _wave(xa, xb, y2, wa, wn)              # 가슴 조각 위 끝(왼쪽 → 오른쪽): wt와 나란한 모양
+        frame = f'x="{x:.1f}" y="{WY}" width="{CW:.1f}" height="{y3 - WY:.1f}"'
+        defs += (f'<clipPath id="{uid}F"><rect {frame} rx="14"/></clipPath>'
+                 f'<clipPath id="{uid}S"><path d="M{xa:.1f},{WY - 1} L{xb:.1f},{WY - 1} L{_pts(wt)} Z"/></clipPath>'
+                 f'<clipPath id="{uid}C"><path d="M{_pts(wb)} L{xb:.1f},{y3 + 1:.1f} L{xa:.1f},{y3 + 1:.1f} Z"/></clipPath>')
+        # 어깨 조각: 암록 견장대 + 금 테 위 계급장(예시)
+        d, body, Ja = jacket_win(uid + "a", (MS_XC - half, MS_TOP[0], MS_XC + half, MS_TOP[1] + ext), sc, (x, WY), **jk)
+        defs += d
+        top = (f'<g clip-path="url(#{uid}S)"><rect x="{x:.1f}" y="{WY}" width="{CW:.1f}" height="{h1 + wa + 1:.1f}" '
+               f'fill="{MS_WIN_BG}"/>{body}{strap_rank(Ja, sc, n, star_)}</g>')
+        # 가슴 조각: 이름표 + 3E 근속 휘장(검정 바탕: 팔과 몸판 사이 틈이 희게 보이지 않게)
+        d, body, J = jacket_win(uid + "b", (MS_XC - half, MS_BOT[0] - ext, MS_XC + half, MS_BOT[1]), sc, (x, y2 - wa), **jk)
+        defs += d
+        cx_, cy_ = J(MS_BTN[0], MS_BTN[1])
+        inner = [body, f'<circle cx="{cx_:.1f}" cy="{cy_:.1f}" r="{MS_BTN[2] * sc:.1f}" fill="{BLACK}" opacity=".55"/>']
+        tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG, sw=round(2 * k, 2))
         inner.append(tag)
-        # 이름 자리: 글자 대신 짧은 회색 선 3개(3_svc_new 3E 칸과 같음, 배율만 맞춤)
-        k = sc / 2.2
-        tcy, seg, gap = (ty0 + ty1) / 2, 20 * k, 11 * k
-        sx = (tx0 + tx1) / 2 - (3 * seg + 2 * gap) / 2
+        # 이름 자리: 글자 대신 짧은 회색 선 3개(svc3e 가슴 확대와 같은 표현, 배율만 맞춤)
+        tcy, seg, gp, th = (ty0 + ty1) / 2, 24 * k, 13 * k, 5.8 * k
+        sx = (tx0 + tx1) / 2 - (3 * seg + 2 * gp) / 2
         for q in range(3):
-            inner.append(f'<rect x="{sx + q * (seg + gap):.1f}" y="{tcy - 2.4 * k:.1f}" width="{seg:.1f}" height="{4.8 * k:.1f}" '
-                         f'rx="{2.4 * k:.1f}" fill="{NAME_DASH}"/>')
-        bx, by = J(*BADGE_AT)
+            inner.append(f'<rect x="{sx + q * (seg + gp):.1f}" y="{tcy - th / 2:.1f}" width="{seg:.1f}" height="{th:.1f}" '
+                         f'rx="{th / 2:.1f}" fill="{NAME_DASH}"/>')
+        bx, by = J(TAG[0], TAG[1] + TAG[3] / 2 + MS_BADGE_GAP + MS_BADGE_D / 2)   # 이름표 바로 아래 가운데
         if yrs:
-            D = (36 if yrs == 30 else 32) * MM * sc
-            inner.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(yrs, D)}</g>')
+            dd = MS_BADGE_D * (36 / 32 if yrs == 30 else 1)                      # 30년은 한 단계 크게(36/32)
+            gap = MS_BADGE_GAP if yrs < 30 else MS_BADGE_GAP_30
+            bx, by = J(TAG[0], TAG[1] + TAG[3] / 2 + gap + dd / 2)
+            inner.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(yrs, dd * sc)}</g>')
         else:                                       # 임관: 아직 빈자리
-            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{32 * MM * sc / 2:.1f}" fill="none" stroke="#FFFFFF" '
-                         f'stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="5 5"/>')
-        dw, gw = _ms_window(uid + "b", x, y2, CW, h2, "".join(inner), bg=BLACK)   # 팔과 몸판 사이 틈이 희게 보이지 않게
-        defs += d + dw
-        g.append(gw)
-        if i < len(MS_STEPS) - 1:                   # 화살표는 휘장 높이에: 빈자리 → 10 → 20 → 30
-            g.append(arrow_h(x + CW + 9, x + CW + G - 9, by))
-        g.append(text(round(x + CW / 2, 1), lab_y, lab, 34, 800, INK, "middle"))
+            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{MS_BADGE_D * sc / 2:.1f}" fill="none" stroke="#FFFFFF" '
+                         f'stroke-opacity=".85" stroke-width="{3 * k:.1f}" stroke-dasharray="{5 * k:.1f} {4.4 * k:.1f}"/>')
+        bot = (f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y2 - wa - 1:.1f}" width="{CW:.1f}" height="{h2 + wa + 2:.1f}" '
+               f'fill="{BLACK}"/>{"".join(inner)}</g>')
+        brk = "".join(f'<polyline points="{_pts(z)}" fill="none" stroke="{MS_BREAK_LINE}" stroke-width="2.4" '
+                      f'stroke-linejoin="round"/>' for z in (wt, wb))
+        g.append(f'<g clip-path="url(#{uid}F)"><rect {frame} fill="{PAPER}"/>{top}{bot}{brk}</g>'
+                 f'<rect {frame} rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>')
+        if i < len(MS_STEPS) - 1:                   # 화살표: 단계 이름 줄에서 칸 사이(이름과 이름 사이 가운데)
+            ax = x + CW + G / 2
+            g.append(arrow_h(ax - 40, ax + 40, lab_y - 12, c=MUTED, sw=5, head=18))
+        g.append(text(round(x + CW / 2, 1), round(lab_y, 1), lab, 34, 800, INK, "middle"))
     # 아래 띠: 한 줄 설명 + 작은 주의
-    by0, bh = lab_y + 34, 74
+    by0, bh = round(lab_y + 28, 1), 70
     g.append(f'<rect x="{M}" y="{by0}" width="{W - 2 * M}" height="{bh}" rx="16" fill="#F4F6F3"/>')
-    base_y = by0 + bh / 2 + 10
+    base_y = round(by0 + bh / 2 + 10, 1)
     g.append(text(M + 28, base_y, "근속 휘장은 근속기장 받는 날 · 가족이 달아 줌", 28, 700, INK))
-    g.append(text(W - M - 28, base_y, "계급은 예시", 26, 600, MUTED, "end"))
+    g.append(text(W - M - 28, base_y, "계급은 예시", 26, 700, "#4C524D", "end"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -321,10 +354,10 @@ def cut_edge_path(x0, y0, x1, y1, amp=2.4, seed=5):
 def lining_window_defs(uid, win):
     x0, y0, x1, y1 = win
     return (f'<clipPath id="{uid}Win"><path d="{cut_edge_path(*win)}"/></clipPath>'
-            f'<linearGradient id="{uid}ShT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A322C" stop-opacity=".75"/>'
-            f'<stop offset="1" stop-color="#2A322C" stop-opacity="0"/></linearGradient>'
-            f'<linearGradient id="{uid}ShL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A322C" stop-opacity=".55"/>'
-            f'<stop offset="1" stop-color="#2A322C" stop-opacity="0"/></linearGradient>')
+            f'<linearGradient id="{uid}ShT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2420" stop-opacity=".95"/>'
+            f'<stop offset=".35" stop-color="#1E2420" stop-opacity=".55"/><stop offset="1" stop-color="#1E2420" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="{uid}ShL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E2420" stop-opacity=".8"/>'
+            f'<stop offset=".35" stop-color="#1E2420" stop-opacity=".4"/><stop offset="1" stop-color="#1E2420" stop-opacity="0"/></linearGradient>')
 
 
 def lining_window(win, lbl, welt=None, uid="lw"):
@@ -351,12 +384,14 @@ def lining_window(win, lbl, welt=None, uid="lw"):
         gl.append(f'<rect x="{lx + lw * (.36 + j * .2):.1f}" y="{ly + lh * .76:.1f}" width="{lw * .15:.1f}" height="{lh * .12:.1f}" '
                   f'fill="none" stroke="{GOLD_T}" stroke-width=".9"/>')
     g.append("".join(gl))
-    # 안쪽 그림자: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌)
-    g.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="16" fill="url(#{uid}ShT)"/>'
-             f'<rect x="{x0 - 6}" y="{y0 - 6}" width="14" height="{h + 12}" fill="url(#{uid}ShL)"/>')
+    # 안쪽 그림자: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌). 검토에서 '덧댄 천'처럼 보인다고 해
+    # 그늘을 더 진하고 길게 했다(위 22, 왼쪽 18)
+    g.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="22" fill="url(#{uid}ShT)"/>'
+             f'<rect x="{x0 - 6}" y="{y0 - 6}" width="18" height="{h + 12}" fill="url(#{uid}ShL)"/>')
     g.append('</g>')
     # 잘린 가장자리: 겉감의 잘린 단면(밝은 선) — 흰 테두리가 아니라 원단 단면처럼 가늘게
-    g.append(f'<path d="{edge}" fill="none" stroke="{mix(DEEP, "#FFFFFF", .55)}" stroke-width="1.8" stroke-linejoin="round"/>')
+    g.append(f'<path d="{edge}" fill="none" stroke="#0B0C0E" stroke-width="4" stroke-linejoin="round" opacity=".7"/>'
+             f'<path d="{edge}" fill="none" stroke="{mix(DEEP, "#FFFFFF", .55)}" stroke-width="1.6" stroke-linejoin="round"/>')
     return "".join(g)
 
 
@@ -377,7 +412,9 @@ def fig_4B_heritage_label():
     LX, LY = 24, (H - (LH + note_gap)) / 2 - 4
     note_y = round(LY + LH + note_gap, 1)
     g = [f'<g transform="translate({LX},{LY:.1f})">{lab}</g>',
-         text(LX + LW / 2, note_y, "실제 크기 90 × 65mm", 28, 600, MUTED, "middle")]
+         text(LX + 12, note_y, "실제 크기 90 × 65mm", 28, 600, MUTED),
+         # 계보 줄은 넣어도 빼도 되는 줄: 라벨 안 점선 테가 무슨 뜻인지 라벨 밖에 한 줄로(라벨에 찍힌 글로 읽히지 않게)
+         text(LX + LW - 12, note_y, "점선 줄은 선택", 28, 600, MUTED, "end")]
     lbl = (LBL_X, LBL_TOP, LBL_W, LBL_H)
     m = 15                                         # 창 = 라벨 둘레 15px(약 2cm) 여유
     win = (round(LBL_X - m), round(LBL_TOP - m), round(LBL_X + LBL_W + m), round(LBL_TOP + LBL_H + m))
@@ -395,12 +432,14 @@ def fig_4B_heritage_label():
 
     def J(x, y):
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
-    # 설명선: 라벨 아래 테에서 곧게 아래로. x 575 = 가슴 주머니 뚜껑 단추(592.5~607.5)와 주름선(592)을 피한 자리
-    px, py = J(575, LBL_TOP + LBL_H)
+    # 설명선: 라벨 아래 테(왼쪽 끝 가까이)에서 창 아래로 조금 비스듬히 내려온 뒤 곧게 아래로.
+    # 세로 줄 x 551 = 라펠 끝선(y 320에서 약 548)과 왼가슴 주머니(557~643) 사이 틈: 주머니 위를 지나지 않게(검토)
+    px, py = J(559, LBL_TOP + LBL_H)
+    qx, qy = J(551, LBL_TOP + LBL_H + 18)
     ty = JY + jh + ty_gap
-    g.append(leader(px, py, px, ty - 38, r=3.8))   # 점을 작게: 작은 라벨 테를 가리지 않게
-    g.append(text(round(px, 1), round(ty, 1), "안쪽 왼쪽 안감", 32, 800, INK, "middle"))
-    g.append(text(round(px, 1), round(ty + sub_gap, 1), "목둘레선 아래 180mm", 26, 600, MUTED, "middle"))
+    g.append(leader(px, py, qx, ty - 38, r=3.8, via=(qx, qy)))   # 점을 작게: 작은 라벨 테를 가리지 않게
+    g.append(text(round(qx, 1), round(ty, 1), "안쪽 왼쪽 안감", 32, 800, INK, "middle"))
+    g.append(text(round(qx, 1), round(ty + sub_gap, 1), "목둘레선 아래 180mm", 26, 600, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
