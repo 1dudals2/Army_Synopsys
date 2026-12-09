@@ -8,6 +8,7 @@ options.json '상징 마크'의 검토된 본문·사양대로 다시 그림(202
   2B 잎 관(좌우 각 4잎) + 팔각 기둥. Q1 비교(가 팔각 기둥 / 나 곧은 가지 초안, 잎 관은 같고 가운데만 다름), 가슴 핀,
      안감·행사용 50×55mm, 아래 가족 띠(2B 마크 · ③ 3E 20년 근속 휘장(가운데 = 같은 기둥) · 근속기장 개념도(가운데 횃불)).
   2C 암록 바탕 + 금 줄 2개 색 코드. 정모 모테 칸을 빼고 흑색·흑녹 바탕 비교 판, 피하는 색 칩(공군·해병대).
+     견장 슬라이드 칸은 1B 그림의 1단계 슬라이드 확대(cat1.closeup_slide)와 같은 모양(흑녹 견장대 끝 + 끼운 암록 슬라이드).
   2D 네 책무 방패(가운데 = 2B 기둥). 칸 이름 대신 리본 글만. 오른쪽은 2×2 비교(20mm = 60px · 60mm = 180px), 열 아래 결론.
 모든 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 이름표는 3E·4A 그림과 같은 자리(svc3e.TAG3),
 가슴 핀은 그 이름표 윗변 위 10mm 가운데(착용자 오른쪽 가슴 = 화면 왼쪽, 주머니 가운데 세로축 x 400), 지름 20mm(재킷 좌표 15px).
@@ -22,6 +23,7 @@ from gen_assets import mark_geometry, mark_group, shield_path  # noqa: E402
 from svcnew import DISC, FLOWER_R, FLOWERS, SILVER_D, WR_EXT, WR_MAX, flower, silver_grad  # noqa: E402  (읽기만)
 from svcnew import branch as svc_branch, wreath as svc_wreath  # noqa: E402
 from svc3e import TAG3  # noqa: E402  (읽기만: 3E_service_badge 그림의 이름표 자리)
+from cat1 import closeup_slide, gold_button  # noqa: E402  (읽기만: 1B 그림의 '1단계 암록 슬라이드' 확대와 같은 모양)
 
 W, H = 1200, 750
 BLACK, AMROK = "#15171A", "#2A5034"            # 흑색 바탕, 암록 포인트(육군 공식 상징색 RGB 42/80/52)
@@ -31,6 +33,7 @@ GOLD_TXT = "#F1DE9C"                           # 어두운 리본 위 글자(밝
 FAMILY_BG = "#F1F4F1"                          # 2B 잎 관 가족 묶음 판·2A 글 상자·2D 비교 판
 NAVY_AVOID, RED_AVOID = "#1F2A44", "#A3262A"   # 2C 피하는 색: 짙은 감색(공군), 적색(해병대)
 X_GRAY = "#C3C7CB"                             # 피하는 색 칩 위 사선(밝은 회색: 적색 칩 위에서도 보이게, 재검토)
+X_EDGE = "#8A9096"                             # 사선 테(칩 밖 흰 바탕 위에서도 보이게)
 GF, GS = "url(#gGold)", GOLD_D
 OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
@@ -250,13 +253,14 @@ def today_jacket(uid, crop, scale, badge_svg):
                          spots=[PIN], tag=TAG)
 
 
-def pin_callout(JX, JY, tos, scale, lab_y):
+def pin_callout(JX, JY, tos, scale, lab_y, gap=5.0):
     """위 글자(아래 끝 y = lab_y)에서 가슴 핀 바로 위까지 내려오는 세로 설명선 + 작은 화살촉.
     재킷 위에서는 흰 선, 흰 바탕에서는 회색 선(견장대 윗선에서 바꿈). 핀 둘레 고리 표시는 핀의 테처럼 보이고(검토),
-    핀이 라펠 선·이름표와 가까워(각 약 5·7.5 재킷 px) 넉넉한 고리를 둘 자리도 없어 쓰지 않는다."""
+    핀이 라펠 선·이름표와 가까워(각 약 5·7.5 재킷 px) 넉넉한 고리를 둘 자리도 없어 쓰지 않는다.
+    gap = 화살촉 끝과 핀 위 끝 사이(px). 2.5px이면 660px 폭에서 화살촉이 핀에 붙어 핀 모양을 가려(독립 검토) 5px로 띄움."""
     px, py = tos(*PIN)
     px, py = JX + px, JY + py
-    tip = py - PIN_D / 2 * scale - 2.5                 # 화살촉 끝: 핀 위 끝에서 2.5px 위
+    tip = py - PIN_D / 2 * scale - gap                 # 화살촉 끝: 핀 위 끝에서 gap만큼 위
     ah, aw = 12, 7
     p_lab, p_end = (px, lab_y), (px, tip - ah + 1)
     sx = lambda p: (JX + tos(*p)[0], JY + tos(*p)[1])          # noqa: E731  재킷 좌표 → 화면
@@ -367,9 +371,10 @@ def fig_2B():
     g.append(lines(bx + bs / 2, ly, [("가) 팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
     g.append(lines(sx_ + ss / 2, ly, [("나) 곧은 가지", 28, 800, INK), ("(초안)", 26, 700, MUTED)], gap=36))
 
-    # ② 가슴 핀(이름표 위): 지금 흑녹 재킷
+    # ② 가슴 핀(이름표 위): 지금 흑녹 재킷. 윗줄 셋(가·나 판, 재킷, 안감 라벨)의 아래 끝을 386에 맞춘다(독립 검토):
+    #    자르기 위 끝을 칼라 꼭대기(재킷 y 약 96) 바로 위 90으로 → 재킷 아래 끝 = 66 + 270 × 1.183 ≈ 386.
     rp = PIN_D / WP_SPAN
-    crop = (320, 70, 680, 360)
+    crop = (320, 90, 680, 360)
     JX = sx_ + ss + 20
     JW = 1176 - 200 - 20 - JX
     sc = JW / (crop[2] - crop[0])
@@ -382,10 +387,10 @@ def fig_2B():
     g.append(co)
     g.append(text(JX, lab_y, "가슴 핀(이름표 위)", 28, 800, INK, "start"))
 
-    # ③ 안감·행사용 라벨 50×55mm(200×220px)
+    # ③ 안감·행사용 라벨 50×55mm(200×220px): 아래 끝을 가·나 판과 맞추고 글도 가·나 글과 같은 기준선(ly)에
     lx, lw, lh = 1176 - 200, 200, 220
-    g.append(lining_label(lx, TOP, lw, lh))
-    g.append(lines(lx + lw / 2, TOP + lh + 40, [("안감·행사용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
+    g.append(lining_label(lx, TOP + bs - lh, lw, lh))
+    g.append(lines(lx + lw / 2, ly, [("안감·행사용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
 
     # ④ 같은 잎 관 가족: 2B 마크 · ③ 3E 20년 근속 휘장(가운데 같은 기둥) · 근속기장 개념도
     PY0, PY1 = 494, 726
@@ -441,10 +446,25 @@ def cloth_board(x, y, w, h, base, rx=10):
             f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="none" stroke="{ln}" stroke-width="1.5"/>')
 
 
-def avoid_chip(x, y, w, h, fill):
-    """피하는 색 칩: 색 사각 + 회색 사선(왼쪽 아래 → 오른쪽 위)."""
+def avoid_chip(x, y, w, h, fill, over=4):
+    """피하는 색 칩: 색 사각 + 회색 사선(왼쪽 아래 → 오른쪽 위). 사선은 칩 밖으로 over px씩 나가게 그어 칩 안 줄무늬가
+    아니라 '지움' 표시로 읽히게 했다(독립 검토). 흰 바탕 위로 나간 끝도 보이게 짙은 회색 테 + 밝은 회색 속."""
+    d = f"M{x - over},{y + h + over} L{x + w + over},{y - over}"
     return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{fill}"/>'
-            f'<path d="M{x + 5},{y + h - 5} L{x + w - 5},{y + 5}" stroke="{X_GRAY}" stroke-width="5" stroke-linecap="round"/>')
+            f'<path d="{d}" stroke="{X_EDGE}" stroke-width="7.4" stroke-linecap="round"/>'
+            f'<path d="{d}" stroke="{X_GRAY}" stroke-width="4" stroke-linecap="round"/>')
+
+
+def slide_1b(cx, y_top, height):
+    """견장 슬라이드: ① 1B 그림의 '1단계 암록 슬라이드' 확대(cat1.fig_1B_nco_kit의 closeup_slide 인자 그대로:
+    폭 140, 길이 420, 흑녹 견장대 끝 + 금 단추, 암록 슬라이드에 금 테·점선 박음질, 계급장 상사 보기)를 전체 높이 height에
+    맞게 같은 비율로 줄여 그림. 위 끝 = y_top(견장대 뾰족한 끝)."""
+    strap, line = mix(DEEP, "#FFFFFF", .06), mix(DEEP, "#FFFFFF", .3)       # 1B와 같은 견장대 색
+    ys0 = closeup_slide(0, 0, 140, 420, strap, line, gold_button)[1]        # 견장대 끝 ~ 슬라이드 위 끝(폭에 비례)
+    k = height / (ys0 + 420)
+    sl, _ = closeup_slide(cx, y_top, 140 * k, 420 * k, strap, line, gold_button,
+                          top_svg=rank_mark(3, False, .64 * k), top_dy=118 * k, ew=5.0 * k)
+    return sl
 
 
 def fig_2C():
@@ -454,18 +474,19 @@ def fig_2C():
     g = []
     # ① 색 코드 견본(크게) + 글
     g.append(code_band(24, 30, 760, 132, rx=8))
-    g.append(text(816, 76, "암록 바탕", 32, 800, INK, "start"))
-    g.append(text(816, 118, "+ 금 줄 2개", 32, 800, INK, "start"))
-    # 피하는 색 칩 2개(감색 = 공군, 적색 = 해병대) + 글
+    g.append(text(816, 72, "암록 바탕", 32, 800, INK, "start"))
+    g.append(text(816, 112, "+ 금 줄 2개", 32, 800, INK, "start"))
+    # 피하는 색 칩 2개(감색 = 공군, 적색 = 해병대) + 글. 칩은 위 '쓰는 색' 글과 넉넉히 띄우고(약 35px) 아래 제 글에
+    # 붙인다(칩 아래 끝에서 글 위 끝까지 약 17px): 위아래 간격이 비슷하면 칩이 '암록 바탕 + 금 줄 2개'의 구성 색처럼 묶여 보였다(독립 검토).
     cw_, ch_ = 70, 44
-    g.append(avoid_chip(816, 146, cw_, ch_, NAVY_AVOID))
-    g.append(avoid_chip(816 + cw_ + 14, 146, cw_, ch_, RED_AVOID))
-    g.append(text(816, 230, "피하는 색(공군·해병대)", 28, 800, MUTED, "start"))
+    g.append(avoid_chip(816, 150, cw_, ch_, NAVY_AVOID))
+    g.append(avoid_chip(816 + cw_ + 14, 150, cw_, ch_, RED_AVOID))
+    g.append(text(816, 234, "피하는 색(공군·해병대)", 28, 800, MUTED, "start"))
 
     FLOOR, LY = 642, 694      # 적용 칸: 그림 아래 끝을 맞추고 이름은 바로 아래
-    # ② 견장 슬라이드(계급장 그대로)
-    sw_, sl_ = 150, 410
-    g.append(board(139 - sw_ / 2, FLOOR - sl_, w=sw_, L=sl_, base=AMROK, edge=GOLD, content=rank_mark(3, False, 1.0), piping_w=7))
+    # ② 견장 슬라이드(계급장 그대로): 1B 그림의 1단계 슬라이드 확대와 같은 모양(흑녹 견장대 끝 + 끼운 암록 슬라이드).
+    #    예전 칸(뾰족한 끝까지 통째 암록 + 금 테)은 1C 2단계 '암록 견장대'처럼 보여 1B와 어긋났다(독립 검토).
+    g.append(slide_1b(139, FLOOR - 410, 410))
     g.append(text(139, LY, "견장 슬라이드", 30, 800, INK, "middle"))
     # ③ 바탕 비교: 흑색 · 흑녹 판(각 120×380) 위 같은 색 코드 테이프(폭 40)
     bw, bh = 120, 380
