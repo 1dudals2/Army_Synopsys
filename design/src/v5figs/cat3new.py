@@ -184,16 +184,17 @@ def closeup_slide(cx, y_top, w, L, strap_fill, strap_line, button, slide_fill=AM
 
 def chest_cell(cx, y, w, h, uid="bc"):
     """작은 가슴 칸(흑녹 원단, 착용자 오른쪽 가슴): 위에 이름표(이름 자리 회색 선 3개, 3E 그림과 같은 표현),
-    그 바로 아래 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위 모서리는 라펠 면(조금 밝게)으로 가슴임을 보인다."""
+    그 바로 아래 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위는 라펠 면(조금 밝게 + 재킷과 같은 외곽선)으로 가슴임을 보인다.
+    바탕은 왼쪽 재킷과 같은 단색 흑녹(검토 뒤 고침: 능직 무늬는 660px에서 번져 휘장 윤곽을 흐렸다).
+    주머니 뚜껑은 그리지 않는다: 남군 상의에서 휘장이 뚜껑 위인지 주머니 가운데인지는 3E에서 정할 일이라 이 칸은 중립으로 둔다."""
     from svcnew import NAME_DASH, TAG_BG, TAG_EDGE, svc_badge      # 읽기만(svcnew.py는 고치지 않음)
     x = cx - w / 2
     over = mix(DEEP, "#FFFFFF", .06)
     ln = mix(DEEP, "#FFFFFF", .30)
     g = [f'<clipPath id="{uid}C"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14"/></clipPath>',
          f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" fill="{DEEP}"/>'
-         f'<rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" fill="url(#twill)"/>'
-         f'<path d="M{x + w * .80:.1f},{y - 2} L{x + w + 2:.1f},{y - 2} L{x + w + 2:.1f},{y + h * .62:.1f} Z" fill="{over}" '
-         f'stroke="{ln}" stroke-width="2"/></g>',
+         f'<path d="M{x + w * .74:.1f},{y - 2} L{x + w + 2:.1f},{y - 2} L{x + w + 2:.1f},{y + h * .80:.1f} Z" fill="{over}" '
+         f'stroke="{ln}" stroke-width="2.2"/></g>',
          f'<rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>']
     tw, th = 104, 26                                # 이름표(가슴 칸 배율에서 약 52×12 재킷 단위 비율)
     tcx, ty = cx - 12, y + 24
@@ -220,7 +221,7 @@ def fig_3B_shoulder_both():
     jcx = J(500, 0)[0]
     jbot = J(0, B_WIN[3])[1]
     g.append(text(jcx, jbot + 62, "양 어깨 같게", 34, 800, INK, "middle"))
-    g.append(note(jcx, jbot + 146, "남녀 한 치수(작은 견장 115×50mm 이하)", 26, 22))
+    g.append(note(jcx, jbot + 146, "남녀 한 치수(작은 견장 115×50mm 이하)", 28, 22))
 
     # 오른쪽 위: 슬라이드 확대(위 = 목 쪽, 견장대 끝 단추는 드러남). 계급장만, 아래쪽은 비워 둠
     over = mix(DEEP, "#FFFFFF", .06)
