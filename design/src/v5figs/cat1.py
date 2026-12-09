@@ -56,8 +56,12 @@ def strap_pt(side, t, off=0.0):
 
 
 def strap_slide(side, fill, edge, top_svg="", bottom_svg="", t0=17, top_t=46, bottom_t=104, half=16.6, ew=2.4,
-                stitch=None):
-    """견장대에 끼운 슬라이드(재킷 좌표). 견장대 끝(단추 쪽)은 드러나고 나머지를 덮는다."""
+                stitch=None, pair_mirror=True):
+    """견장대에 끼운 슬라이드(재킷 좌표). 견장대 끝(단추 쪽)은 드러나고 나머지를 덮는다.
+    pair_mirror: 착용자 오른쪽(화면 왼쪽, side<0) 슬라이드의 아래 내용(근속 표지)을 좌우로 뒤집어 짝으로 단다.
+    같은 모양을 그대로 달면 사선 막대(／)가 견장대 방향과 거의 나란해져, 정면 도식에서 착용자 오른쪽 어깨의
+    막대 3개가 가로 막대(≡, 병 계급장)처럼 보인다. 짝으로 뒤집으면 양 어깨 모두 3_shoulder_pair의 근속 견장처럼
+    비스듬히 보인다. 계급장은 좌우 대칭이라 뒤집지 않는다."""
     p0, (ux, uy), (nx, ny), L, rot = strap_axes(side)
     a = (p0[0] + ux * t0, p0[1] + uy * t0)
     b = (p0[0] + ux * (L + 1.5), p0[1] + uy * (L + 1.5))
@@ -69,10 +73,11 @@ def strap_slide(side, fill, edge, top_svg="", bottom_svg="", t0=17, top_t=46, bo
         ip = [(a[0] + ux * 4 + nx * hi, a[1] + uy * 4 + ny * hi), (b[0] - ux * 4 + nx * hi, b[1] - uy * 4 + ny * hi),
               (b[0] - ux * 4 - nx * hi, b[1] - uy * 4 - ny * hi), (a[0] + ux * 4 - nx * hi, a[1] + uy * 4 - ny * hi)]
         g.append(f'<path d="{path(ip)}" fill="none" stroke="{stitch}" stroke-width=".9" stroke-dasharray="3 2.4"/>')
-    for t, content in ((top_t, top_svg), (bottom_t, bottom_svg)):
+    for t, content, flip in ((top_t, top_svg, False), (bottom_t, bottom_svg, pair_mirror and side < 0)):
         if content:
             cx, cy = p0[0] + ux * t, p0[1] + uy * t
-            g.append(f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot:.1f})">{content}</g>')
+            sc = " scale(-1,1)" if flip else ""
+            g.append(f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot:.1f}){sc}">{content}</g>')
     return "".join(g)
 
 
@@ -229,7 +234,7 @@ def fig_1B_nco_kit():
                            top_svg=rk3, bottom_svg=sv3, top_dy=118, bottom_dy=300)
     g.append(sl)
     g.append(text(scx, 102, f'<tspan fill="{AMROK}">+</tspan> 견장 슬라이드', 32, 800, INK, "middle"))
-    # 상의 오른쪽 견장(화면 오른쪽) → 제목 글
+    # 화면 오른쪽(착용자 왼쪽) 견장 → 위 글. 확대 슬라이드는 이 착용자 왼쪽 것이다(근속 표지를 뒤집지 않은 기본형).
     sxj, syj = J(*strap_pt(1, 75))
     g.append(pointer(sxj, syj, scx - 122, 92))
     # 계급·근속 설명

@@ -17,11 +17,21 @@ OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 
 
 # ───────────────────────── 공통 도우미 ─────────────────────────
-def jacket_view(uid, win, scale, at, **kw):
+BACK_COLLAR = 'd="M432,108 Q500,86 568,108 L560,122 Q500,104 440,122 Z" fill="'   # jacket_front()의 목 뒤 칼라 띠
+
+
+def jacket_view(uid, win, scale, at, back_collar=None, **kw):
     """jacket_front()를 창(win = 재킷 좌표 x0,y0,x1,y1)으로 잘라 화면 at에 scale 배로 놓는다.
+    back_collar: 목 뒤 칼라 띠 색. jacket_front()의 collar_fill은 앞 칼라 잎에만 칠해져 칼라가 목 뒤에서 끊겨
+    보이므로, 공용 부품을 고치지 않고 여기서 그 띠의 색만 바꾼다.
     반환 (defs, body, J): J(x, y)는 재킷 좌표 → 화면 좌표."""
     x0, y0, x1, y1 = win
     d, b = jacket_front(uid=uid, **kw)
+    if back_collar:
+        i = b.find(BACK_COLLAR)
+        assert i >= 0, "jacket_front()의 목 뒤 칼라 띠를 찾지 못함"
+        j = b.find('"', i + len(BACK_COLLAR))
+        b = b[:i + len(BACK_COLLAR)] + back_collar + b[j:]
     d += f'<clipPath id="{uid}Win"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
     ox, oy = at
     body = (f'<g transform="translate({ox},{oy}) scale({scale}) translate({-x0},{-y0})">'
@@ -45,12 +55,15 @@ def strap_point(side, lx, ly):
     return mx + lx * math.cos(a) - ly * math.sin(a), my + lx * math.sin(a) + ly * math.cos(a)
 
 
-def pointer(x0, y0, x1, y1, dot=True):
-    """설명선: (x0,y0) = 가리키는 부품 위 점(금 점), (x1,y1) = 글 쪽 끝."""
-    g = f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="{MUTED}" stroke-width="2" fill="none"/>'
-    if dot:
-        g += f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="5.5" fill="{GOLD_D}" stroke="#FFFFFF" stroke-width="2"/>'
-    return g
+def dot(x, y, r=6):
+    """설명선·연결선 끝 점(가리키는 부품 위). 3A(어깨 좌우 분리) 그림과 같은 모양."""
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{GOLD_D}" stroke="#FFFFFF" stroke-width="2.2"/>'
+
+
+def bracket(x, y0, y1, tick=10):
+    """세로 괄호(끝이 왼쪽으로 꺾임): 확대 슬라이드 오른쪽에서 부품 하나의 위아래 범위를 묶는다."""
+    return (f'<path d="M{x - tick:.1f},{y0:.1f} L{x:.1f},{y0:.1f} L{x:.1f},{y1:.1f} L{x - tick:.1f},{y1:.1f}" '
+            f'fill="none" stroke="{MUTED}" stroke-width="2.4" stroke-linejoin="round"/>')
 
 
 def tile(x, y, w, h, fill=BLACK, rx=14):
@@ -89,18 +102,16 @@ def slide(x, y, w, L, top_svg, bottom_svg, top_y, bottom_y, uid="sl"):
     return g
 
 
-def rank_tip(n, scale):
-    """rank_mark(n)에서 맨 아래 갈매기 오른팔 위의 점(설명선 끝). (0,0) = rank_mark 가운데."""
-    # 맨 아래 갈매기: 꼭짓점 (60,96), 오른팔 끝 (106,65)~(106,77). 팔 가운데쯤(x=88)을 가리킨다.
-    x, y = 88, 96 - (88 - 60) * 31 / 46 + 6
-    return (x - 60) * scale, (y - insignia_center_y(n)) * scale
-
-
 # ───────────────────────── 3B 양 어깨 계급장 아래 ─────────────────────────
 def fig_3B_shoulder_both():
     defs = gold_grad() + TWILL
+    # 견장 위 묶음: 계급장(위)과 근속 표지(아래)의 자리를 확대 슬라이드와 같은 비율로 둔다(바깥 끝은 연결점 자리로 비움)
     bundle = (f'<g transform="translate(0,-32)">{rank_mark(3, False, .17)}</g>'
-              f'<g transform="translate(0,31)">{svc_star_diag(19, s=.23)}</g>')
+              f'<g transform="translate(0,24)">{svc_star_diag(19, s=.23)}</g>')
+    # 정면도는 견장 내용을 견장 방향대로 돌려 단다. 같은 그림을 그대로 돌리면 화면 왼쪽 견장에서 사선 막대가
+    # 거의 가로줄(≡, 병 계급장처럼)로 눕는다. 그래서 화면 왼쪽 견장에는 좌우를 뒤집은 거울 짝을 단다:
+    # 양쪽 막대가 모두 사선으로 보이고 양 어깨가 거울처럼 같아 보인다(계급장·잎 관 별은 좌우 대칭이라 그대로).
+    bundle_l = f'<g transform="scale(-1,1)">{bundle}</g>'
     js = 1.12
     win = (250, 84, 750, 474)
     sw, sL, sy = 160, 460, 56                      # 확대 슬라이드
@@ -109,7 +120,7 @@ def fig_3B_shoulder_both():
     jw = (win[2] - win[0]) * js
     sxR = jx0 + jw + 34
     d, body, J = jacket_view("q1", win, js, (jx0, jy0), base=BLACK, accent=AMROK, strap="accent",
-                             strap_edge=GOLD_P, cuff="none", strap_left=bundle, strap_right=bundle)
+                             strap_edge=GOLD_P, cuff="none", strap_left=bundle_l, strap_right=bundle)
     defs += d
     g = [body]
 
@@ -118,44 +129,48 @@ def fig_3B_shoulder_both():
     top_y, bot_y = 186, 356
     for sx, uid in ((sxL, "bL"), (sxR, "bR")):
         g.append(slide(sx, sy, sw, sL, rank_mark(3, False, r_s), svc_star_diag(19, s=s_s), top_y, bot_y, uid=uid))
-    # 재킷 견장 바깥 끝 → 같은 쪽 확대 슬라이드(점선)
+    # 재킷 견장 바깥 끝(점) → 같은 쪽 확대 슬라이드(점선)
     for side, edge_x in ((-1, sxL + sw), (1, sxR)):
-        ex, ey = J(*strap_point(side, 0, 54))
+        ex, ey = J(*strap_point(side, 0, 49))
         g.append(f'<path d="M{ex:.1f},{ey:.1f} L{edge_x:.1f},{ey:.1f}" stroke="{MUTED}" stroke-width="2" '
                  f'stroke-dasharray="6 5" fill="none"/>')
-    # 오른쪽 슬라이드에 이름표(설명선 끝 = 계급장 갈매기 / 잎 관 별)
-    cxR = sxR + sw / 2
-    lx = sxR + sw + 20
-    tx, ty = rank_tip(3, r_s)
-    g.append(pointer(cxR + tx, sy + top_y + ty, lx, sy + top_y + ty))
-    g.append(text(lx + 10, sy + top_y + ty + 11, "계급", 32, 800))
+        g.append(dot(ex, ey))
+    # 오른쪽 슬라이드 옆 괄호 이름표: 계급장 전체 / 근속 표지 전체(잎 관 별 + 사선 막대)
+    bx = sxR + sw + 18
+    c_r = sy + top_y
+    r_top, r_bot = c_r + (25 - insignia_center_y(3)) * r_s, c_r + (151 - insignia_center_y(3)) * r_s
     R = 13 * s_s
-    star_cy = -(R * 3.4 + 12 * s_s + 34 * s_s) / 2 + R * 3.4 / 2   # svc_star_diag 안 잎 관 별 가운데
-    wy = sy + bot_y + star_cy
-    g.append(pointer(cxR + R * 1.45, wy, lx, wy))
-    g.append(text(lx + 10, wy + 11, "근속 19년", 32, 800))
-    # 재킷 아래 글
-    cx = jx0 + jw / 2
-    g.append(text(cx, 594, "양 어깨 같게", 34, 800, INK, "middle"))
-    g.append(note(cx, 680, "프랑스 육군: 계급장 아래 5년마다 1개", 26))
+    half = (R * 3.4 + 12 * s_s + 34 * s_s) / 2     # svc_star_diag 전체 높이의 절반
+    c_s = sy + bot_y
+    s_top, s_bot = c_s - half - (24 * s_s - R * 1.7), c_s + half   # 잎 관 잎 끝이 별 칸보다 조금 위로 나옴
+    for (y0, y1), lab in (((r_top, r_bot), "계급"), ((s_top, s_bot), "근속 19년")):
+        g.append(bracket(bx, y0, y1))
+        g.append(text(bx + 14, (y0 + y1) / 2 + 11, lab, 32, 800))
+    # 아래 글(그림 전체 가운데)
+    g.append(text(W / 2, 592, "양 어깨 같게", 34, 800, INK, "middle"))
+    g.append(note(W / 2, 678, "프랑스 육군: 계급장 아래 5년마다 1개", 28))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
 # ───────────────────────── 3C 소매 근속 표지 ─────────────────────────
-def svc_up(years, s=1.0, star_sp=3.95):
-    """잎 관 별(10년) + 위로 향한 가는 갈매기 ∧(3년). svc_stars_chevrons(up=True, wreath=True, slim=True)와 같은
-    모양이되 별 사이를 조금 넓히고(30년 별 3개가 붙지 않게) 실제 그림 위·아래 끝을 함께 돌려준다.
+SVC_T = 4.5    # 소매 ∧ 굵기(단위당). 공용 부품(slim)은 6이라 계급장 갈매기와 굵기가 거의 같아 보인다 → 확실히 가늘게.
+
+
+def svc_up(years, s=1.0, star_sp=4.15, gap=14, tu=SVC_T):
+    """잎 관 별(10년) + 위로 향한 가는 갈매기 ∧(3년). svc_stars_chevrons(up=True, wreath=True, slim=True)를 옮겨 와
+    ∧를 더 가늘게(굵기 6 → 4.5), 별 사이를 넓게(30년 별 3개가 붙지 않게), 별과 ∧ 사이를 넓게(별 + 갈매기가 한 덩어리
+    원사 계급장처럼 읽히지 않게) 고쳤고, 실제 그림 위·아래 끝을 함께 돌려준다.
     반환 (svg, (top, bottom)), (0,0) = 그림 세로 가운데."""
     ns, rest = divmod(years, 10)
     nc = rest // 3
     R, vis = 13 * s, 24 * s                         # vis = 잎 관 별의 보이는 반지름(잎 끝 포함)
-    hw, dep, t, step = 30 * s, 16 * s, 6 * s, 12 * s
+    hw, dep, t, step = 30 * s, 16 * s, tu * s, 12 * s
     parts, y = [], 0.0
     if ns:
         for k in range(ns):
             cx = (k - (ns - 1) / 2) * R * star_sp
             parts.append(f'<g transform="translate({cx:.1f},{vis:.1f})">{wreathed_star(R)}</g>')
-        y = 2 * vis + (8 * s if nc else 0)
+        y = 2 * vis + (gap * s if nc else 0)
     for k in range(nc):
         parts.append(_chev(0, y + t + k * step, hw, dep, t, up=True))
     bottom = (y + t + (nc - 1) * step + dep) if nc else 2 * vis
@@ -165,10 +180,10 @@ def svc_up(years, s=1.0, star_sp=3.95):
 def fig_3C_sleeve_service():
     defs = gold_grad() + TWILL
     g = []
-    k = 1.2                                       # 소매 확대 배율(sleeve_side: 폭 200, 1cm ≈ 16.6px)
-    sh = 470                                      # 소매 길이(수장은 소매 끝에서 7cm 그대로)
-    xs = [30, 294, 558]
-    y_top = 24
+    k = 1.3                                       # 소매 확대 배율(sleeve_side: 폭 200, 1cm ≈ 16.6px)
+    sh = 400                                      # 소매 길이(수장은 소매 끝에서 7cm 그대로, 윗부분만 줄임)
+    xs = [24, 302, 580]
+    y_top = 64
     for i, (yrs, lab) in enumerate(((6, "6년"), (19, "19년"), (30, "30년"))):
         uid = f"sv{i}"
         clip, sl, (yc, bh) = sleeve_side(0, 0, BLACK, band="mugung", stripes=None, uid=uid, h=sh)
@@ -178,24 +193,24 @@ def fig_3C_sleeve_service():
                         f'<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>')
         g.append(f'<g transform="translate({xs[i]},{y_top}) scale({k})">{sl}'
                  f'<g transform="translate(100,{cy:.1f})">{mark}</g>'
-                 f'<rect x="-4" y="-2" width="208" height="80" fill="url(#{uid}F)"/></g>')
-        g.append(text(xs[i] + 100 * k, y_top + (sh + 10) * k + 56, lab, 34, 800, INK, "middle"))
+                 f'<rect x="-4" y="-2" width="208" height="72" fill="url(#{uid}F)"/></g>')
+        g.append(text(xs[i] + 100 * k, y_top + (sh + 10) * k + 54, lab, 34, 800, INK, "middle"))
 
-    # 계급 V ↔ 근속 Λ 비교(실제 중사 계급장 vs 근속 6년 표지)
-    px, pw = 846, 330
-    ts, row_gap = 120, 44
-    ph = 36 * 2 + ts * 2 + row_gap
-    py = 236
+    # 계급 V ↔ 근속 Λ 비교(실제 중사 계급장 vs 소매 6년 표지와 같은 크기의 ∧ 2개): 위아래로 쌓은 판
+    px, pw = 866, W - 24 - 866
+    ts = 128
+    py, ph = y_top + 14, 510
+    cx = px + pw / 2
     g.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="18" fill="{NOTE_BG}"/>')
-    svc6, (t6, b6) = svc_up(6, s=1.3)
-    rows = [(rank_mark(2, False, .66), "계급 V", "굵게·아래로"),
+    svc6, _ = svc_up(6, s=k)                       # 소매의 6년 표지와 같은 크기·굵기
+    rows = [(rank_mark(2, False, .82), "계급 V", "굵게·아래로"),
             (svc6, "근속 Λ", "가늘게·위로")]
     for j, (mk, t1, t2) in enumerate(rows):
-        ty = py + 36 + j * (ts + row_gap)
-        g.append(tile(px + 24, ty, ts, ts))
-        g.append(f'<g transform="translate({px + 24 + ts / 2},{ty + ts / 2})">{mk}</g>')
-        g.append(text(px + 24 + ts + 22, ty + 52, t1, 32, 800))
-        g.append(text(px + 24 + ts + 22, ty + 94, t2, 28, 600, MUTED))
+        ty = py + 26 + j * (ts + 92 + 24)
+        g.append(tile(cx - ts / 2, ty, ts, ts))
+        g.append(f'<g transform="translate({cx},{ty + ts / 2})">{mk}</g>')
+        g.append(text(cx, ty + ts + 44, t1, 32, 800, INK, "middle"))
+        g.append(text(cx, ty + ts + 82, t2, 28, 600, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -217,24 +232,27 @@ def fig_3D_number_badge():
         g.append(f'<g transform="translate({x + sw_ / 2},{sy_ + sw_ / 2})">{laurel_number(n, r=33)}</g>')
     g.append(text(bx + bw / 2, cap_y, "1년 단위", 32, 800, INK, "middle"))
 
-    # 가운데: 재킷(암록 칼라) + 왼쪽 가슴 주머니 위 숫자 잎 관
+    # 가운데: 재킷(암록 칼라, 목 뒤 칼라 띠까지) + 왼쪽 가슴 주머니 위 숫자 잎 관
     js = 1.16
     win = (252, 84, 748, 484)
     jx0, jy0 = 392, top
     rk = rank_mark(3, False, .15)
-    d, body, J = jacket_view("q2", win, js, (jx0, jy0), base=BLACK, accent=AMROK, collar_fill=AMROK,
-                             strap="accent", strap_edge=GOLD_P, cuff="none", strap_left=rk, strap_right=rk)
+    d, body, J = jacket_view("q2", win, js, (jx0, jy0), back_collar=AMROK, base=BLACK, accent=AMROK,
+                             collar_fill=AMROK, strap="accent", strap_edge=GOLD_P, cuff="none",
+                             strap_left=rk, strap_right=rk)
     defs += d
     g.append(body)
-    bxj, byj = J(614, 315)                         # 라펠 끝선과 주머니 뚜껑 사이(착용자 왼쪽 = 화면 오른쪽)
+    bxj, byj = J(620, 311)                         # 라펠 끝선과 주머니 뚜껑 사이(착용자 왼쪽 = 화면 오른쪽)
     g.append(f'<g transform="translate({bxj:.1f},{byj:.1f}) scale({js})">{laurel_number(19, r=15)}</g>')
-    g.append(f'<circle cx="{bxj:.1f}" cy="{byj:.1f}" r="{24 * js:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.5" '
+    g.append(f'<circle cx="{bxj:.1f}" cy="{byj:.1f}" r="{25 * js:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.5" '
              f'stroke-dasharray="7 5"/>')
+    jr = jx0 + (win[2] - win[0]) * js
     g.append(text(jx0 + (win[2] - win[0]) * js / 2, cap_y, "가슴 주머니 위", 32, 800, INK, "middle"))
 
-    # 오른쪽: 견장 슬라이드(계급장 아래)
+    # 오른쪽: 견장 슬라이드(계급장 아래) — 재킷 견장의 확대가 아니라 다른 자리라서 세로 구분선으로 떼어 둔다
     sw, sL = 160, 464
-    sx = W - 24 - sw - 8
+    sx = W - 24 - sw
+    g.append(f'<path d="M{(jr + sx) / 2:.1f},{top} L{(jr + sx) / 2:.1f},{top + sL}" stroke="{LINE}" stroke-width="2"/>')
     g.append(slide(sx, top, sw, sL, rank_mark(3, False, .75), laurel_number(19, r=31), 186, 356, uid="b3"))
     g.append(text(sx + sw / 2, cap_y, "계급장 아래", 32, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
