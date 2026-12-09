@@ -60,11 +60,11 @@ def arrow_h(x0, x1, y, c=MUTED, sw=3.4, head=14):
             f'<path d="M{x1:.1f},{y:.1f} L{x1 - head:.1f},{y - head * .62:.1f} L{x1 - head:.1f},{y + head * .62:.1f} Z" fill="{c}"/>')
 
 
-def leader(x0, y0, x1, y1, dot=GOLD_L):
+def leader(x0, y0, x1, y1, dot=GOLD_L, r=5.5):
     """설명선: 흰 테두리를 깔아 어두운 원단 위에서도 보이게. (x0,y0) = 가리키는 부분."""
     return (f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none"/>'
             f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="{INK}" stroke-width="2.2" fill="none"/>'
-            f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="5.5" fill="{dot}" stroke="{INK}" stroke-width="2"/>')
+            f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="{r}" fill="{dot}" stroke="{INK}" stroke-width="{min(2, r * .4):.1f}"/>')
 
 
 def wedge_up(x, y, w, h, t, c=RED_1897, stroke=RED_D):
@@ -172,16 +172,46 @@ def heritage_label(mm=12):
 LINING = "#AEB5AE"        # 안감(개념색). 검정 라벨이 보이도록 밝은 회녹색으로
 
 
-def lining_window(win, lbl, welt):
-    """재킷 좌표계에 그리는 '잘라 낸 창': 겉감을 걷어 낸 자리에 안감 + 안주머니 입구 + 작은 라벨.
-    win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h). 가슴 주머니 높이(안주머니의 보통 자리)에 둔다."""
+def cut_edge_path(x0, y0, x1, y1, amp=2.4, seed=5):
+    """잘라 낸 자리의 가장자리: 직사각형 둘레를 따라 부드럽게 물결치는 닫힌 경로(제도의 '파단선' 느낌)."""
+    import random
+    rnd = random.Random(seed)
+    per = 2 * ((x1 - x0) + (y1 - y0))
+    ph1, ph2 = rnd.uniform(0, 6.3), rnd.uniform(0, 6.3)
+    pts = []
+    n = int(per / 4)
+    for k in range(n):
+        d = per * k / n
+        if d < x1 - x0:
+            bx, by, nx, ny = x0 + d, y0, 0, -1
+        elif d < (x1 - x0) + (y1 - y0):
+            bx, by, nx, ny = x1, y0 + d - (x1 - x0), 1, 0
+        elif d < 2 * (x1 - x0) + (y1 - y0):
+            bx, by, nx, ny = x1 - (d - (x1 - x0) - (y1 - y0)), y1, 0, 1
+        else:
+            bx, by, nx, ny = x0, y1 - (d - 2 * (x1 - x0) - (y1 - y0)), -1, 0
+        o = amp * (0.65 * math.sin(d / 9.0 + ph1) + 0.35 * math.sin(d / 3.7 + ph2))
+        pts.append((bx + nx * o, by + ny * o))
+    return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+
+
+def lining_window_defs(uid, win):
+    x0, y0, x1, y1 = win
+    return (f'<clipPath id="{uid}Win"><path d="{cut_edge_path(*win)}"/></clipPath>'
+            f'<linearGradient id="{uid}ShT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A322C" stop-opacity=".75"/>'
+            f'<stop offset="1" stop-color="#2A322C" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="{uid}ShL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A322C" stop-opacity=".55"/>'
+            f'<stop offset="1" stop-color="#2A322C" stop-opacity="0"/></linearGradient>')
+
+
+def lining_window(win, lbl, welt, uid="lw"):
+    """재킷 좌표계에 그리는 '겉감을 잘라 낸 자리': 물결 가장자리 + 안쪽 그림자(움푹 들어가 보이게) 안에
+    안감 + 안주머니 입구 + 작은 라벨. win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h). defs는 lining_window_defs()로."""
     x0, y0, x1, y1 = win
     w, h = x1 - x0, y1 - y0
-    g = [f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="9" fill="{LINING}"/>',
-         # 겉감 두께 그림자(위·왼쪽 안쪽 가장자리)
-         f'<path d="M{x0 + 2},{y1 - 9} L{x0 + 2},{y0 + 9} Q{x0 + 2},{y0 + 2} {x0 + 9},{y0 + 2} L{x1 - 9},{y0 + 2}" fill="none" '
-         f'stroke="#7F887F" stroke-width="5"/>',
-         f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="9" fill="none" stroke="#F4F6F3" stroke-width="3.2"/>']
+    edge = cut_edge_path(*win)
+    g = [f'<g clip-path="url(#{uid}Win)">',
+         f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="{h + 12}" fill="{LINING}"/>']
     wx, wy, ww, wh = welt                          # 안주머니 입구(바른 입술 주머니)
     g.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2.5" fill="#59625A"/>'
              f'<path d="M{wx + 2},{wy + wh / 2:.1f} L{wx + ww - 2},{wy + wh / 2:.1f}" stroke="{DEEP}" stroke-width="2.2"/>')
@@ -191,6 +221,12 @@ def lining_window(win, lbl, welt):
              f'<circle cx="{lx + lw * .22:.1f}" cy="{ly + lh / 2:.1f}" r="{lh * .24:.1f}" fill="none" stroke="{GOLD_T}" stroke-width="1.4"/>'
              + "".join(f'<path d="M{lx + lw * .44:.1f},{ly + lh * f:.1f} L{lx + lw * e:.1f},{ly + lh * f:.1f}" stroke="{GOLD_T}" stroke-width="1.6"/>'
                        for f, e in ((.34, .86), (.54, .80), (.72, .72))))
+    # 안쪽 그림자: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌)
+    g.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="16" fill="url(#{uid}ShT)"/>'
+             f'<rect x="{x0 - 6}" y="{y0 - 6}" width="14" height="{h + 12}" fill="url(#{uid}ShL)"/>')
+    g.append('</g>')
+    # 잘린 가장자리: 겉감의 잘린 단면(밝은 선) — 흰 테두리가 아니라 원단 단면처럼 가늘게
+    g.append(f'<path d="{edge}" fill="none" stroke="{mix(DEEP, "#FFFFFF", .55)}" stroke-width="1.8" stroke-linejoin="round"/>')
     return "".join(g)
 
 
@@ -209,8 +245,8 @@ def fig_4B_heritage_label():
     crop = (226, 84, 774, 596)                     # 허리 주머니 뚜껑(600~) 위에서 자르고 흐림은 짧게: 둘째 단추(533~555)는 흐림 위에 온전히
     jx0 = LX + LW + 34
     s = (W - 24 - jx0) / (crop[2] - crop[0])
-    d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=lining_window(win, lbl, welt), cuff="none")
-    defs += d
+    d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=lining_window(win, lbl, welt, "lw"), cuff="none")
+    defs += d + lining_window_defs("lw", win)
     ty_gap = 66                                    # 재킷 아래 끝 → 설명 글 기준선
     JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 4
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
@@ -220,7 +256,7 @@ def fig_4B_heritage_label():
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
     px, py = J(lbl[0] + 3, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 끝 → 곧게 아래로(안주머니 입구 왼쪽 끝 바깥으로 지나감)
     ty = JY + jh + ty_gap
-    g.append(leader(px, py, px, ty - 38))
+    g.append(leader(px, py, px, ty - 38, r=3.8))   # 점을 작게: 작은 라벨 모서리를 가리지 않게
     g.append(text(round(px, 1), round(ty, 1), "안감 · 안주머니 위", 32, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
