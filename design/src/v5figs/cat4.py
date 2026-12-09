@@ -277,7 +277,8 @@ def fig_4C_lineage_cuff():
     xs = [24 + cw * (i + .5) for i in range(4)]
     t1_y, t2_y = cuff + 60, cuff + 102
     panel_bot = t2_y + 24
-    g = [f'<rect x="{xs[3] - cw / 2 + 6:.1f}" y="{top - 18}" width="{cw - 12:.1f}" height="{panel_bot - top + 18:.1f}" rx="18" fill="{HI}"/>']
+    px0, pw_ = xs[3] - sw_t / 2 - 16, sw_t + 32      # ④ 강조 바탕: 소매 ± 16 (③→④ 화살표가 바탕 밖에서 끝나게)
+    g = [f'<rect x="{px0:.1f}" y="{top - 18}" width="{pw_:.1f}" height="{panel_bot - top + 18:.1f}" rx="18" fill="{HI}"/>']
     for i, (t1, t2, base, band) in enumerate(cells):
         cx = xs[i]
         x = cx - sw_t / 2
@@ -299,8 +300,9 @@ def fig_4C_lineage_cuff():
             g.append(f'<g clip-path="url(#c{i}C)"><rect x="{x - 10}" y="{band_bot + 4}" width="{sw_t + 20}" height="6" fill="{RED_LINE}"/></g>')
         # 소매 윗부분은 잘린 것: 바탕색으로 흐리게
         g.append(f'<rect x="{x - 4}" y="{top - 3}" width="{sw_t + 8}" height="50" fill="url(#{"cTopH" if i == 3 else "cTopW"})"/>')
-        if i < 3:
-            g.append(arrow_h(x + sw_t + 16, xs[i + 1] - sw_t / 2 - 16, top + sh * .44))
+        if i < 3:       # 소매 사이 가운데에 짧은 화살표(길이 36)
+            gc = (xs[i] + xs[i + 1]) / 2
+            g.append(arrow_h(gc - 18, gc + 18, top + sh * .44))
         g.append(text(cx, t1_y, t1, 32, 800, RED_LINE if i == 3 else INK, "middle"))
         if i == 1:      # '황색 바탕 ∧' — ∧는 도형으로
             wdt = tw(t2, 28, 600) + 10 + 26
@@ -389,7 +391,7 @@ def fig_4D_wear_day():
 
     # ① 임관: 정복 윗부분(흑색 + 암록 칼라·견장 + 금 테). 착용자 오른쪽 견장(화면 왼쪽)에는 이미 하사 계급장,
     #    착용자 왼쪽 견장(화면 오른쪽)은 비어 있고 가족이 달아 줄 계급장(확대)이 점선 화살표로 그 자리에 온다.
-    rm = rank_mark(1, False, .24)
+    rm = rank_mark(1, False, .17)                    # 견장대 위 계급장: 명세·3B와 같은 크기(견장 폭 안에 들어가게)
     crop = (240, 84, 760, 440)                       # 첫 단추(y 445~467) 위에서 자른다(흐림 속에 반쯤 남지 않게)
     s1 = (cw_ - 30) / (crop[2] - crop[0])
     d, jb, (jw, jh) = jacket_view("w1", crop, s1, BLACK, AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T,
