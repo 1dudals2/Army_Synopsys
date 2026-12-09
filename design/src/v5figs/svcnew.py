@@ -14,8 +14,9 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 암록은 검정 위에서 거의 안 보여(밝기비 1.96:1) 재킷 위 강조는 흰 테, #2A5034는 흰 바탕 위 칸 테두리·라벨에만 쓴다.
 """
 import math  # noqa: E402
+import re  # noqa: E402
 
-from gen_assets import mugung_leaf  # noqa: E402
+from gen_assets import insignia_center_y, mugung_leaf  # noqa: E402
 
 W, H = 1200, 750
 BLACK = COLORS["black"][1]          # #15171A
@@ -28,11 +29,15 @@ STITCH = "#4A4E52"                  # 견장대 바느질선
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
-# 칸 배치: 가로 4칸(폭 264), 잘라 보기 창 y 36~432
+# 칸 배치: 가로 4칸(폭 264). 사양은 창 y 36~432(264×396)·견본 452~516·라벨 572/616이었으나, 그러면 위 여백 36에 아래가
+# 약 130px 비어 그림이 위로 쏠린다(같은 보고서의 3C·3D는 위 64~96·아래 90~100). 그래서 창을 y 60부터 420px로 늘리고
+# (재킷 확대 배율·창 위 끝은 사양 그대로라 창마다 아래로 조금 더 보인다: 3E·3H는 주머니 끝까지) 견본·라벨을 같은 간격으로 내렸다.
 COL_X = (36, 324, 612, 900)
 COL_W = 264
-WIN_Y, WIN_H = 36, 396
-LAB_Y, SUB_Y = 572, 616             # 큰 라벨·작은 라벨 기준선
+WIN_Y, WIN_H = 60, 420
+SW_Y = WIN_Y + WIN_H + 20           # 3E 견본 줄 위 끝(창 아래 20px), 높이 64
+LAB_Y = SW_Y + 64 + 56              # 큰 라벨 기준선(견본 아래 56px, 사양과 같은 간격)
+SUB_Y = LAB_Y + 44                  # 작은 라벨 기준선
 BACK_COLLAR = 'd="M432,108 Q500,86 568,108 L560,122 Q500,104 440,122 Z" fill="'   # jacket_front()의 목 뒤 칼라 띠
 
 
@@ -64,7 +69,7 @@ def same_jacket(uid, win, scale, at):
 
 
 def window(i, inner, uid, rec=False, fill=BLACK):
-    """i번째 칸의 잘라 보기 창(264×396, 모서리 16). 안은 재킷 검정으로 먼저 채운다(소매와 몸판 사이 틈이 희게 뚫려 보이지 않게).
+    """i번째 칸의 잘라 보기 창(COL_W×WIN_H, 모서리 16). 안은 재킷 검정으로 먼저 채운다(소매와 몸판 사이 틈이 희게 뚫려 보이지 않게).
     rec=True(추천 칸)면 테를 암록 4px로. 반환 (defs, body)."""
     x = COL_X[i]
     rect = f'x="{x}" y="{WIN_Y}" width="{COL_W}" height="{WIN_H}"'
@@ -81,22 +86,25 @@ def silver_grad(gid="gSilver"):
 
 
 # ───────────────────────── 3E 연륜 휘장 ─────────────────────────
-# 잎 관은 laurel_number()의 잎 관 부분을 옮겨 왔다(숫자 글자·아래 매듭 없이: 매듭 자리에 무궁화가 온다).
-# 재 보니 잎 끝은 가로 ±1.213r, 세로 -1.177r~+1.122r, 가장 먼 끝 1.246r, 가장 안쪽 잎 0.80r.
-WR_EXT, WR_MAX = 1.213, 1.246
+# 잎 관은 laurel_number()의 잎 관 부분을 옮겨 왔다. 숫자 글자·아래 매듭은 빼고, 가지 아래 끝을 258°에서 246°로
+# 조금 올려(잎 7쌍 그대로) 두 가지가 만나는 아래쪽을 비웠다: 그 자리에 무궁화 1~3송이가 잎에 묻히지 않고 놓인다.
+# 잎 끝을 재 보면(246°부터) 가로 ±1.210r, 위 -1.177r, 아래 1.036r, 가장 먼 끝 1.246r, 가장 안쪽 잎 0.80r.
+WR_EXT, WR_MAX = 1.210, 1.246
+WR_START = 246       # 왼쪽 가지 아래 끝 각도(laurel_number는 258)
 DISC = 0.73          # 20년 암록 원판 반지름(r 배수): 휘장 지름의 약 60%, 안쪽 잎(0.80r)과 띄운다
 BR_K = 0.80          # 가운데 가지 배율: 봉오리 끝(0.79r)이 원판 안에 들게
-FLOWERS = {1: [(0, 1.02)], 2: [(-.3, .98), (.3, .98)], 3: [(-.52, .87), (0, 1.03), (.52, .87)]}   # (x, y) r 배수
-FLOWER_R = 0.21      # 무궁화 반지름(r 배수): 지름이 휘장 지름의 약 17%
+FLOWERS = {1: [(0, 1.0)], 2: [(-.24, .97), (.24, .97)], 3: [(-.42, .91), (0, 1.0), (.42, .91)]}   # (x, y) r 배수
+FLOWER_R = 0.18      # 무궁화 반지름(r 배수): 지름이 휘장 지름의 약 15%
 
 
-def wreath(r, fill, stroke, leaves=7):
-    """무궁화 잎 관(아래에서 위로 벌어지는 두 가지). laurel_number()와 같은 잎 배치, 숫자·매듭 없음. (0,0) 기준."""
+def wreath(r, fill, stroke, leaves=7, start=WR_START):
+    """무궁화 잎 관(아래에서 위로 벌어지는 두 가지). laurel_number()와 같은 잎 모양, 숫자·매듭 없음. (0,0) 기준."""
     g = []
     L, Wd = r * 0.36, r * 0.13
     for side in (-1, 1):
-        degs = [258 - k / (leaves - 1) * 136 for k in range(leaves)] if side < 0 else \
-               [-78 + k / (leaves - 1) * 136 for k in range(leaves)]
+        degs = [start - k / (leaves - 1) * (start - 122) for k in range(leaves)]
+        if side > 0:
+            degs = [180 - dg for dg in degs]          # 오른쪽 가지 = 왼쪽의 좌우 거울
         a0, a1 = math.radians(degs[0]), math.radians(degs[-1])
         sweep = 1 if side < 0 else 0
         g.append(f'<path d="M{r * math.cos(a0):.2f},{-r * math.sin(a0):.2f} A{r:.2f},{r:.2f} 0 0 {sweep} '
@@ -181,6 +189,11 @@ def swatch_tile(x, y, s=64, rx=10):
             f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="{rx}" fill="url(#twill)"/>')
 
 
+# 이름표(재킷 좌표 가운데 x, y, 폭, 높이). 사양은 (400, 324, 56, 12)이나, 재킷 도식의 넓은 라펠 선이 오른쪽 위 모서리를
+# 지나가서(y 318에서 x 420) 이름표가 라펠에 걸쳐 보였다 → 3·2만큼 옮기고 폭을 52로 줄여 선과 떨어뜨렸다.
+TAG = (397, 326, 52, 12)
+
+
 def name_tag(J, cx, cy, w, h, sw=1.6):
     """이름표(재킷 좌표 가운데 cx, cy, 크기 w×h)를 화면 좌표로. 반환 (svg, (x0, y0, x1, y1) 화면)."""
     x0, y0 = J(cx - w / 2, cy - h / 2)
@@ -192,9 +205,9 @@ def name_tag(J, cx, cy, w, h, sw=1.6):
 def panel_3E():
     i = 0
     x = COL_X[i]
-    d, body, J = same_jacket("e", (335, 285, 455, 465), 2.2, (x, WIN_Y))
+    d, body, J = same_jacket("e", (335, 285, 455, 285 + WIN_H / 2.2), 2.2, (x, WIN_Y))
     g = [body]
-    tag, (tx0, ty0, tx1, ty1) = name_tag(J, 400, 324, 56, 12)
+    tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG)
     g.append(tag)
     # 이름 자리: 글자 대신 흰 짧은 가로선 3개(그림 글자는 26px 이상이어야 해서)
     tcy, seg, gap = (ty0 + ty1) / 2, 20, 11
@@ -207,7 +220,7 @@ def panel_3E():
     d += dw
     # 창 아래: 10년 → 20년 → 30년 견본(하나를 바꿔 단다)
     out = [gw]
-    ty, ts = 452, 64
+    ty, ts = SW_Y, 64
     for sx_, yrs, dd in ((36, 10, 50), (136, 20, 50), (236, 30, 56)):
         out.append(swatch_tile(sx_, ty, ts))
         out.append(f'<g transform="translate({sx_ + ts / 2},{ty + ts / 2})">{svc_badge(yrs, dd)}</g>')
@@ -220,9 +233,10 @@ def panel_3E():
 def panel_3F():
     i = 1
     x = COL_X[i]
-    d, body, J = same_jacket("f", (360, 296, 440, 416), 3.3, (x, WIN_Y))
+    # 창은 사양 (360,296)–(440,416)에서 이름표를 옮긴 만큼(-3) 옮겨 이름표가 칸 가운데에 오게
+    d, body, J = same_jacket("f", (TAG[0] - 40, 296, TAG[0] + 40, 296 + WIN_H / 3.3), 3.3, (x, WIN_Y))
     g = [body]
-    tag, (tx0, ty0, tx1, ty1) = name_tag(J, 400, 324, 56, 12, sw=2)
+    tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG, sw=2)
     g.append(tag)
     cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
     g.append(f'<text x="{cx:.1f}" y="{cy + 9.5:.1f}" font-family="{SANS}" font-size="26" font-weight="700" fill="#FFFFFF" '
@@ -245,47 +259,54 @@ def strap_board(x, y, w=120, L=300, base=None):
     return "".join(g), y + tip + 4 + w * 0.12      # (svg, 단추 아래 끝 y)
 
 
-def leaf_arc(n=4, L=26, Wd=10, span=90, sag=14, tilt=34):
-    """금색 무궁화 잎 n장을 위로 열린 얕은 호(폭 약 span) 위에 놓는다: 2B 잎 관의 아래 절반처럼
-    가운데에서 바깥으로 갈수록 잎이 위로 선다. (0,0) = 호의 가장 낮은 점. 반환 (svg, (top, bottom))."""
-    g = []
-    half = span / 2 - L * .55
-    R = (half ** 2 + sag ** 2) / (2 * sag)           # 호의 반지름: 양 끝이 sag만큼 올라감
-    phis = [(-1 + 2 * (k + .5) / n) for k in range(n)]
-    amax = math.asin(min(1, half / R))
-    ys = []
-    for f in phis:
-        a = f * amax
-        px, py = R * math.sin(a), -R * (1 - math.cos(a))
-        side = 1 if f > 0 else -1
-        ang = math.degrees(a) * 1.0                  # 접선 기울기
-        rot = (ang - tilt) if side > 0 else (180 + ang + tilt)
-        g.append(f'<g transform="translate({px:.2f},{py:.2f}) rotate({rot:.1f})">'
-                 f'<path d="{mugung_leaf(L, Wd, 3)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>'
-                 f'<path d="M2,0 L{L * .8:.1f},0" stroke="{GOLD_D}" stroke-width=".9"/></g>')
-        ys.append(py)
-    return "".join(g)
+def _leaf_pts(L, Wd, rot, px, py):
+    """mugung_leaf(L, Wd, 3) 윤곽 점을 rot°로 돌려 (px, py)에 놓은 좌표(잎 무리의 위·아래 끝을 재려고)."""
+    pts = [tuple(map(float, q.split(","))) for q in re.findall(r"-?[\d.]+,-?[\d.]+", mugung_leaf(L, Wd, 3))]
+    a = math.radians(rot)
+    return [(px + x * math.cos(a) - y * math.sin(a), py + x * math.sin(a) + y * math.cos(a)) for x, y in pts]
+
+
+LEAF_ARC = dict(R=40, phis=(20, 60), lift=10, L=26, Wd=10)   # 원 반지름·잎자루 각도(아래에서)·바깥으로 더 세우는 각
+
+
+def leaf_arc(R=40, phis=(20, 60), lift=10, L=26, Wd=10):
+    """금색 무궁화 잎 4장(5·10·15·20년)을 위로 열린 호(가운데 아래가 빈 U, 폭 약 95px) 위에 놓는다.
+    잎은 호를 따라 아래에서 위로 자라는 방향(접선)에 lift°만큼 바깥으로 더 세운다: 2B 잎 관의 아래 절반('반 관')처럼 읽히고,
+    잎이 하나씩 떨어져 있어 1~4장을 세지 않고 안다. 처음에 그린 얕은 호(잎이 거의 눕는 것)는 잎 두 장씩 뭉쳐 보였다.
+    (0,0) = 호를 이루는 원의 가장 낮은 점. 반환 (svg, (top, bottom))."""
+    g, ys = [], []
+    for phi in phis:
+        for sd in (-1, 1):
+            a = math.radians(phi)
+            px, py = sd * R * math.sin(a), -R * (1 - math.cos(a))
+            ang = -(phi + lift)                       # 오른쪽: 오른쪽 위로
+            rot = ang if sd > 0 else 180 - ang
+            g.append(f'<g transform="translate({px:.2f},{py:.2f}) rotate({rot:.1f})">'
+                     f'<path d="{mugung_leaf(L, Wd, 3)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>'
+                     f'<path d="M2,0 L{L * .8:.1f},0" stroke="{GOLD_D}" stroke-width=".9"/></g>')
+            ys += [q[1] for q in _leaf_pts(L, Wd, rot, px, py)]
+    return "".join(g), (min(ys), max(ys))
 
 
 def panel_3G():
+    """견장대 확대(위 = 목 쪽): 상사 계급장, 그 아래 30px 띄워 잎 4장. 계급장 + 간격 + 잎 묶음을 단추 아래 빈 칸 가운데에."""
     i = 2
     x = COL_X[i]
-    bw, bl = 120, 300
+    bw, bl = 120, 320                                 # 사양 120×300, 창이 길어져 320(실물 견장대 약 5×14cm 비율에 가까움)
     bx, by = x + (COL_W - bw) / 2, WIN_Y + (WIN_H - bl) / 2
     brd, btn_bot = strap_board(bx, by, bw, bl)
-    g = [f'<rect x="{x}" y="{WIN_Y}" width="{COL_W}" height="{WIN_H}" fill="url(#twill)"/>', brd]
+    g = [brd]                                         # 창 바탕은 다른 칸 재킷처럼 결 없는 검정(window()가 칠함)
     s = .68
-    from gen_assets import insignia_center_y
     c = insignia_center_y(3)
-    r_top, r_bot = (25 - c) * s, (151 - c) * s        # 상사 계급장 위·아래 끝(가운데 기준)
-    gap = 30
-    arc_h = 26
-    total = (r_bot - r_top) + gap + arc_h
+    r_top, r_bot = (25 - c) * s, (151 - c) * s        # 상사 계급장 위(맨 위 갈매기)·아래(받침 잎) 끝, 가운데 기준
+    gap = 30                                          # 받침과 잎 사이(8mm 이상): 계급장 일부로 붙어 보이지 않게
+    leaves, (l_top, l_bot) = leaf_arc(**LEAF_ARC)
+    total = (r_bot - r_top) + gap + (l_bot - l_top)
     top = btn_bot + (by + bl - 9 - btn_bot - total) / 2
     rcy = top - r_top
     g.append(f'<g transform="translate({bx + bw / 2},{rcy:.1f})">{rank_mark(3, False, s)}</g>')
-    ly = rcy + r_bot + gap + arc_h * .8
-    g.append(f'<g transform="translate({bx + bw / 2},{ly:.1f})">{leaf_arc()}</g>')
+    ly = rcy + r_bot + gap - l_top
+    g.append(f'<g transform="translate({bx + bw / 2},{ly:.1f})">{leaves}</g>')
     d, gw = window(i, "".join(g), "gW")
     return d, gw
 
@@ -295,18 +316,24 @@ RIBBONS = ["#8C6D46", "#4E6E8E", "#7A4A4A", "#5F7A5A", "#8A7A9A", "#9A8A5A", "#5
 SVC_BLUE = "#2E5FA8"                 # 근속기장 약장 도식: 파란 바탕 흰 줄(20년 = 2줄)
 
 
+# 약장 열(재킷 좌표). 사양은 리본 22×6.5, 가운데 x 600, 아랫줄 아래 끝 y 334이나, 이 재킷 도식에서는 왼쪽 리본이
+# 라펠 선(윗줄 y 314에서 x 582) 위에 걸치고, 오른쪽으로 옮기면 소매 이음선(x 약 647~650)에 닿는다.
+# 그래서 리본을 19×5.8(약 30×9mm)로 조금 줄이고 두 선 사이 가운데(x 613)에 놓았다(양쪽 약 4.4씩 띄움).
+RACK_CX, RACK_BOT, RIB_W, RIB_H, RIB_GAP = 613, 337, 19, 5.8, 0.7
+
+
 def panel_3H():
     i = 3
     x = COL_X[i]
     sc = 2.2
-    d, body, J = same_jacket("h", (545, 255, 665, 435), sc, (x, WIN_Y))
+    d, body, J = same_jacket("h", (RACK_CX - 60, 255, RACK_CX + 60, 255 + WIN_H / sc), sc, (x, WIN_Y))
     g = [body]
-    rw, rh, gp = 22, 6.5, 0.8
-    x0 = 600 - (3 * rw + 2 * gp) / 2
+    rw, rh, gp = RIB_W, RIB_H, RIB_GAP
+    x0 = RACK_CX - (3 * rw + 2 * gp) / 2
     colors = iter(RIBBONS)
     hi = None
     for row in range(3):                              # row 0 = 아랫줄
-        y1 = 334 - row * (rh + gp)
+        y1 = RACK_BOT - row * (rh + gp)
         for col in range(3):
             rx0 = x0 + col * (rw + gp)
             (sx0, sy0), (sx1, sy1) = J(rx0, y1 - rh), J(rx0 + rw, y1)

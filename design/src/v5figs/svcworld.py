@@ -5,14 +5,15 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 
 세로 카드 네 장을 왼쪽에서 오른쪽으로 '세는 방식 → 없음' 순서로 놓는다.
   ㉮ 소매에 줄(미국·덴마크 3~4년) · ㉯ 어깨에 작게(프랑스 5년·최대 4개) ·
-  ㉰ 가슴에 메달(가장 흔한 갈래라 연녹색 카드로 강조) · ㉱ 근속 표지 없음(독일·핀란드)
-라벨 8개(칸마다 2개) 말고는 글자를 넣지 않는다. 국기·실제 메달 무늬·실제 계급장은 넣지 않은 단순 도식이다.
-외국 관행을 보여 주는 그림이라 미국식 소매 사선 줄, 프랑스식 짧은 사선(brisque), 계급 자리를 뜻하는 일반형 V를
+  ㉰ 가슴에 메달(가장 흔한 갈래라 연녹색 카드 + '가장 흔함' 배지로 강조) · ㉱ 근속 표지 없음(독일·핀란드)
+라벨 8개(칸마다 2개)와 셋째 카드 배지 1개 말고는 글자를 넣지 않는다. 국기·실제 메달 무늬·실제 계급장은 넣지 않은 단순 도식이다.
+외국 관행을 보여 주는 그림이라 미국식 소매 사선 줄, 프랑스식 짧은 사선(brisque), 계급 자리를 뜻하는 일반형 V(회색 윤곽)를
 그대로 그린다(우리 제안 표지가 아님). 근거: research/v5/26_근속표시_다시보기.md 0장·6-1, 22번 3장.
+독립 검토(제미나이 포함, reviews/v5/figs_3_svc_world_gemini.md) 반영: 배지, 회색 윤곽 V와 묶음 위치, 옅어지는 점선,
+동·은·금 원의 리본 꼬리, 주머니 뚜껑 대비.
 공용 부품(gen_options_v5 등)은 고치지 않고 불러 쓴다.
 """
 import math  # noqa: E402
-from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 들어오지 않음)
 
 W, H = 1200, 750
 BLACK = COLORS["black"][1]                 # #15171A
@@ -23,6 +24,7 @@ SILVER, SILVER_L, SILVER_D = "#C0C4C8", "#F1F3F4", "#7D838A"
 BRONZE, BRONZE_L, BRONZE_D = "#A0703C", "#E0B486", "#6E4A22"
 RIBBON = "#4A6FA5"                         # 단색 리본(실제 리본 무늬가 아님)
 STITCH = mix(BLACK, "#FFFFFF", 0.30)       # 검정 원단 위 바느질·외곽선(jacket_front와 같은 방식)
+FLAP_LN = mix(BLACK, "#FFFFFF", 0.44)      # 주머니 뚜껑 테(검토: 660px에서 뚜껑 선이 사라짐 → 밝게)
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
@@ -30,6 +32,8 @@ CARD_X, CARD_W, CARD_Y0, CARD_Y1, CARD_R = (36, 324, 612, 900), 264, 36, 714, 18
 DY = 22                                    # 사양(도식 y 70~470, 라벨 560·608)보다 모두 22~26px 내림: 카드 위아래 빈칸을 맞춤
 BIG_Y, SMALL_Y = 586, 634                  # 큰 라벨·작은 라벨 기준선
 COS45 = math.cos(math.radians(45))
+# 검토 반영: 연녹색 강조만으로는 '가장 흔함'인지 '추천'인지 모름(3_svc_new는 녹색 테 = 추천) → 셋째 카드 위에 배지
+BADGE_TXT, BADGE_Y0, BADGE_W, BADGE_H = "가장 흔함", 59, 150, 40   # 카드 안쪽 테(39)와 가슴 판(120) 사이 가운데
 
 
 # ───────────────────────── 공통 도우미 ─────────────────────────
@@ -40,12 +44,13 @@ def metal_grad(gid, light, base, dark):
             f'<stop offset="1" stop-color="{dark}"/></linearGradient>')
 
 
-def bar(cx, cy, L, t, dashed=False):
-    """45° 사선 막대(／), (cx, cy) = 막대 가운데. dashed면 회색 점선 윤곽만."""
+def bar(cx, cy, L, t, dashed=False, op=1.0):
+    """45° 사선 막대(／), (cx, cy) = 막대 가운데. dashed면 회색 점선 윤곽만(op = 불투명도)."""
     geo = (f'x="{cx - L / 2:.1f}" y="{cy - t / 2:.1f}" width="{L}" height="{t}" rx="{t * .15:.1f}" '
            f'transform="rotate(-45 {cx:.1f} {cy:.1f})"')
     if dashed:
-        return f'<rect {geo} fill="none" stroke="{GRAY}" stroke-width="3" stroke-dasharray="7 5"/>'
+        return (f'<rect {geo} fill="none" stroke="{GRAY}" stroke-width="3" stroke-dasharray="7 5" '
+                f'stroke-opacity="{op}"/>')
     return f'<rect {geo} fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>'
 
 
@@ -65,6 +70,13 @@ def card(i, hi=False):
 def labels(i, big, small):
     cx = CARD_X[i] + CARD_W / 2
     return text(cx, BIG_Y, big, 30, 800, INK, "middle") + text(cx, SMALL_Y, small, 26, 600, MUTED, "middle")
+
+
+def badge(i, s=BADGE_TXT):
+    """강조 카드 위쪽 가운데의 알약 배지(암록 바탕, 흰 글자)."""
+    cx = CARD_X[i] + CARD_W / 2
+    return (f'<rect x="{cx - BADGE_W / 2}" y="{BADGE_Y0}" width="{BADGE_W}" height="{BADGE_H}" rx="{BADGE_H / 2}" '
+            f'fill="{AMROK}"/>' + text(cx, BADGE_Y0 + 29, s, 26, 700, "#FFFFFF", "middle"))
 
 
 def fabric(d, fill=BLACK, stroke=None, sw=2):
@@ -93,13 +105,14 @@ def panel_sleeve(cx):
     xl, xr = xl0 + (xl1 - xl0) * t, xr0 + (xr1 - xr0) * t
     g.append(f'<path d="M{xl + 1:.1f},{hy:.1f} Q{cx},{hy + 10:.1f} {xr - 1:.1f},{hy:.1f}" fill="none" stroke="{STITCH}" '
              f'stroke-width="2"/>')
-    # 금색 사선 줄 3개 + 점선 윤곽 2개(계속 쌓임)
+    # 금색 사선 줄 3개 + 점선 윤곽(계속 쌓임). 검토 반영: 점선 2개만 또렷하면 '최대 5개'로 읽혀,
+    # 위로 갈수록 옅게 하고 셋째 점선은 소매 윗부분 흐림 속으로 사라지게 함
     L, tb = SLV_BAR
     ext = bar_extent(L, tb)
     pitch = (tb + SLV_GAP) / COS45            # 세로로 잰 막대 사이
     cy0 = yb - SLV_UP - ext / 2
-    for k in range(5):
-        g.append(bar(cx, cy0 - k * pitch, L, tb, dashed=k >= 3))
+    for k in range(6):
+        g.append(bar(cx, cy0 - k * pitch, L, tb, dashed=k >= 3, op=(1, 1, 1, .9, .55, .3)[k]))
     # 소매 윗부분은 카드 바탕색으로 흐리게(위로 이어짐)
     g.append(f'<rect x="{xl0 - 3:.1f}" y="{y0 - 3}" width="{SLV_WT + 6}" height="64" fill="url(#slvFade)"/>')
     defs = ('<linearGradient id="slvFade" x1="0" y1="0" x2="0" y2="1">'
@@ -127,10 +140,17 @@ def panel_slide(cx):
     g.append(f'<path d="{path(ip)}" fill="none" stroke="{STITCH}" stroke-width="1.3" stroke-dasharray="5 4"/>')
     # 위 끝 금 단추(지름 14)
     g.append(f'<circle cx="{cx}" cy="{y0 + 20}" r="7" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>')
-    # 위쪽 1/3: 일반형 V(계급 자리)
+    # 일반형 V(계급 자리). 검토 반영 두 가지:
+    #  - 금색으로 꽉 채우면 한국 하사 계급장처럼 읽히고 근속 사선과 같은 금색이라 주인공이 흐려짐 → 회색 윤곽만
+    #  - 사양의 '위쪽 1/3'이면 슬라이드 아래 절반이 비어, V+사선 묶음을 단추 아래 남는 높이의 가운데로 내림
+    #    (프랑스 규정도 계급장·brisque를 슬라이드 아래쪽에 둠: Instruction 10300 6.9)
     vw, vt, vd = SLD_V
-    v_top = y0 + 56
-    g.append(_chev(cx, v_top + vd, vw / 2, vd, vt))
+    v_top = y0 + 96
+    cyv, hw = v_top + vd, vw / 2
+    top = cyv - vd
+    vpath = (f"M{cx - hw:.1f},{top:.1f} L{cx:.1f},{cyv:.1f} L{cx + hw:.1f},{top:.1f} L{cx + hw:.1f},{top + vt:.1f} "
+             f"L{cx:.1f},{cyv + vt:.1f} L{cx - hw:.1f},{top + vt:.1f} Z")
+    g.append(f'<path d="{vpath}" fill="none" stroke="{GRAY}" stroke-width="2.8" stroke-linejoin="miter"/>')
     v_bot = v_top + vd + vt
     # 26px 아래 짧은 사선 4개
     L, tb = SLD_BAR
@@ -142,8 +162,9 @@ def panel_slide(cx):
 
 
 # ───────────────────────── 칸 3·4 가슴 판 ─────────────────────────
-PLT_W, PLT_H, PLT_TOP = 200, 250, 84 + DY
+PLT_W, PLT_H, PLT_TOP = 200, 250, 98 + DY  # 셋째 카드 배지 아래 여백을 위해 14px 더 내림(칸 4도 같이 맞춤)
 MEDAL_DY = 120              # 판 위 끝에서 메달(또는 빈 자리) 가운데까지
+COIN_Y = 444 + DY           # 동·은·금 원 가운데(판 아래)
 
 
 def chest_plate(cx, uid):
@@ -155,8 +176,8 @@ def chest_plate(cx, uid):
     fw, ft, fp = 138, 34, 14                 # 뚜껑 폭·옆 높이·가운데 뾰족한 정도
     fy = y0 + 200
     flap = [(cx - fw / 2, fy), (cx + fw / 2, fy), (cx + fw / 2, fy + ft), (cx, fy + ft + fp), (cx - fw / 2, fy + ft)]
-    g.append(f'<g clip-path="url(#{uid}Clip)"><path d="{path(flap)}" fill="{mix(BLACK, "#FFFFFF", .06)}" '
-             f'stroke="{STITCH}" stroke-width="2" stroke-linejoin="round"/>'
+    g.append(f'<g clip-path="url(#{uid}Clip)"><path d="{path(flap)}" fill="{mix(BLACK, "#FFFFFF", .10)}" '
+             f'stroke="{FLAP_LN}" stroke-width="2.2" stroke-linejoin="round"/>'
              f'<circle cx="{cx}" cy="{fy + ft - 4}" r="7" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/></g>')
     return defs, "".join(g)
 
@@ -179,11 +200,16 @@ def arrow(x0, x1, y, w=4, head=11):
 
 
 def step_coins(cx, cy, pitch=88, r=20):
-    """동 → 은 → 금 작은 원 3개를 화살표로 이음(마디마다 하나를 높여 줌)."""
+    """동 → 은 → 금 작은 원 3개를 화살표로 이음(마디마다 하나를 높여 줌).
+    검토 반영: 원만 있으면 단추·동전처럼 보여, 위 메달과 같은 짧은 리본 꼬리를 붙여 '메달 등급'으로 읽히게 함."""
     g = []
+    rw, rh = 18, 16
     for j, gid in enumerate(("gBronze", "gSilver", "gGold")):
         x = cx + (j - 1) * pitch
         rim = (BRONZE_D, SILVER_D, GOLD_D)[j]
+        ry = cy - r - rh + 3
+        g.append(f'<rect x="{x - rw / 2}" y="{ry}" width="{rw}" height="{rh}" fill="{RIBBON}"/>'
+                 f'<rect x="{x - 1.5}" y="{ry}" width="3" height="{rh}" fill="#FFFFFF"/>')
         g.append(f'<circle cx="{x}" cy="{cy}" r="{r}" fill="url(#{gid})" stroke="{rim}" stroke-width="1.6"/>'
                  f'<circle cx="{x}" cy="{cy}" r="{r - 6}" fill="none" stroke="{rim}" stroke-width="1.2"/>')
         if j < 2:
@@ -210,7 +236,8 @@ def fig_3_svc_world():
     defs += d
     g.append(s)
     g.append(medal(cxs[2], PLT_TOP + MEDAL_DY))
-    g.append(step_coins(cxs[2], 430 + DY))
+    g.append(step_coins(cxs[2], COIN_Y))
+    g.append(badge(2))
     g.append(labels(2, "가슴에 메달", "영국·일본 등 5~15년"))
 
     d, s = chest_plate(cxs[3], "pl4")
