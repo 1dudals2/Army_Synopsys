@@ -193,14 +193,16 @@ def sources_block(srcs, label):
 
 
 def option_card(o, used):
-    imgs = "".join(img_block(im, used) for im in (o.get("images") or [])[:2])
+    ims = (o.get("images") or [])[:2]
+    imgs = "".join(img_block(im, used) for im in ims)
     det = "".join(f"<li>{t(d)}</li>" for d in o.get("details") or [])
     pros = "".join(f"<li>{t(d)}</li>" for d in o.get("pros") or [])
     cons = "".join(f"<li>{t(d)}</li>" for d in o.get("cons") or [])
     solves = "".join(f'<span class="pb pb{int(s)}">문제 {int(s)} · {e(PROBLEMS.get(int(s), ""))}</span>'
                      for s in o.get("solves") or [] if str(s).isdigit() and int(s) in PROBLEMS)
     rec = '<span class="rec">추천</span>' if o.get("recommended") else ""
-    return f'''<article class="opt" id="opt-{e(o.get("id"))}">
+    two = " two" if len(ims) > 1 else ""  # 그림 두 장 카드는 2열 화면에서 두 줄을 차지(옆 카드 빈칸 방지)
+    return f'''<article class="opt{two}" id="opt-{e(o.get("id"))}">
   {imgs}
   <div class="otext">
     <div class="ohead"><span class="oid">{e(o.get("id"))}</span><h3>{e(o.get("name"))}</h3>{rec}{stars(o.get("stars"))}</div>
@@ -422,6 +424,7 @@ a.cref{{color:var(--am);font-weight:700;text-decoration:none;border-bottom:1px d
 .box li::marker{{color:var(--am);font-weight:800}}
 .box li b{{margin-right:4px}}
 .opts{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}}
+.opt.two{{grid-row:span 2}}
 .opt{{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}}
 .opt figure{{margin:0;border-bottom:1px solid var(--line)}}
 .opt .frame{{position:relative;background:#EDEFEC;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}}
@@ -431,12 +434,13 @@ a.cref{{color:var(--am);font-weight:700;text-decoration:none;border-bottom:1px d
 button.frame{{border:0;padding:0;margin:0;width:100%;cursor:zoom-in;font:inherit;color:inherit;display:flex}}
 button.frame:focus-visible{{outline:3px solid var(--gold);outline-offset:-3px}}
 dialog.lb{{border:0;padding:0;background:#0F1411;color:#EEF1EC;max-width:min(1500px,98vw);width:98vw;border-radius:12px}}
+dialog.lb[open]{{display:flex;flex-direction:column}}
 dialog.lb::backdrop{{background:rgba(0,0,0,.82)}}
-.lbbar{{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px}}
+.lbbar{{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;flex:none}}
 .lbbar p{{margin:0;font-size:15px}}
 .lbbar button{{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3A463E;background:#1D2721;color:#EEF1EC;cursor:pointer;flex:none}}
-.lbwrap{{overflow:auto;max-height:84vh;background:#FFFFFF}}
-.lbwrap img{{width:max(100%,900px);height:auto}}
+.lbwrap{{overflow:auto;flex:1 1 auto;min-height:0;max-height:90vh;background:#FFFFFF}}
+.lbwrap img{{width:auto;max-width:max(100%,900px);height:auto;margin:0 auto}}
 .zrow{{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}}
 .ai{{font-size:13px;background:var(--panel);color:var(--mut);padding:2px 8px;border-radius:5px;border:1px solid var(--line)}}
 .zlink{{font:inherit;font-size:13px;font-weight:600;color:var(--am);background:transparent;border:1px solid var(--line);border-radius:999px;padding:2px 12px;min-height:28px;cursor:zoom-in}}
@@ -502,7 +506,7 @@ td.cp b{{color:var(--gold)}}
 .gm ul{{margin:0;padding-left:18px}}
 details.gd summary{{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--am)}}
 footer{{font-size:13px;color:var(--mut)}}
-@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts{{grid-template-columns:1fr}}}}
+@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts{{grid-template-columns:1fr}}.opt.two{{grid-row:auto}}}}
 @media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}table.combo,table.combo tbody,table.combo tr,table.combo td{{display:block;width:auto}}table.combo thead{{display:none}}table.combo tr{{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--panel)}}table.combo td{{border:0;padding:4px 0;min-width:0}}table.combo td.cn{{font-size:16px}}table.combo td[data-l]::before{{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mut);margin:4px 0 2px}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}}}
 </style></head><body>
 <header class="top"><div class="wrap">
