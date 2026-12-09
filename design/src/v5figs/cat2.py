@@ -70,9 +70,17 @@ def mark_fix_group(fill, uid, n=2, t=12, half_w=110, depth=60, step=44, top=258,
         a = top + i * step
         x0, x1 = 200 - half_w, 200 + half_w
         chevs.append(f"M{x0},{a + depth} L200,{a} L{x1},{a + depth} L{x1},{a + depth + t} L200,{a + t} L{x0},{a + depth + t} Z")
+    # 갈매기 사이로 보이던 칼날 토막(작은 세 번째 갈매기처럼 읽힘)을 없애려고, 갈매기 사이 띠도 칼 폭만큼 함께 뺀다.
+    sl, X = depth / half_w, 30
+    between = []
+    for i in range(n - 1):
+        a0, a1 = top + i * step + t, top + (i + 1) * step
+        between.append(f"M{200 - X},{a0 + sl * X:.1f} L200,{a0} L{200 + X},{a0 + sl * X:.1f} "
+                       f"L{200 + X},{a1 + sl * X:.1f} L200,{a1} L{200 - X},{a1 + sl * X:.1f} Z")
     mask = (f'<mask id="{uid}Knock" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="470">'
             f'<rect width="400" height="470" fill="#fff"/>'
             + "".join(f'<path d="{c}" fill="#000" stroke="#000" stroke-width="{gap}" stroke-linejoin="miter"/>' for c in chevs)
+            + "".join(f'<path d="{b}" fill="#000"/>' for b in between)
             + "</mask>")
     g = [f'<g mask="url(#{uid}Knock)"><path d="{blade}" fill="{fill}"/><path d="{grip}" fill="{fill}"/></g>']
     g += [f'<path d="{c}" fill="{fill}" stroke="{GOLD_D}" stroke-width="1.2"/>' for c in chevs]
@@ -110,7 +118,7 @@ def fig_2A():
     # ③ 주의 상자: 갈매기 3 = 상사 계급장
     PX, PW = 832, 344
     g.append(tile(PX, 24, PW, 360, WARN_BG, 16))
-    g.append(text(PX + PW / 2, 72, "갈매기 3 = 상사 계급장", 30, 800, WARN, "middle"))
+    g.append(text(PX + PW / 2, 72, "갈매기 3개 = 상사 계급장", 30, 800, WARN, "middle"))
     t1x, t2x, tty, ttw, tth = PX + 18, PX + PW - 18 - 136, 98, 136, 266
     g.append(tile(t1x, tty, ttw, tth, BLACK, 12))
     g.append(tile(t2x, tty, ttw, tth, BLACK, 12))
@@ -121,15 +129,15 @@ def fig_2A():
     g.append(text(PX + PW / 2, tty + tth / 2 + 14, "=", 44, 800, WARN, "middle"))
 
     # ④ 고친 안: 같은 검 + 위로 향한 가는 갈매기 2
-    fx, fy, fw, fh = PX, 410, 150, 316
+    fx, fy, fw, fh = PX, 410, 140, 316
     g.append(tile(fx, fy, fw, fh))
     mf, gf = mark_fix_group("url(#gGold)", "a2fix")
     defs += mf
-    kf = 260 / MARK_SPAN
+    kf = 236 / MARK_SPAN
     g.append(f'<g transform="translate({fx + fw / 2},{fy + fh / 2}) scale({kf:.4f}) translate(-200,-{MARK_CY})">{gf}</g>')
-    g.append(text(fx + fw + 22, 520, "고친 안", 32, 800, INK, "start"))
-    g.append(text(fx + fw + 22, 566, "위로 향한", 28, 600, MUTED, "start"))
-    g.append(text(fx + fw + 22, 604, "가는 갈매기 2", 28, 600, MUTED, "start"))
+    g.append(text(fx + fw + 18, 520, "고친 안", 32, 800, INK, "start"))
+    g.append(text(fx + fw + 18, 566, "위로 향한", 28, 600, MUTED, "start"))
+    g.append(text(fx + fw + 18, 604, "가는 갈매기 2개", 28, 600, MUTED, "start"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -163,17 +171,22 @@ def fig_2B():
     rr = 27
     g.append(ring(bx, by, rr))
     tlx = JX + jw + 26
-    g.append(leader(bx + rr, by, tlx - 8, by + 4))
+    # 설명선: 어두운 재킷 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선
+    lx0, ly0, lx1, ly1 = bx + rr, by, tlx - 8, by + 4
+    ex = JX + jw
+    ey = ly0 + (ly1 - ly0) * (ex - lx0) / (lx1 - lx0)
+    g.append(leader(lx0, ly0, ex, ey, "#FFFFFF", 2.6))
+    g.append(leader(ex, ey, lx1, ly1))
     g.append(text(tlx, by + 15, "칼라 휘장", 32, 800, INK, "start"))
 
     # ③ 같은 잎 관 가족: 2B 마크 · ③ 10년 근속 표지 · 근속기장 메달 (옅은 판으로 한 묶음)
     PY0, PY1 = 428, 726
     g.append(tile(24, PY0, 1152, PY1 - PY0, FAMILY_BG, 18))
-    fy, fw, fh, gap = PY0 + 20, 220, 196, 36
+    fy, fw, fh, gap = PY0 + 20, 244, 196, 40
     g.append(text(58, fy + fh / 2 - 8, "같은 잎 관", 34, 800, INK, "start"))
     g.append(text(58, fy + fh / 2 + 40, "= 쌓인 시간", 34, 800, INK, "start"))
     x0 = 1176 - 30 - 3 * fw - 2 * gap
-    items = [(wreath_branch_mark(62), "2B 마크", 4), (wreathed_star(43), "③ 근속 10년", 2), (medal(64), "근속기장", 10)]
+    items = [(wreath_branch_mark(66), "2B 마크", 4), (wreathed_star(45), "③ 근속 10년", 2), (medal(66), "근속기장", 10)]
     for i, (svgc, lab, dy) in enumerate(items):
         x = x0 + i * (fw + gap)
         g.append(tile(x, fy, fw, fh, BLACK, 14))
@@ -237,7 +250,7 @@ def fig_2C():
     # ① 색띠 견본(크게)
     g.append(code_band(24, 30, 760, 132, rx=8))
     g.append(text(816, 90, "암록 바탕", 32, 800, INK, "start"))
-    g.append(text(816, 134, "+ 금 줄 2", 32, 800, INK, "start"))
+    g.append(text(816, 134, "+ 금 줄 2개", 32, 800, INK, "start"))
 
     FLOOR, LY = 642, 694      # 적용 4곳: 그림 아래 끝을 맞추고 이름은 바로 아래
     # ② 견장 슬라이드(계급장 그대로)
@@ -371,7 +384,9 @@ def ribbon(cx, cy, w, h, label=None, size=28, fill=AMROK):
 def fig_2D():
     defs = gold_grad() + TWILL
     g = []
-    S, SX, SY = 1.3, 392, 314
+    # 방패 + 리본 묶음을 캔버스 세로 가운데에(위아래 여백 약 57px)
+    S, SX = 1.36, 392
+    SY = round((H - (430 * S + 52)) / 2 + 215 * S)
     clip, sh = duty_shield("d2s")
     defs += clip
     g.append(f'<g transform="translate({SX},{SY}) scale({S}) translate(-200,-255)">{sh}</g>')
@@ -387,9 +402,9 @@ def fig_2D():
     # 리본(방패 끝을 가로지름) — 리본 글자는 문장의 일부
     g.append(ribbon(SX, tos(0, 470)[1] + 10, 590, 56, "전투지휘 · 전투기술 · 기능전문 · 전통계승", 28))
 
-    # 안감 라벨(60×40mm 비율) 축소본
-    LW, LH = 372, 248
-    LX, LY = 1176 - LW, 196
+    # 안감 라벨(60×40mm 비율) 축소본 — 방패와 세로 가운데를 맞춤
+    LW, LH = 396, 264
+    LX, LY = 1176 - LW, round(SY - LH / 2)
     g.append(f'<rect x="{LX}" y="{LY}" width="{LW}" height="{LH}" rx="12" fill="{BLACK}"/>')
     weave = "".join(f'<line x1="{LX + 4}" y1="{y}" x2="{LX + LW - 4}" y2="{y}" stroke="#23262B" stroke-width="1"/>'
                     for y in range(LY + 4, LY + LH - 2, 4))
@@ -397,7 +412,7 @@ def fig_2D():
     g.append(f'<rect x="{LX + 10}" y="{LY + 10}" width="{LW - 20}" height="{LH - 20}" rx="7" fill="none" stroke="{GOLD}" stroke-width="2" stroke-dasharray="7 5"/>')
     clip2, sh2 = duty_shield("d2l", rim=9, icon_s=0.9)
     defs += clip2
-    s2 = 0.47
+    s2 = 0.5
     g.append(f'<g transform="translate({LX + LW / 2},{LY + LH / 2 - 3}) scale({s2}) translate(-200,-255)">{sh2}</g>')
     g.append(text(LX + LW / 2, LY + LH + 54, "안감 라벨", 30, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)

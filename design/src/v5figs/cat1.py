@@ -103,11 +103,12 @@ def ring_pointer(cx, cy, r, x1, y1):
             + f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>')
 
 
-def bracket(x, y0, y1, tick=9, c=MUTED, stub=10):
-    """세로 괄호 ] (왼쪽의 묶음을 가리킴) + 오른쪽으로 짧은 선. 반환 (svg, 글 시작 x, 가운데 y)."""
+def bracket(x, y0, y1, tick=9, c=MUTED, stub=10, sw=3.0):
+    """세로 괄호 ] (왼쪽의 묶음을 가리킴) + 오른쪽으로 짧은 선. 반환 (svg, 글 시작 x, 가운데 y).
+    sw 3px: 보고서 크기(가로 660px)로 줄여도 흐려지지 않게."""
     ym = (y0 + y1) / 2
     g = (f'<path d="M{x - tick},{y0:.1f} L{x},{y0:.1f} L{x},{y1:.1f} L{x - tick},{y1:.1f} M{x},{ym:.1f} L{x + stub},{ym:.1f}" '
-         f'fill="none" stroke="{c}" stroke-width="2.2" stroke-linejoin="round"/>')
+         f'fill="none" stroke="{c}" stroke-width="{sw}" stroke-linejoin="round"/>')
     return g, x + stub + 8, ym
 
 
@@ -156,10 +157,11 @@ def rank_svc(rank_scale, svc_s):
 
 
 def matte_grad(gid="gGold"):
-    """무광(새틴) 금색: 밝은 반사를 줄인 완만한 그라데이션."""
+    """무광(새틴) 금색: 밝은 반사 없이 거의 평평한 그라데이션(유광 gold_grad는 #F7E7A8→#8A6A1E로 폭이 큼).
+    1B 등 유광 단추와 나란히 봐도 차이가 보이게 밝기 폭을 좁혔다."""
     return (f'<linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1">'
-            f'<stop offset="0" stop-color="#DCC583"/><stop offset=".5" stop-color="#C0A04F"/>'
-            f'<stop offset="1" stop-color="#9E8139"/></linearGradient>')
+            f'<stop offset="0" stop-color="#C6AE6A"/><stop offset=".5" stop-color="#BA9F58"/>'
+            f'<stop offset="1" stop-color="#A88E4C"/></linearGradient>')
 
 
 def marker(cx, cy, n, r=19, size=26):
@@ -177,10 +179,11 @@ def shirt_vignette(cx, cy, r, uid="sv"):
     """셔츠 원단 동그라미 안에 셔츠 견장대 끝(흰 단추) + 같은 암록 슬라이드."""
     cid = f"{uid}Clip"
     defs = f'<clipPath id="{cid}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
-    # 보고서 크기(가로 660px)에서도 계급장·근속 표지가 알아보이게 슬라이드를 원 안에서 크게(60×180) 둔다
-    rk, sv = rank_svc(.265, .41)
-    sl, _ = closeup_slide(cx, cy - r + 8, 60, 180, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
-                          top_svg=rk, bottom_svg=sv, top_dy=50, bottom_dy=128, ew=2.8, strap_w=50, tip=22)
+    # 보고서 크기(가로 660px)에서도 계급장·잎 관 별이 뭉개지지 않게 슬라이드를 원 안에서 크게(72×170) 둔다.
+    # 슬라이드 아래 모서리가 원에 걸리지 않게 견장대 끝을 원 위쪽에 바짝 붙인다.
+    rk, sv = rank_svc(.32, .49)
+    sl, _ = closeup_slide(cx, cy - r + 4, 72, 170, mix(SHIRT, "#FFFFFF", .30), SHIRT_DD, shirt_button,
+                          top_svg=rk, bottom_svg=sv, top_dy=42, bottom_dy=126, ew=3.0, strap_w=60, tip=25)
     g = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{SHIRT}"/>'
          f'<g clip-path="url(#{cid})"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#twillD)"/>{sl}</g>'
          f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
@@ -195,7 +198,7 @@ def fig_1B_nco_kit():
     defs = gold_grad() + TWILL + TWILL_D
     g = []
     # ── 가운데: 현행 흑녹 상의 + 끼운 암록 슬라이드(금 테) + 칼라 휘장 한 쌍
-    rk, sv = rank_svc(.165, .21)
+    rk, sv = rank_svc(.18, .23)
     ov = [strap_slide(s, AMROK, GOLD_P, rk, sv) for s in (-1, 1)]
     for sx in (-1, 1):
         bx = BADGE_AT[0] if sx < 0 else 1000 - BADGE_AT[0]
@@ -213,7 +216,9 @@ def fig_1B_nco_kit():
     icx, icy, icr = 152, 216, 56
     g.append(f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="{DEEP}"/>'
              f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="url(#twill)"/>'
-             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(40)}</g>')
+             f'<g transform="translate({icx},{icy + 1})">{wreath_branch_mark(40)}</g>'
+             # 가는 회색 테: '셔츠에도' 원과 같은 '부분 확대' 표시(둥근 천 패치로 읽히지 않게)
+             f'<circle cx="{icx}" cy="{icy}" r="{icr}" fill="none" stroke="{SHIRT_D}" stroke-width="2"/>')
     lab_y = 322
     bxc, byc = J(*BADGE_AT)
     g.append(ring_pointer(bxc, byc, 16, 266, lab_y - 11))
@@ -249,14 +254,15 @@ def fig_1B_nco_kit():
 
 # ───────────────────────── 1D 10년 입는 옷 사양 ─────────────────────────
 def waist_tab(side=-1):
-    """허리 옆 조절 탭(재킷 좌표): 옆선에 걸친 탭 + 단추 + 조절 화살표(↔)."""
+    """허리 옆 조절 탭(재킷 좌표): 옆선 바로 안쪽 앞판에 붙은 탭 + 단추 + 조절 화살표(↔).
+    옆선(y 546에서 x 약 362) 밖으로 삐져나오면 옷 윤곽이 어색해 보이므로 몸판 안쪽에만 그린다."""
     x_edge, y = 362, 546
-    x0, x1 = (x_edge - 12, x_edge + 48) if side < 0 else (1000 - x_edge - 48, 1000 - x_edge + 12)
+    x0, x1 = (x_edge + 3, x_edge + 51) if side < 0 else (1000 - x_edge - 51, 1000 - x_edge - 3)
     over = mix(DEEP, "#FFFFFF", .12)
     ln = mix(DEEP, "#FFFFFF", .45)
     bx = x1 - 11 if side < 0 else x0 + 11
     ay = y + 25
-    a0, a1 = (x_edge + 8, x1 + 2) if side < 0 else (x0 - 2, 1000 - x_edge - 8)
+    a0, a1 = (x0 + 2, x1 + 2) if side < 0 else (x0 - 2, x1 - 2)
     arrow = (f'<path d="M{a0},{ay} L{a1},{ay}" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4"/>'
              f'<path d="M{a0 + 8},{ay - 6} L{a0},{ay} L{a0 + 8},{ay + 6} M{a1 - 8},{ay - 6} L{a1},{ay} L{a1 - 8},{ay + 6}" '
              f'fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.4" stroke-linejoin="round"/>')
@@ -350,7 +356,7 @@ def wide_hanger(x, y, s=1.0):
 def fig_1D_care_spec():
     defs = matte_grad("gGold") + TWILL
     win, js = (222, 82, 778, 802), 0.92
-    rk, sv = rank_svc(.165, .21)
+    rk, sv = rank_svc(.18, .23)
     over_line = mix(DEEP, "#FFFFFF", .42)
     # 슬라이드는 양 어깨 모두에 끼운다(한쪽만 그리면 '한쪽 어깨에만 다는 것'으로 읽힘). ③은 화면 왼쪽 것을 가리킨다.
     ov = (waist_tab(-1) + seam_allowance(1) + care_label_spot()
@@ -359,32 +365,37 @@ def fig_1D_care_spec():
                              base=DEEP, cuff="mugung", strap="plain")
     defs += d
     g = [body]
-    # 번호 표지(재킷 위)
+    # 번호 표지(재킷 위). ③ 설명선은 어두운 견장 위 끝점이 보이게 1B와 같은 흰 테 점 + 흰 바탕선을 쓴다.
     sx, sy = J(*strap_pt(-1, 70))
     m3 = (J(338, 98))
-    g.append(pointer(sx, sy, m3[0] + 8, m3[1] + 14, halo=False, dot=False))
-    marks = {
-        1: J(436, 546),
-        2: J(603, 690),
-        3: m3,
-        4: J(458, 712),
-        5: J(596, 500),
-    }
-    for n, (mx, my) in marks.items():
+    g.append(pointer(sx, sy, m3[0] + 8, m3[1] + 14, halo=True, dot=True))
+    marks = [
+        (1, J(442, 546)),      # 허리 옆 조절 탭 오른쪽
+        (2, J(603, 690)),      # 몸판 옆선 점선 옆
+        (2, J(712, 455)),      # 소매 안쪽 솔기 점선 옆(같은 ② 사양)
+        (3, m3),
+        (4, J(458, 712)),
+        (5, J(596, 500)),
+    ]
+    for n, (mx, my) in marks:
         g.append(marker(mx, my, n))
     # 범례
-    items = [(1, "허리 조절 탭", "±2.5cm"), (2, "솔기 여유분", "2cm"), (3, "끼우는 견장 슬라이드", ""),
+    items = [(1, "허리 옆 조절 탭", "±2.5cm"), (2, "솔기 여유분", "2cm"), (3, "끼우는 견장 슬라이드", ""),
              (4, "무광 금색 단추", ""), (5, "안쪽 손질법 라벨", ""), (6, "함께 지급: 보관 커버·옷걸이", "")]
     lx, ly0, step = 616, 96, 62
     for i, (n, lab, val) in enumerate(items):
         y = ly0 + i * step
         g.append(marker(lx, y, n))
         g.append(text(lx + 34, y + 11, lab + (f' <tspan fill="{GOLD_D}">{val}</tspan>' if val else ""), 30, 800, INK))
-    # 보관 커버 + 옷걸이
-    cx0, cy0 = 654, 462
-    g.append(garment_cover(cx0, cy0, 1.0))
-    g.append(wide_hanger(cx0 + 220, cy0 + 96, 1.0))
-    g.append(marker(lx, cy0 + 44, 6))
+    # ⑥ 보관 커버 + 옷걸이: 옅은 바탕 상자로 묶고 바닥선을 맞춘다(⑥이 둘 다 가리키게). 번호는 범례 번호와 같은 x.
+    px0, py0, px1, py1 = 582, 444, 1100, 724
+    g.append(f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="{py1 - py0}" rx="16" fill="#F2F4F1"/>')
+    cs = .92
+    cx0, cy0 = 646, 470                     # 커버: 고리 위 끝 y 약 464, 바닥 y 약 702
+    g.append(garment_cover(cx0, cy0, cs))
+    bottom = cy0 + 252 * cs
+    g.append(wide_hanger(846, bottom - 108, 1.0))   # 옷걸이 바지걸이 막대 아래 끝을 커버 바닥에 맞춤
+    g.append(marker(lx, py0 + 34, 6))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
