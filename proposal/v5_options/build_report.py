@@ -292,8 +292,8 @@ def build():
 
     name_of = {o.get("id"): short_name(o.get("name")) for c in cats for o in c.get("options") or []}
     combos = "".join(
-        f'<tr><td class="cn">{e(cb.get("name"))}</td><td class="cp">{"<br>".join("<b>" + e(p) + "</b> " + e(name_of.get(p, "")) for p in cb.get("picks") or [])}</td>'
-        f'<td>{t(cb.get("why"))}</td></tr>'
+        f'<tr><td class="cn">{e(cb.get("name"))}</td><td class="cp" data-l="고른 옵션">{"<br>".join("<b>" + e(p) + "</b> " + e(name_of.get(p, "")) for p in cb.get("picks") or [])}</td>'
+        f'<td class="cw" data-l="이유">{t(cb.get("why"))}</td></tr>'
         for cb in d.get("combos") or [])
 
     g = d.get("gemini") or {}
@@ -412,6 +412,7 @@ dialog.lb::backdrop{{background:rgba(0,0,0,.82)}}
 .otext{{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}}
 .ohead{{display:flex;gap:10px;align-items:center;flex-wrap:wrap}}
 .oid{{font-weight:800;color:var(--gold);font-size:18px}}
+.ohead h3{{flex:1 1 12em;min-width:0}}
 .rec{{font-size:13px;font-weight:800;color:#1B140A;background:#D7B45C;padding:2px 8px;border-radius:999px}}
 .stars{{margin-left:auto;color:var(--gold);letter-spacing:2px;white-space:nowrap}}
 .stars .off{{color:var(--line)}}
@@ -458,7 +459,7 @@ td.cp b{{color:var(--gold)}}
 details.gd summary{{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--am)}}
 footer{{font-size:13px;color:var(--mut)}}
 @media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts{{grid-template-columns:1fr}}}}
-@media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}td.cp{{white-space:normal}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}}}
+@media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}table.combo,table.combo tbody,table.combo tr,table.combo td{{display:block;width:auto}}table.combo thead{{display:none}}table.combo tr{{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--panel)}}table.combo td{{border:0;padding:4px 0;min-width:0}}table.combo td.cn{{font-size:16px}}table.combo td[data-l]::before{{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mut);margin:4px 0 2px}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}}}
 </style></head><body>
 <header class="top"><div class="wrap">
 <h1>부사관 정복 개선 옵션 — 토론용 보고</h1>
@@ -476,7 +477,7 @@ footer{{font-size:13px;color:var(--mut)}}
 {"".join(sections)}
 <section class="band cat" id="combos"><div class="wrap">
 <h2>추천 조합</h2>
-<div class="scroll"><table><thead><tr><th>조합</th><th>고른 옵션</th><th>이유</th></tr></thead><tbody>{combos}</tbody></table></div>
+<div class="scroll"><table class="combo"><thead><tr><th>조합</th><th>고른 옵션</th><th>이유</th></tr></thead><tbody>{combos}</tbody></table></div>
 </div></section>
 <section class="band cat" id="gemini"><div class="wrap">
 <h2>제미나이 검토에서 반영한 것과 뺀 것</h2>
