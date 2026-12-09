@@ -182,32 +182,46 @@ def closeup_slide(cx, y_top, w, L, strap_fill, strap_line, button, slide_fill=AM
     return "".join(g), ys
 
 
-def chest_cell(cx, y, w, h, uid="bc"):
-    """작은 가슴 칸(흑녹 원단, 착용자 오른쪽 가슴): 위에 이름표(이름 자리 회색 선 3개, 3E 그림과 같은 표현),
-    그 바로 아래 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위는 라펠 면(조금 밝게 + 재킷과 같은 외곽선)으로 가슴임을 보인다.
-    바탕은 왼쪽 재킷과 같은 단색 흑녹(검토 뒤 고침: 능직 무늬는 660px에서 번져 휘장 윤곽을 흐렸다).
-    주머니 뚜껑은 그리지 않는다: 남군 상의에서 휘장이 뚜껑 위인지 주머니 가운데인지는 3E에서 정할 일이라 이 칸은 중립으로 둔다."""
-    from svcnew import NAME_DASH, TAG_BG, TAG_EDGE, svc_badge      # 읽기만(svcnew.py는 고치지 않음)
+# 가슴 칸(3B 오른쪽 아래): 3E 자리 규칙(결정)을 작게 보인다 — 이름표 아랫변에서 같은 거리만큼 아래 가운데,
+# 남군 상의에서는 뚜껑 아래 오른쪽 윗주머니 몸판 가운데(뚜껑 위는 단추와 겹쳐 쓰지 않음). 왼쪽 재킷과 같은 흑녹 상의
+# (jacket_front, 가슴 주머니·뚜껑·단추 그대로)를 창으로 잘라 확대하고, 이름표·휘장 자리는 svc3e(3E_service_badge)와 같다.
+C_JS = 1.8                             # 가슴 칸 재킷 배율(왼쪽 재킷 1.18의 약 1.5배)
+C_WIN = (344, 318, 456, 440)           # 재킷 좌표 창(112 × 122): 이름표 위 8 ~ 휘장(408~428) 아래 12, 주머니 축 400 가운데
+C_LINE = ('stroke-width="2.2"', 'stroke-width="1.2"')   # 칸 안 재킷 외곽선(뚜껑·주머니·라펠)을 가늘게: 작은 칸에서 휘장보다 먼저 보이지 않게
+C_BTN = '<circle cx="400" cy="368" r="7.5" '            # jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추(크기·자리 그대로)
+C_BTN_DIM = .35                        # 단추 위 반투명 검정: 보고서 크기에서 금색 단추가 작은 휘장보다 먼저 보여서(4A와 같은 값)
+
+
+def chest_cell(cx, y, uid="bc"):
+    """작은 가슴 칸(흑녹 상의, 착용자 오른쪽 가슴): 이름표(이름 자리 회색 선 3개, 3E 그림과 같은 표현) · 주머니 뚜껑과 단추 ·
+    뚜껑 아래 주머니 몸판 가운데 20년 근속 휘장(svcnew.svc_badge). 오른쪽 위로 라펠이 지나가 가슴임을 보인다.
+    크기는 C_WIN × C_JS(가로 약 202 · 세로 약 220px). 재킷 외곽선은 가늘게(C_LINE), 뚜껑 단추는 조금 눌러(C_BTN_DIM)
+    뚜껑은 옅은 윤곽 + 단추로 뒤에 서고 휘장이 앞에 선다. 반환 (defs, svg, 칸 높이)."""
+    from svcnew import NAME_DASH, name_tag, svc_badge      # 읽기만
+    from svc3e import POCKET_CY, TAG3                       # 읽기만: 3E_service_badge 그림의 이름표·휘장 자리
+    w, h = (C_WIN[2] - C_WIN[0]) * C_JS, (C_WIN[3] - C_WIN[1]) * C_JS
     x = cx - w / 2
-    over = mix(DEEP, "#FFFFFF", .06)
-    ln = mix(DEEP, "#FFFFFF", .30)
-    g = [f'<clipPath id="{uid}C"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14"/></clipPath>',
-         f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" fill="{DEEP}"/>'
-         f'<path d="M{x + w * .74:.1f},{y - 2} L{x + w + 2:.1f},{y - 2} L{x + w + 2:.1f},{y + h * .80:.1f} Z" fill="{over}" '
-         f'stroke="{ln}" stroke-width="2.2"/></g>',
-         f'<rect x="{x:.1f}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>']
-    tw, th = 104, 26                                # 이름표(가슴 칸 배율에서 약 52×12 재킷 단위 비율)
-    tcx, ty = cx - 12, y + 24
-    g.append(f'<rect x="{tcx - tw / 2:.1f}" y="{ty:.1f}" width="{tw}" height="{th}" rx="2.4" fill="{TAG_BG}" '
-             f'stroke="{TAG_EDGE}" stroke-width="2"/>')
-    seg, gp, sh = 20, 10, 5.0
-    sx = tcx - (3 * seg + 2 * gp) / 2
-    for k in range(3):
-        g.append(f'<rect x="{sx + k * (seg + gp):.1f}" y="{ty + th / 2 - sh / 2:.1f}" width="{seg}" height="{sh}" rx="{sh / 2}" '
-                 f'fill="{NAME_DASH}"/>')
-    bd = 64
-    g.append(f'<g transform="translate({tcx:.1f},{ty + th + 8 + bd / 2:.1f})">{svc_badge(20, bd)}</g>')
-    return "".join(g)
+    d, body, J = jacket_view(uid, C_WIN, C_JS, (x, y), base=DEEP, cuff="none", strap="plain")
+    assert body.count(C_LINE[0]) > 5, "jacket_front() 외곽선 굵기(2.2)를 찾지 못함"
+    body = body.replace(*C_LINE)
+    i = body.find(C_BTN)
+    assert i >= 0, "jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추를 찾지 못함"
+    j = body.index("/>", i) + 2
+    body = body[:j] + f'<circle cx="400" cy="368" r="8.1" fill="{BLACK}" opacity="{C_BTN_DIM}"/>' + body[j:]
+    rect = f'x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h:.1f}"'
+    d += f'<clipPath id="{uid}C"><rect {rect} rx="14"/></clipPath>'
+    k = C_JS / 2.7                                          # svc3e 가슴 확대(2.7배 기준)의 이름표 선 굵기·이름 자리 선을 이 배율로
+    tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG3, sw=1.6)
+    tcy, seg, gp, th = (ty0 + ty1) / 2, 24 * k, 13 * k, 5.8 * k
+    sx = (tx0 + tx1) / 2 - (3 * seg + 2 * gp) / 2
+    for q in range(3):
+        tag += (f'<rect x="{sx + q * (seg + gp):.1f}" y="{tcy - th / 2:.1f}" width="{seg:.1f}" height="{th:.1f}" '
+                f'rx="{th / 2:.1f}" fill="{NAME_DASH}"/>')
+    bx, by = J(TAG3[0], POCKET_CY)
+    badge = f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(20, 20 * C_JS)}</g>'
+    g = (f'<g clip-path="url(#{uid}C)"><rect {rect} fill="{DEEP}"/>{body}{tag}{badge}</g>'
+         f'<rect {rect} rx="14" fill="none" stroke="{LINE}" stroke-width="2"/>')
+    return d, g, h
 
 
 def fig_3B_shoulder_both():
@@ -230,10 +244,12 @@ def fig_3B_shoulder_both():
     g.append(sl)
     g.append(text(B_SCX + B_SW / 2 + 24, ys + B_RDY + 11, "계급장만", 32, 800, INK))
 
-    # 오른쪽 아래: 작은 가슴 칸(이름표 아래 3E 20년 휘장) — 근속은 어깨가 아니라 가슴에서 따로
-    cy0, cw, ch = ys + B_SL + 30, 244, 150
-    g.append(chest_cell(B_SCX, cy0, cw, ch))
-    g.append(text(B_SCX, cy0 + ch + 44, "근속은 가슴 휘장(3E)", 28, 800, INK, "middle"))
+    # 오른쪽 아래: 작은 가슴 칸(이름표 · 뚜껑 아래 주머니 몸판의 3E 20년 휘장) — 근속은 어깨가 아니라 가슴에서 따로
+    cy0 = round(ys + B_SL + 26, 1)
+    cd, cg, ch = chest_cell(B_SCX, cy0)
+    defs += cd
+    g.append(cg)
+    g.append(text(B_SCX, round(cy0 + ch + 44, 1), "근속은 가슴 휘장(3E)", 28, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 

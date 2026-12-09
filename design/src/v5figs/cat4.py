@@ -155,35 +155,39 @@ def fig_4A_accumulate():
 # ───────────────────────── 4A 정복 생애: 임관 → 10·20·30년(새 그림) ─────────────────────────
 # 네 칸 모두 같은 재킷(1A: 흑색 + 암록 위칼라, 목 뒤 띠까지)의 착용자 오른쪽 어깨·가슴 확대(화면 왼쪽 = 착용자 오른쪽).
 #   어깨: 암록 견장대 + 금 테, 그 위 금속 계급장(rank_mark, 예시: 하사 → 중사 → 상사 → 원사).
-#   가슴: 이름표, 그 바로 아래 가운데 3E 근속 휘장 하나. 자리·크기는 3E_service_badge 그림(svc3e.py)과 같다
-#         (이름표 아래 = 남녀 같은 규칙, 주머니에 기대지 않음).
+#   가슴: 이름표, 주머니 뚜껑(단추 jacket_front 그대로), 뚜껑 아래 주머니 몸판 가운데에 3E 근속 휘장 하나.
+#         자리 규칙(결정)은 3E_service_badge 그림(svc3e.py)과 같다: 이름표 아랫변에서 같은 거리만큼 아래 가운데
+#         (남군은 오른쪽 윗주머니 몸판 가운데, 여군도 같은 거리). 뚜껑 위는 뚜껑 단추와 겹쳐 쓰지 않는다.
 #         임관 = 빈자리(흰 점선 원) → 10년 은·속 비움 → 20년 금·암록 → 30년 금·암록·바깥 테(지름 36/32배). 쌓지 않고 바꿔 단다.
+#         네 단계 모두 가운데가 같은 자리(30년은 같은 가운데에서 한 단계 크게).
 # 어깨와 이름표 사이(가슴 위쪽)는 비어 있어 한 창으로 자르면 계급장·휘장이 보고서 크기에서 너무 작다(첫 시안 1.6배).
-# 그래서 한 칸을 어깨 조각과 가슴 조각으로 나눠 같은 배율(3.5배)로 키우고, 그 사이를 제도의 '생략' 물결선 띠로 이었다
-# (두 장의 사진이 아니라 한 재킷의 위·아래라는 표시. 두 조각의 가로 범위는 같다). 촘촘한 톱니 띠는 두 그림을 붙인 것처럼
+# 그래서 한 칸을 어깨 조각과 가슴 조각으로 나눠 같은 배율로 키우고, 그 사이를 제도의 '생략' 물결선 띠로 이었다
+# (두 장의 사진이 아니라 한 재킷의 위·아래라는 표시. 두 조각의 가로 폭은 같다). 촘촘한 톱니 띠는 두 그림을 붙인 것처럼
 # 보인다는 검토가 있어 굴곡 1.5번의 가는 물결선으로 바꿨다. 화살표는 칸 아래 단계 이름 줄(임관 → 10년 → …)에 둔다.
+# 배율: 가슴 조각이 뚜껑 아래 주머니 몸판(30년 휘장 아래 끝 429.25)까지 내려가야 해서 3.5 → 2.55로 줄였다(두 조각 같은 배율).
 MS_STEPS = (("임관", 1, False, 0), ("10년", 2, False, 10), ("20년", 3, False, 20), ("30년", 3, True, 30))
-MS_TOP = (114, 188)              # 어깨 조각(재킷 좌표 y): 견장대(창 안에서 약 122~178) + 위아래 여유
-MS_BOT = (314, 382)              # 가슴 조각: 이름표(326~338) · 휘장(341~361, 30년 363.5) · 주머니 뚜껑 단추(365~377)
-MS_XC = TAG[0] - 3               # 어깨 창 가운데 x(391.5). 창 오른쪽 끝(429)에 견장대 단추(x 429~443)가 금색 조각으로 걸리지 않게
-# 가슴은 3E_service_badge(svc3e.py, 독립 검토 뒤 고침)와 같은 자리로 맞춘다: 이름표·휘장·뚜껑 단추를 주머니 가운데 한 세로축
-# (x 400)에. 이름표는 svc3e TAG3 = (400, 332, 46, 12)(폭 46 = 라펠 선과 약 1.2 띄움), 휘장은 이름표 아래 3 띄워 뚜껑 윗선(340)
-# 바로 아래 뚜껑 위, 뚜껑 단추는 svc3e처럼 r 6(실물 약 19mm)으로 줄인다. 가슴 창은 이 축(400)에 가운데를 맞추고, 어깨 창은
-# 위 MS_XC 그대로 둔다(두 조각 사이는 '생략' 띠라 가로 8.5 어긋남은 보이지 않는다). 계급장은 어깨 창 가운데에 두어 화면에서
-# 휘장과 한 세로줄이 되게 한다.
+MS_SC = 2.55                     # 재킷 배율(어깨·가슴 조각 같음): 칸 폭 261.5px = 재킷 약 102.5
+MS_HALF = (W - 2 * 20 - 3 * 38) / 4 / MS_SC / 2    # 창 가로 반폭(재킷 좌표, 약 51.3). 20·38 = fig_4A_milestones의 M·G
+MS_TOP = (115, 197)              # 어깨 조각(재킷 좌표 y): 견장대(창 안에서 약 124~190) + 위아래 여유
+MS_BOT = (318, 440)              # 가슴 조각: 이름표(326~338) · 뚜껑(340~384, 단추 360.5~375.5) · 휘장(408~428, 30년 406.75~429.25)
+MS_XC = 429 - MS_HALF            # 어깨 창 가운데 x(약 377.7). 창 오른쪽 끝(429)에 견장대 단추(x 429.7~442.7)가 금색 조각으로 걸리지 않게
+# 가슴은 3E_service_badge(svc3e.py)와 같은 자리로 맞춘다: 이름표·뚜껑 단추·휘장을 주머니 가운데 한 세로축(x 400)에.
+# 이름표는 svc3e TAG3 = (400, 332, 46, 12)(폭 46 = 라펠 선과 약 1.2 띄움), 휘장 가운데는 svc3e POCKET_CY = 418(주머니 몸판 가운데).
+# 뚜껑 단추는 jacket_front 그대로(r 7.5, 가운데 (400, 368)): 휘장이 뚜껑 아래로 내려가 단추와 겹치지 않으므로 줄이지 않는다.
+# 다만 보고서 크기(가로 660px)에서는 네 칸 모두 같은 금색 단추가 휘장(특히 은색 10년·임관 빈자리)보다 먼저 보여서(검토)
+# 예전처럼 반투명 검정을 조금 덮어 휘장이 앞에 서게 한다(MS_BTN_DIM). 모양·크기·자리는 jacket_front 그대로.
+# 가슴 창은 이 축(400)에 가운데를 맞추고, 어깨 창은 위 MS_XC 그대로 둔다(두 조각 사이는 '생략' 띠라 가로 어긋남은 보이지 않는다).
 MS_TAG = (400, 332, 46, 12)      # svc3e.py TAG3와 같은 값(옮겨 적음)
+MS_BADGE_CY = 418                # svc3e.py POCKET_CY와 같은 값(옮겨 적음): 휘장 가운데 y = 남군 오른쪽 윗주머니 몸판 가운데
 MS_XC_C = MS_TAG[0]              # 가슴 창 가운데 x
 MS_BREAK = 22                    # 생략 띠 높이(px)
 MS_WAVE = (6, 1.5)               # 생략 물결선: 반 높이(px), 칸 폭 안 굴곡 수(주기)
 MS_RANK = .21                    # 견장대 위 계급장 배율: 잎 끝까지 폭 약 25 < 견장대 안쪽 폭 약 27(30 - 금 테)
-MS_RANK_T = (440 - MS_XC) * math.hypot(126, 42) / 126   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로 약 51(어깨 창 가운데)
+MS_RANK_T = (440 - MS_XC) * math.hypot(126, 42) / 126   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로(어깨 창 가운데)
 MM = .76                         # 재킷 도식 1mm(px). jacket_front() 주석의 1cm ≈ 7.6px
-MS_BADGE_D, MS_BADGE_GAP = 20, 3.0   # svc3e.py와 같은 값: 휘장 지름(재킷 좌표, 10·20년, 30년은 36/32배), 이름표 아래 틈(모든 단계)
+MS_BADGE_D = 20                  # svc3e.py와 같은 값: 휘장 지름(재킷 좌표, 10·20년, 30년은 36/32배)
 MS_BTN_RE = re.compile(r'<circle cx="400" cy="368" r="7\.5" ([^>]*)/>')   # jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추
-MS_BTN = (400, 371, 6)           # 새 단추(가운데 x·y, 반지름): svc3e와 같은 r 6. 가운데는 svc3e(370)보다 1 아래 — 30년 휘장(아래 끝
-                                 # 363.5)과 1.5 띄우려고(370이면 0.5로 붙어 한 덩어리로 보인다). 뚜껑 아래 끝과도 4.5 남음
-MS_BTN_DIM = .35                 # 단추 위 반투명 검정: 네 칸 모두 같은 금색 단추가 은색 10년 휘장·임관 빈자리보다 먼저 보여(검토)
-                                 # 조금만 눌러 휘장이 앞에 서게 한다(금 단추로는 읽힘). 모양·자리는 그대로
+MS_BTN_DIM = .35                 # 단추 위 반투명 검정(위 설명)
 MS_WIN_BG = "#EEF1ED"            # 어깨 조각 바탕(어깨선 위 = 재킷 밖)
 MS_BREAK_LINE = "#9AA09B"        # 생략 물결선(svc3e 화살표와 같은 회색)
 
@@ -215,9 +219,9 @@ def fig_4A_milestones():
     defs = gold_grad() + silver_grad()
     M, G = 20, 38                                   # 바깥 여백, 칸 사이(화살표 자리)
     CW = (W - 2 * M - 3 * G) / 4                    # 261.5
-    WY = 40                                         # 위·아래 여백을 맞춤(칸 위 40, 아래 띠 밑 약 45)
-    sc = 3.5                                        # 재킷 배율: 칸 폭 261.5px = 재킷 약 75(이름표 52 + 양옆 약 11)
-    half = CW / sc / 2
+    WY = 30                                         # 위·아래 여백을 맞춤(칸 위 30, 아래 띠 밑 약 32)
+    sc = MS_SC
+    half = MS_HALF
     h1, h2 = (MS_TOP[1] - MS_TOP[0]) * sc, (MS_BOT[1] - MS_BOT[0]) * sc
     y1 = WY + h1                                    # 어깨 조각 아래(물결선 가운데 높이)
     y2 = y1 + MS_BREAK                              # 가슴 조각 위
@@ -225,7 +229,7 @@ def fig_4A_milestones():
     wa, wn = MS_WAVE
     ext = wa / sc                                   # 물결 높이만큼 재킷을 더 그려 둔다(재킷 좌표)
     lab_y = y3 + 48
-    k = sc / 2.7                                    # svc3e 가슴 확대(2.7배)의 이름표 선 굵기·이름 자리 선을 이 배율로
+    k = sc / 2.7                                    # svc3e 가슴 확대(2.7배 기준)의 이름표 선 굵기·이름 자리 선을 이 배율로
     jk = dict(back_collar=AMROK, base=BLACK, accent=AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T, cuff="none")
     g = []
     for i, (lab, n, star_, yrs) in enumerate(MS_STEPS):
@@ -243,12 +247,12 @@ def fig_4A_milestones():
         defs += d
         top = (f'<g clip-path="url(#{uid}S)"><rect x="{x:.1f}" y="{WY}" width="{CW:.1f}" height="{h1 + wa + 1:.1f}" '
                f'fill="{MS_WIN_BG}"/>{body}{strap_rank(Ja, sc, n, star_)}</g>')
-        # 가슴 조각: 이름표 + 3E 근속 휘장(검정 바탕: 팔과 몸판 사이 틈이 희게 보이지 않게). 창은 주머니 가운데 축(400)에 맞춤
+        # 가슴 조각: 이름표 + 뚜껑 + 주머니 몸판 위 3E 근속 휘장(검정 바탕: 팔과 몸판 사이 틈이 희게 보이지 않게).
+        # 창은 주머니 가운데 축(400)에 맞춤. 뚜껑 단추는 jacket_front 그대로(r 7.5), 위에 반투명 검정만 덮는다
         d, body, J = jacket_win(uid + "b", (MS_XC_C - half, MS_BOT[0] - ext, MS_XC_C + half, MS_BOT[1]), sc, (x, y2 - wa), **jk)
         defs += d
-        bxc, byc, br = MS_BTN
-        body, nb = MS_BTN_RE.subn(lambda m: f'<circle cx="{bxc}" cy="{byc}" r="{br}" {m.group(1)}/>'
-                                            f'<circle cx="{bxc}" cy="{byc}" r="{br + .6}" fill="{BLACK}" opacity="{MS_BTN_DIM}"/>', body)
+        body, nb = MS_BTN_RE.subn(lambda m: m.group(0) + f'<circle cx="400" cy="368" r="8.1" fill="{BLACK}" '
+                                            f'opacity="{MS_BTN_DIM}"/>', body)
         assert nb == 1, "jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추를 찾지 못함"
         inner = [body]
         tag, (tx0, ty0, tx1, ty1) = name_tag(J, *MS_TAG, sw=round(2 * k, 2))
@@ -259,13 +263,12 @@ def fig_4A_milestones():
         for q in range(3):
             inner.append(f'<rect x="{sx + q * (seg + gp):.1f}" y="{tcy - th / 2:.1f}" width="{seg:.1f}" height="{th:.1f}" '
                          f'rx="{th / 2:.1f}" fill="{NAME_DASH}"/>')
-        bx, by = J(MS_TAG[0], MS_TAG[1] + MS_TAG[3] / 2 + MS_BADGE_GAP + MS_BADGE_D / 2)   # 이름표 바로 아래 가운데
+        bx, by = J(MS_TAG[0], MS_BADGE_CY)          # 이름표 아랫변에서 같은 거리 아래 가운데 = 주머니 몸판 가운데(모든 단계 같은 가운데)
         if yrs:
             dd = MS_BADGE_D * (36 / 32 if yrs == 30 else 1)                      # 30년은 한 단계 크게(36/32)
-            bx, by = J(MS_TAG[0], MS_TAG[1] + MS_TAG[3] / 2 + MS_BADGE_GAP + dd / 2)   # 위 끝은 모든 단계에서 같은 높이
             inner.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(yrs, dd * sc)}</g>')
-        else:                                       # 임관: 아직 빈자리. 가운데는 휘장과 같고 반지름만 1 줄여 뚜껑 윗선에 닿지 않게(검토)
-            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{(MS_BADGE_D / 2 - 1) * sc:.1f}" fill="none" stroke="#FFFFFF" '
+        else:                                       # 임관: 아직 빈자리. 휘장(32mm)과 같은 가운데·같은 크기의 흰 점선 원
+            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{MS_BADGE_D / 2 * sc:.1f}" fill="none" stroke="#FFFFFF" '
                          f'stroke-opacity=".85" stroke-width="{3 * k:.1f}" stroke-dasharray="{5 * k:.1f} {4.4 * k:.1f}"/>')
         bot = (f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y2 - wa - 1:.1f}" width="{CW:.1f}" height="{h2 + wa + 2:.1f}" '
                f'fill="{BLACK}"/>{"".join(inner)}</g>')

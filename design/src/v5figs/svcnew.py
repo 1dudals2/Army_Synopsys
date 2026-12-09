@@ -6,7 +6,8 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 같은 재킷(흑색 #15171A, 암록 칼라 #2A5034)의 부분 그림 네 칸. 화면 왼쪽 = 착용자 오른쪽.
   3E 연륜 휘장: 착용자 오른쪽 가슴(이름표 아래, 윗주머니 가운데) 20년 휘장 + 창 아래 띠에 10→20→30년 견본(바꿔 단다는 화살표)
   3F 임관 연도: 이름표 확대(홍길동 2009)
-  3G 어깨 5년 잎: 견장대 확대, 상사 계급장 아래 띄워서 무궁화 잎 4장(20년, 잎 관 아래 절반)
+  3G 어깨 5년 잎: 견장 확대 — 1B·3B와 같은 1단계 암록 슬라이드(금 테)를 견장대에 끼우고(견장대 끝 단추는 위로 드러남),
+     상사 계급장 아래 띄워서 무궁화 잎 4장(20년, 잎 관 아래 절반)
   3H 지금대로: 착용자 왼쪽 가슴 약장 열, 근속기장(파란 바탕 흰 줄 2) 하나만 흰 테, 나머지 흐리게
 근거: research/v5/26_근속표시_다시보기.md 3장·6-2. 공용 부품(gen_options_v5 등)은 고치지 않고, 고칠 것은 이 파일로 옮겨 왔다.
 우리 표지에는 아래 향한 V·가로 막대·마름모·맨 별을 쓰지 않는다(잎 관·가지·무궁화·잎만). 계급장은 rank_mark()로만 그린다.
@@ -25,7 +26,6 @@ LINK = "#959C96"                    # 견본 사이 화살표(cat3new 연결선�
 SILVER, SILVER_L, SILVER_D = "#C0C4C8", "#E6E9EC", "#7D838A"   # 10년 은색: 바탕·밝은 면·테
 TAG_BG, TAG_EDGE = "#2B2D30", "#8D939A"                         # 이름표 바탕·테
 NAME_GOLD = "#EAD27E"               # 이름표의 임관 연도 글자(밝은 금)
-STITCH = "#4A4E52"                  # 견장대 바느질선
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
@@ -267,19 +267,6 @@ def panel_3F():
 
 
 # ───────────────────────── 3G 어깨 5년 잎 ─────────────────────────
-def strap_board(x, y, w=120, L=300, base=None):
-    """board() 사본: 바탕은 재킷 검정보다 6% 밝게, 바느질선 STITCH, 위 끝 금 단추(위 = 목 쪽)."""
-    base = base or mix(BLACK, "#FFFFFF", 0.06)
-    ln = mix(BLACK, "#FFFFFF", 0.30)               # jacket_front() 외곽선과 같은 밝기
-    tip = w * 0.42
-    pts = [(x, y + tip), (x + w / 2, y), (x + w, y + tip), (x + w, y + L), (x, y + L)]
-    g = [f'<path d="{path(pts)}" fill="{base}" stroke="{ln}" stroke-width="2"/>',
-         f'<path d="{path([(x + 9, y + tip + 6), (x + w / 2, y + 12), (x + w - 9, y + tip + 6), (x + w - 9, y + L - 9), (x + 9, y + L - 9)])}" '
-         f'fill="none" stroke="{STITCH}" stroke-width="1.6" stroke-dasharray="5 4"/>',
-         f'<circle cx="{x + w / 2}" cy="{y + tip + 4}" r="{w * 0.12:.1f}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>']
-    return "".join(g), y + tip + 4 + w * 0.12      # (svg, 단추 아래 끝 y)
-
-
 def _leaf_pts(L, Wd, rot, px, py):
     """mugung_leaf(L, Wd, 3) 윤곽 점을 rot°로 돌려 (px, py)에 놓은 좌표(잎 무리의 위·아래 끝을 재려고)."""
     pts = [tuple(map(float, q.split(","))) for q in re.findall(r"-?[\d.]+,-?[\d.]+", mugung_leaf(L, Wd, 3))]
@@ -311,26 +298,32 @@ def leaf_arc(pos=LEAVES, L=LEAF_L, Wd=LEAF_W):
     return "".join(g), (min(ys), max(ys))
 
 
+G_SW, G_SL = 140, 330                # 3G 슬라이드 폭·길이(px): 폭은 1B_nco_kit 확대와 같은 140, 길이는 창(504)에 맞춤(약 2.4 : 1)
+
+
 def panel_3G():
-    """견장대 확대(위 = 목 쪽): 상사 계급장, 그 아래 30px 띄워 잎 4장. 계급장 + 간격 + 잎 묶음을 단추 아래 빈 칸 가운데에."""
+    """견장 확대(위 = 목 쪽): 1B_nco_kit·3B_shoulder_both와 같은 1단계 암록 슬라이드(암록 #2A5034 바탕 + 금 테)를
+    견장대에 끼운 모습. 견장대 끝(재킷 검정, 금 단추)은 슬라이드 위로 드러난다. 슬라이드에 상사 계급장, 그 아래 40px 띄워
+    잎 4장. 계급장 + 간격 + 잎 묶음을 슬라이드 가운데에, 견장대 끝 + 슬라이드를 창 가운데에 둔다.
+    슬라이드 모양은 cat1.closeup_slide(1B 그림의 확대)를 그대로 불러 쓴다(함수 안에서만 불러 다른 그림에 영향 없음)."""
+    from cat1 import closeup_slide, gold_button       # 읽기만(cat1.py는 고치지 않음)
     i = 2
     x = COL_X[i]
-    bw, bl = 120, 350                                 # 사양 120×300, 창이 504로 길어져 350(실물 견장대 약 5×14cm 비율)
-    bx, by = x + (COL_W - bw) / 2, WIN_Y + (WIN_H - bl) / 2
-    brd, btn_bot = strap_board(bx, by, bw, bl)
-    g = [brd]                                         # 창 바탕은 다른 칸 재킷처럼 결 없는 검정(window()가 칠함)
+    cx = x + COL_W / 2
+    strap_fill, strap_line = mix(BLACK, "#FFFFFF", 0.06), mix(BLACK, "#FFFFFF", 0.30)   # 재킷 검정 견장대(겹친 면·외곽선 밝기)
+    _, ys0 = closeup_slide(cx, 0, G_SW, G_SL, strap_fill, strap_line, gold_button)     # 견장대 끝 ~ 슬라이드 위 끝 높이
+    y_top = WIN_Y + (WIN_H - (ys0 + G_SL)) / 2                                        # 견장대 끝 + 슬라이드를 창 가운데에
     s = .68
     c = insignia_center_y(3)
     r_top, r_bot = (25 - c) * s, (151 - c) * s        # 상사 계급장 위(맨 위 갈매기)·아래(받침 잎) 끝, 가운데 기준
     gap = 40                                          # 받침과 잎 사이(사양 30 → 40, 약 17mm): 계급장 일부로 붙어 보이지 않게(제미나이 6번)
     leaves, (l_top, l_bot) = leaf_arc()
     total = (r_bot - r_top) + gap + (l_bot - l_top)
-    top = btn_bot + (by + bl - 9 - btn_bot - total) / 2
-    rcy = top - r_top
-    g.append(f'<g transform="translate({bx + bw / 2},{rcy:.1f})">{rank_mark(3, False, s)}</g>')
-    ly = rcy + r_bot + gap - l_top
-    g.append(f'<g transform="translate({bx + bw / 2},{ly:.1f})">{leaves}</g>')
-    d, gw = window(i, "".join(g), "gW")
+    rank_dy = G_SL / 2 - total / 2 - r_top            # 슬라이드 위 끝에서 계급장 가운데까지(묶음이 슬라이드 가운데)
+    leaf_dy = rank_dy + r_bot + gap - l_top
+    sl, _ = closeup_slide(cx, y_top, G_SW, G_SL, strap_fill, strap_line, gold_button,
+                          top_svg=rank_mark(3, False, s), top_dy=rank_dy, bottom_svg=leaves, bottom_dy=leaf_dy)
+    d, gw = window(i, sl, "gW")                       # 창 바탕은 다른 칸 재킷처럼 결 없는 검정(window()가 칠함)
     return d, gw
 
 
