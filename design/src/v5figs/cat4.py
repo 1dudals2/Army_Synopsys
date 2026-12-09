@@ -203,10 +203,10 @@ def fig_4B_heritage_label():
     g = [f'<g transform="translate({LX},{LY:.1f})">{lab}</g>',
          text(LX + LW / 2, round(LY + LH + note_gap, 1), "실제 크기 60 × 30mm", 28, 600, MUTED, "middle")]
     # 상의: 화면 오른쪽 = 착용자 왼쪽. 안주머니는 가슴 주머니 높이(겉 주머니 뒤)에 있으므로 그 자리를 잘라 낸 창으로 보인다.
-    win = (512, 386, 650, 476)                     # 재킷 좌표(1cm ≈ 7.6px). 가슴 주머니 몸판(356~468)의 아래쪽을 덮는다
-    lbl = (527, 410, 46, 23)                       # 라벨 60×30mm
-    welt = (562, 446, 76, 9)                       # 안주머니 입구(약 10cm)
-    crop = (226, 84, 774, 574)
+    win = (516, 386, 634, 476)                     # 재킷 좌표(1cm ≈ 7.6px). 첫 단추와 몸판 옆선 안쪽, 가슴 주머니 몸판(356~468) 아래쪽을 덮는다
+    lbl = (530, 408, 46, 23)                       # 라벨 60×30mm
+    welt = (543, 446, 83, 9)                       # 안주머니 입구(약 11cm). 왼쪽 끝을 라벨 왼쪽보다 안으로(설명선이 지나가게)
+    crop = (226, 84, 774, 596)                     # 허리 주머니 뚜껑(600~) 위에서 자르고 흐림은 짧게: 둘째 단추(533~555)는 흐림 위에 온전히
     jx0 = LX + LW + 34
     s = (W - 24 - jx0) / (crop[2] - crop[0])
     d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=lining_window(win, lbl, welt), cuff="none")
@@ -214,11 +214,11 @@ def fig_4B_heritage_label():
     ty_gap = 66                                    # 재킷 아래 끝 → 설명 글 기준선
     JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 4
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
-    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 46:.1f}" width="{jw + 4:.1f}" height="48" fill="url(#lbFade)"/>')
+    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 30:.1f}" width="{jw + 4:.1f}" height="32" fill="url(#lbFade)"/>')
 
     def J(x, y):
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
-    px, py = J(lbl[0] + 7, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 → 곧게 아래로(안주머니 입구 왼쪽으로 지나감)
+    px, py = J(lbl[0] + 3, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 끝 → 곧게 아래로(안주머니 입구 왼쪽 끝 바깥으로 지나감)
     ty = JY + jh + ty_gap
     g.append(leader(px, py, px, ty - 38))
     g.append(text(round(px, 1), round(ty, 1), "안감 · 안주머니 위", 32, 800, INK, "middle"))
