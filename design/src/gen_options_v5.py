@@ -429,6 +429,135 @@ TWILL = ('<pattern id="twill" width="6" height="6" patternUnits="userSpaceOnUse"
          '<line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-opacity=".05" stroke-width="2"/></pattern>')
 
 
+# ───────────────────────── 근속 표시: 별·갈매기 계열(사용자 제안 검토용) ─────────────────────────
+def wreathed_star(R=13, fill="url(#gGold)", stroke=GOLD_D):
+    """작은 잎 관으로 감싼 별(장성 계급장의 맨 별과 구분). (0,0) 기준, 지름 약 R*3.4."""
+    ring = laurel_number("", r=R * 1.45, fill=fill, stroke=stroke, leaves=6)
+    return ring + f'<path d="{star(0, 0, R, R * 0.42)}" fill="{fill}" stroke="{stroke}" stroke-width=".8"/>'
+
+
+def _chev(cx, cy, half_w, depth, t, up=False, fill="url(#gGold)", stroke=GOLD_D, outline=False):
+    """cy = 갈매기 꼭짓점. up=False면 아래로 향한 V(부사관 계급장과 같은 방향), True면 ∧."""
+    s = -1 if up else 1
+    top = cy - s * depth
+    d = (f"M{cx - half_w:.1f},{top:.1f} L{cx:.1f},{cy:.1f} L{cx + half_w:.1f},{top:.1f} "
+         f"L{cx + half_w:.1f},{top + s * t:.1f} L{cx:.1f},{cy + s * t:.1f} L{cx - half_w:.1f},{top + s * t:.1f} Z")
+    if outline:
+        return f'<path d="{d}" fill="none" stroke="{GOLD}" stroke-width="2.4" stroke-linejoin="miter"/>'
+    return f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width=".8" stroke-linejoin="miter"/>'
+
+
+def svc_stars_chevrons(years, star_unit=10, chev_unit=3, up=False, wreath=False, s=1.0, slim=False):
+    """별(또는 잎 관 별) = star_unit년, 갈매기 = chev_unit년. 별 줄이 위, 갈매기는 그 아래에 쌓는다. (0,0) 기준."""
+    ns, rest = divmod(years, star_unit)
+    nc = rest // chev_unit
+    R = 13 * s
+    star_h = (R * 3.4 if wreath else R * 2.1) if ns else 0
+    hw, dep, t, step = (30 * s, 16 * s, 6 * s, 12 * s) if slim else (40 * s, 26 * s, 10 * s, 17 * s)
+    chev_h = (dep + t + (nc - 1) * step) if nc else 0
+    gap = 12 * s if ns and nc else 0
+    total = star_h + gap + chev_h
+    y = -total / 2
+    g = []
+    if ns:
+        sp = (R * 3.6 if wreath else R * 2.5)
+        for k in range(ns):
+            cx = (k - (ns - 1) / 2) * sp
+            cy = y + star_h / 2
+            if wreath:
+                g.append(f'<g transform="translate({cx:.1f},{cy:.1f})">{wreathed_star(R)}</g>')
+            else:
+                g.append(f'<path d="{star(cx, cy, R, R * 0.42)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        y += star_h + gap
+    for k in range(nc):
+        if up:      # ∧: 꼭짓점이 위. 아래 것부터 위로 쌓지 않고 위에서 아래로 나란히
+            apex = y + k * step
+        else:       # V: 꼭짓점이 아래
+            apex = y + dep + k * step
+        g.append(_chev(0, apex, hw, dep, t, up=up))
+    return "".join(g)
+
+
+def svc_stars_bars_ticks(years, s=1.0, wreath=False):
+    """별(10년) + 굵은 막대(5년) + 짧은 세로 막대(1년). (0,0) 기준."""
+    ns, rest = divmod(years, 10)
+    nb, nt = divmod(rest, 5)
+    R = 13 * s
+    rows = []
+    if ns:
+        rows.append(("star", ns, R * 3.4 if wreath else R * 2.1))
+    if nb:
+        rows.append(("bar", nb, 12 * s))
+    if nt:
+        rows.append(("tick", nt, 24 * s))
+    gap = 10 * s
+    total = sum(h for _, _, h in rows) + gap * max(0, len(rows) - 1)
+    y = -total / 2
+    g = []
+    for kind, n, h in rows:
+        if kind == "star":
+            sp = R * 3.6 if wreath else R * 2.5
+            for k in range(n):
+                cx = (k - (n - 1) / 2) * sp
+                if wreath:
+                    g.append(f'<g transform="translate({cx:.1f},{y + h / 2:.1f})">{wreathed_star(R)}</g>')
+                else:
+                    g.append(f'<path d="{star(cx, y + h / 2, R, R * 0.42)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        elif kind == "bar":
+            g.append(f'<rect x="{-40 * s:.1f}" y="{y:.1f}" width="{80 * s:.1f}" height="{h:.1f}" rx="2" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        else:
+            w, sp = 8 * s, 16 * s
+            span = (n - 1) * sp
+            for k in range(n):
+                g.append(f'<rect x="{-span / 2 + k * sp - w / 2:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="1.5" '
+                         f'fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        y += h + gap
+    return "".join(g)
+
+
+def svc_star_diag(years, star_unit=10, diag_unit=3, s=1.0, wreath=True):
+    """잎 관 별 = star_unit년, 사선 막대(／) = diag_unit년. 별 줄 위, 사선 막대 줄 아래(가로로 나란히). (0,0) 기준."""
+    ns, rest = divmod(years, star_unit)
+    nd = rest // diag_unit
+    R = 13 * s
+    star_h = (R * 3.4 if wreath else R * 2.1) if ns else 0
+    dh, dw, dt, dsp = 34 * s, 16 * s, 8 * s, 19 * s      # 사선 막대 높이·기울기 폭·굵기·간격
+    gap = 12 * s if ns and nd else 0
+    total = star_h + gap + (dh if nd else 0)
+    y = -total / 2
+    g = []
+    if ns:
+        sp = R * 3.6 if wreath else R * 2.5
+        for k in range(ns):
+            cx = (k - (ns - 1) / 2) * sp
+            if wreath:
+                g.append(f'<g transform="translate({cx:.1f},{y + star_h / 2:.1f})">{wreathed_star(R)}</g>')
+            else:
+                g.append(f'<path d="{star(cx, y + star_h / 2, R, R * 0.42)}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+        y += star_h + gap
+    if nd:
+        span = (nd - 1) * dsp
+        for k in range(nd):
+            cx = -span / 2 + k * dsp
+            x0, x1 = cx - dw / 2, cx + dw / 2
+            g.append(f'<path d="M{x0:.1f},{y + dh:.1f} L{x1 - dt:.1f},{y:.1f} L{x1:.1f},{y:.1f} L{x0 + dt:.1f},{y + dh:.1f} Z" '
+                     f'fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
+    return "".join(g)
+
+
+def officer_board_content(kind, n, s=1.0):
+    """비교용 장교 계급장(개념): 위관 다이아몬드, 장성 별 — 은색."""
+    g = []
+    SIL, SIL_D = "#D9DDE0", "#8D949A"
+    for k in range(n):
+        cy = (k - (n - 1) / 2) * 34 * s
+        if kind == "star":
+            g.append(f'<path d="{star(0, cy, 15 * s, 6.3 * s)}" fill="{SIL}" stroke="{SIL_D}" stroke-width="1"/>')
+        else:
+            g.append(f'<path d="M0,{cy - 15 * s:.1f} L{11 * s:.1f},{cy:.1f} L0,{cy + 15 * s:.1f} L{-11 * s:.1f},{cy:.1f} Z" fill="{SIL}" stroke="{SIL_D}" stroke-width="1"/>')
+    return "".join(g)
+
+
 # ───────────────────────── 근속 표시 방식 비교표 ─────────────────────────
 def encoding_grid(methods, years=(3, 8, 13, 19, 26), cell_w=150, cell_h=170, label_w=250, base="#15171A",
                   head_h=70, title=None):
@@ -516,6 +645,51 @@ def fig_shoulder_pair(base=COLORS["black"][1], edge=None, rank=(2, False, "중�
     return svg(1560, 600, "".join(g), defs, bg=PAPER)
 
 
+# ───────────────────────── 완성 도식: 별·갈매기 근속 표시의 헷갈림 점검 ─────────────────────────
+def fig_star_chevron_check(base=COLORS["black"][1]):
+    rows = [("하사 6년차", 6, ("중사 계급장", rank_mark(2, False, .6))),
+            ("상사 19년차", 19, ("원사 계급장", rank_mark(3, True, .6))),
+            ("원사 20년차", 20, ("소장 계급장(개념)", officer_board_content("star", 2, 1.0)))]
+    cols = [("① 제안 그대로", "별 10년 + 갈매기 3년", lambda y: svc_stars_chevrons(y, s=.8)),
+            ("헷갈릴 수 있는 것", "실제 계급장", None),
+            ("② 구분 장치", "잎 관 별 + 위로 향한 가는 갈매기", lambda y: svc_stars_chevrons(y, s=.8, up=True, wreath=True, slim=True)),
+            ("③ 막대형", "잎 관 별 10 · 막대 5 · 짧은 막대 1", lambda y: svc_stars_bars_ticks(y, s=.8, wreath=True))]
+    lw, cw, rh, top = 190, 230, 330, 110
+    bw, bl = 104, 260
+    g = []
+    for j, (h1, h2, _) in enumerate(cols):
+        cx = lw + j * cw + cw / 2
+        col = "#9B2C27" if j == 1 else INK
+        g.append(text(cx, 44, h1, 26, 800, col, "middle"))
+        g.append(text(cx, 76, h2, 17, 600, MUTED, "middle"))
+    g.append(f'<rect x="{lw + cw + 8}" y="16" width="{cw - 16}" height="{top - 24 + len(rows) * rh}" rx="14" fill="#FBF1F0"/>')
+    # 덮어 그리기 순서 때문에 머리글을 다시 올린다
+    g.append(text(lw + cw + cw / 2, 44, cols[1][0], 26, 800, "#9B2C27", "middle"))
+    g.append(text(lw + cw + cw / 2, 76, cols[1][1], 17, 600, MUTED, "middle"))
+    for i, (lab, yrs, (rlab, rsvg)) in enumerate(rows):
+        y0 = top + i * rh
+        g.append(text(10, y0 + bl / 2 - 6, lab, 26, 800))
+        g.append(text(10, y0 + bl / 2 + 24, "오른쪽 어깨 근속 견장", 16, 500, MUTED))
+        for j, (_, _, fn) in enumerate(cols):
+            x = lw + j * cw + (cw - bw) / 2
+            content = rsvg if fn is None else fn(yrs)
+            g.append(board(x, y0, w=bw, L=bl, base=base, content=content))
+            if fn is None:
+                g.append(text(x + bw / 2, y0 + bl + 34, rlab, 18, 700, "#9B2C27", "middle"))
+    return svg(lw + len(cols) * cw + 10, top + len(rows) * rh, "".join(g), gold_grad() + TWILL, bg=PAPER)
+
+
+# ───────────────────────── 완성 도식: 헷갈리지 않는 근속 체계 후보 ─────────────────────────
+def fig_safe_encodings(base=COLORS["black"][1], years=(3, 6, 10, 13, 19, 26)):
+    methods = [
+        ("가. 잎 관 별 10년", "+ 사선 막대 3년", lambda y: svc_star_diag(y, s=.85), None),
+        ("나. 잎 관 별 10년", "+ 위로 향한 가는 갈매기 3년", lambda y: svc_stars_chevrons(y, s=.78, up=True, wreath=True, slim=True), None),
+        ("다. 숫자 잎 관", "1년 단위", lambda y: laurel_number(y, r=42), None),
+    ]
+    w, h, body = encoding_grid(methods, years=years, cell_w=140, cell_h=190, label_w=260, base=base)
+    return svg(w + 20, h + 20, f'<g transform="translate(10,10)">{body}</g>', gold_grad(), bg=PAPER)
+
+
 # ───────────────────────── 점검용 미리보기 ─────────────────────────
 def preview():
     cells, defs = [], gold_grad() + TWILL
@@ -560,5 +734,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "preview":
         preview()
         save("_preview_shoulder_pair.svg", fig_shoulder_pair())
+        save("_preview_star_chevron.svg", fig_star_chevron_check())
+        save("_preview_safe_enc.svg", fig_safe_encodings())
         save("_preview_shoulder_pair_edge.svg", fig_shoulder_pair(edge=COLORS["amrok"][1], enc="combo", years=26,
                                                                   rank=(3, True, "원사")))
