@@ -18,7 +18,7 @@ from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 들어�
 
 W, H = 1200, 750
 BLACK = COLORS["black"][1]          # #15171A
-AMROK = "#2E5A3E"                   # 검정 위에서도 읽히는 암록 포인트
+AMROK = "#2A5034"                   # 육군 공식 상징색 암록색(RGB 42/80/52). 검정 위 경계는 금 테가 맡음
 GOLD_P = "#C9A13E"                  # 가는 선·테두리용 금색(3B 슬라이드 금 테와 같음)
 LINK = "#959C96"                    # 연결 점선: 흰 바탕과 검은 재킷 위 모두에서 보이는 회색(3B와 같음)
 WARN, WARN_BG = "#9B2C27", "#FBF1F0"   # 기존 3_svc_check '헷갈릴 수 있는 것' 색

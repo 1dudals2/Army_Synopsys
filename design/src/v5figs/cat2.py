@@ -8,7 +8,7 @@ from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 안 들�
 from gen_assets import mark_group, shield_path  # noqa: E402
 
 W, H = 1200, 750
-BLACK, AMROK = "#15171A", "#2E5A3E"            # 흑색 바탕, 암록 포인트
+BLACK, AMROK = "#15171A", "#2A5034"            # 흑색 바탕, 암록 포인트(육군 공식 상징색 RGB 42/80/52)
 WARN, WARN_BG = "#9B2C27", "#FBF1F0"          # 3_svc_check 의 '헷갈릴 수 있는 것' 색과 같게
 GOLD_TXT = "#F1DE9C"                           # 어두운 리본 위 글자(밝은 금)
 FAMILY_BG = "#F1F4F1"                          # 2B 잎 관 가족 묶음 판

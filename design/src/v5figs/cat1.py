@@ -12,7 +12,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 
 W, H = 1200, 750
 DEEP = COLORS["deepgreen"][1]          # 현행 흑녹 #1E2823
-AMROK = "#2E5A3E"                      # 어두운 바탕에서도 읽히는 암록
+AMROK = "#2A5034"                      # 육군 공식 상징색 암록색(RGB 42/80/52, 육군 누리집 게시값)
 GOLD_P = "#C9A13E"                     # 가는 선·테두리용 금색
 SHIRT_DD = "#7E857D"
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")

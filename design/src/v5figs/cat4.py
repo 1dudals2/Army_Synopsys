@@ -15,7 +15,7 @@ except Exception:  # PIL이 없으면 글자 폭을 어림으로 잡는다
     ImageFont = None
 
 W, H = 1200, 750
-BLACK, DEEP, AMROK = "#15171A", "#1E2823", "#2E5A3E"
+BLACK, DEEP, AMROK = "#15171A", "#1E2823", "#2A5034"   # 암록 = 육군 공식 상징색(RGB 42/80/52)
 GOLD_T = "#C9A13E"                       # 가는 선·글자용 금색(그라데이션 아님)
 RED_LINE, RED_1897 = "#9B2335", "#B3262B"
 RED_D = "#7A1A1F"

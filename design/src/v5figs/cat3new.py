@@ -10,7 +10,7 @@ from gen_assets import insignia_center_y  # noqa: E402
 
 W, H = 1200, 750
 BLACK = COLORS["black"][1]          # #15171A
-AMROK = "#2E5A3E"                   # 검정 위에서도 읽히는 암록 포인트
+AMROK = "#2A5034"                   # 육군 공식 상징색 암록색(RGB 42/80/52). 검정 위 경계는 금 테가 맡음
 GOLD_P = "#C9A13E"                  # 가는 선·테두리용 금색
 NOTE_BG = "#F2F3F1"
 LINK = "#959C96"                    # 연결 점선: 흰 바탕과 검은 재킷 위 모두에서 보이는 회색
