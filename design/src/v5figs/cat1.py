@@ -399,9 +399,100 @@ def fig_1D_care_spec():
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
+# ───────────────────────── 1E 남녀 같은 기준점 ─────────────────────────
+GREEN_GRAY = "#5A6B60"                 # 약장 칸 셋째 색
+Q_GRAY = "#9AA19C"                     # '?' 표지 원
+BAND_BG = "#F4F6F3"                    # 아래 규칙 띠 바탕
+REF_Y = 340                            # 같은 높이 기준선(재킷 좌표) = 남군 가슴 뚜껑 윗선. 여군 제안 뚜껑도 이 높이
+# 패널: 처음 사양(배율 .55, y_cut 700, 위 96)은 재킷 아래와 규칙 띠 사이가 160px 가까이 비어,
+# 밑단까지 보이게(y_cut 800) 하고 조금 키웠다(.60). 재킷 가운데 x = G_CX, jacket_crop 원점(150,70) → 화면 (X, G_TOP)
+G_SCALE, G_TOP, G_CUT, G_CX = .60, 68, 800, (195, 600, 1005)
+BAND_Y, BAND_H = 570, 140
+
+
+def lapel_edge_x(y):
+    """jacket_front() 라펠 바깥 선(피크 끝 TIP → 꺾임점 BREAK)의 화면 왼쪽 x(재킷 좌표)."""
+    return TIP[0] + (BREAK[0] - TIP[0]) * (y - TIP[1]) / (BREAK[1] - TIP[1])
+
+
+# 이름표·약장 자리(재킷 좌표). 기준선 바로 위에 아랫변을 둔다.
+# 이 도식은 라펠이 넓어 기준선 위 가슴 폭이 70px 남짓이라, 라펠(바깥 선)과 소매 솔기에 닿지 않는 폭으로 줄였다.
+TAG_B = REF_Y - 6                      # 아랫변(기준선 3px 선과 겹치지 않게)
+TAG_H = 20
+TAG_X0 = 357                           # 소매 솔기(약 352)에서 조금 안쪽
+TAG_X1 = math.floor(lapel_edge_x(TAG_B - TAG_H)) - 4      # 라펠 바깥 선에서 4px 안쪽 → 413
+
+
+def name_tag(x0, x1, y0, y1):
+    """이름표(재킷 좌표, 착용자 오른쪽 가슴): 밝은 판 + 이름 자리 가는 선."""
+    w, h = x1 - x0, y1 - y0
+    return (f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="1.5" fill="#F4F4F2" stroke="#8C938D" stroke-width="1"/>'
+            f'<path d="M{x0 + w * .2:.1f},{y0 + h / 2:.1f} L{x1 - w * .2:.1f},{y0 + h / 2:.1f}" stroke="#6F7770" '
+            f'stroke-width="2.6"/>')
+
+
+def ribbons(x0, x1, y0, y1, rows=2, cols=3):
+    """약장(재킷 좌표, 착용자 왼쪽 가슴): rows줄 × cols칸, 금·암록·회녹을 번갈아."""
+    cw, ch = (x1 - x0) / cols, (y1 - y0) / rows
+    order = (GOLD_P, AMROK, GREEN_GRAY)
+    g = []
+    for r in range(rows):
+        for c in range(cols):
+            col = order[(r + c) % 3]
+            g.append(f'<rect x="{x0 + c * cw:.2f}" y="{y0 + r * ch:.2f}" width="{cw:.2f}" height="{ch:.2f}" fill="{col}" '
+                     f'stroke="#101311" stroke-width=".8"/>')
+    return "".join(g)
+
+
+def qmark(cx, cy, r=18, size=26):
+    """'?' 표지(화면 좌표): 회색 원 + 짙은 물음표."""
+    return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="{Q_GRAY}" stroke="#FFFFFF" stroke-width="2"/>'
+            + text(f"{cx:.1f}", f"{cy + size * .36:.1f}", "?", size, 800, INK, "middle"))
+
+
+def fig_1E_gender_front():
+    defs = gold_grad()
+    g = []
+    panels = [("남군 지금", dict(chest="pocket")),
+              ("여군 지금", dict(chest="none", lower="slant", seams=True)),
+              ("여군 제안", dict(chest="flap", lower="slant", seams=True))]
+    ref_sy = G_TOP + (REF_Y - 70) * G_SCALE          # 기준선 화면 y
+    marks = []
+    for i, ((title, kw), cx) in enumerate(zip(panels, G_CX)):
+        X = cx - (500 - 150) * G_SCALE
+        d, body, _ = jacket_crop(DEEP, None, f"g{i + 1}", scale=G_SCALE, y_cut=G_CUT, cuff="mugung", strap="plain", **kw)
+        defs += d
+        g.append(f'<g transform="translate({X:.1f},{G_TOP})">{body}</g>')
+
+        def S(x, y, X=X):
+            return X + (x - 150) * G_SCALE, G_TOP + (y - 70) * G_SCALE
+        g.append(text(cx, 60, title, 28, 800, INK, "middle"))
+        if kw["chest"] == "none":
+            # 주머니가 없어 기준이 없음: 이름표·약장 자리에 '?'
+            for xm in ((TAG_X0 + TAG_X1) / 2, 1000 - (TAG_X0 + TAG_X1) / 2):
+                qx = S(xm, 0)[0]
+                marks.append(qmark(qx, ref_sy - 1.5 - 3 - 18))
+        else:
+            tags = name_tag(TAG_X0, TAG_X1, TAG_B - TAG_H, TAG_B) + ribbons(1000 - TAG_X1, 1000 - TAG_X0, TAG_B - TAG_H, TAG_B)
+            marks.append(f'<g transform="translate({X:.1f},{G_TOP}) scale({G_SCALE}) translate(-150,-70)">{tags}</g>')
+    # 같은 높이 기준선(세 패널을 가로지름) + 그 위 이름표·약장·'?'
+    g.append(f'<path d="M20,{ref_sy:.1f} L1180,{ref_sy:.1f}" stroke="{GOLD_P}" stroke-width="3" stroke-dasharray="10 7" fill="none"/>')
+    g += marks
+    # 기준선 이름: 오른쪽 끝 위는 셋째 재킷의 소매·가슴과 겹치므로 둘째·셋째 재킷 사이 빈자리에 두 줄로
+    gx = (G_CX[1] + G_CX[2]) / 2
+    g.append(text(f"{gx:.1f}", f"{ref_sy - 40:.1f}", "같은 높이", 26, 800, GOLD_D, "middle"))
+    g.append(text(f"{gx:.1f}", f"{ref_sy - 9:.1f}", "기준선", 26, 800, GOLD_D, "middle"))
+    # 아래 규칙 띠
+    g.append(f'<rect x="15" y="{BAND_Y}" width="1170" height="{BAND_H}" rx="16" fill="{BAND_BG}"/>')
+    g.append(text(600, BAND_Y + 58, "착용자 왼쪽 가슴 = 약장·자격 · 오른쪽 가슴 = 이름·소속", 28, 800, INK, "middle"))
+    g.append(text(600, BAND_Y + 104, "주머니 없는 옷: 맨 위 단추 위 ○cm · 모든 착용자 ±○cm", 26, 700, MUTED, "middle"))
+    return svg(W, H, "".join(g), defs, bg=PAPER)
+
+
 FIGS = {
     "1B_nco_kit": fig_1B_nco_kit,
     "1D_care_spec": fig_1D_care_spec,
+    "1E_gender_front": fig_1E_gender_front,
 }
 
 

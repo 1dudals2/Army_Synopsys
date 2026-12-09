@@ -109,7 +109,7 @@ def jacket_front(base, accent=None, cuff="mugung", strap="plain", piping=(), col
     chest: 'pocket'(기본, 현행 남군 겉붙임 가슴 주머니 + 뚜껑) | 'none'(가슴 주머니·뚜껑 없음, 현행 여군)
            | 'flap'(주머니 몸판 없이 뚜껑만 84×34px ≈ 110×45mm + 단추 1개, 1E 여군 제안)
     lower: 'flap'(기본, 허리 뚜껑 주머니) | 'slant'(바깥쪽으로 20° 내려가는 사선 입술선, 현행 여군)
-    seams: True면 앞판 세로 절개선 2줄(현행 여군 상의의 허리 줄임 재단). 뚜껑보다 먼저 그린다.
+    seams: True면 앞판 세로 절개선 2줄(현행 여군 상의의 허리 줄임 재단, 견장대 밑 → 밑단). 뚜껑보다 먼저 그린다.
     기본값(chest='pocket', lower='flap', seams=False)은 인자를 더하기 전과 똑같은 SVG를 낸다.
     """
     accent = accent or "#2F6B45"
@@ -147,9 +147,11 @@ def jacket_front(base, accent=None, cuff="mugung", strap="plain", piping=(), col
     if "front" in piping:
         g.append(f'<path d="M{BREAK[0] + 3},{BREAK[1]} L503,{HEM_Y - 44} Q506,{HEM_Y - 16} 540,{HEM_Y - 2}" fill="none" stroke="{accent}" stroke-width="5"/>')
 
-    # 앞판 세로 절개선(seams): 뚜껑보다 먼저 그려 가슴 뚜껑·라펠이 그 위를 덮는다
+    # 앞판 세로 절개선(seams): 뚜껑보다 먼저 그려 가슴 뚜껑·라펠이 그 위를 덮는다.
+    # 몸통 곡선은 M395,196 Q376,430 392,712. 위는 견장대 밑(396,150)에서 시작해 어깨에서 끊겨 보이지 않게,
+    # 아래는 밑단(396,787)까지 이어 밑단이 보이는 그림에서도 중간에 끝나지 않게 한다.
     if seams:
-        for d_seam in ("M395,196 Q376,430 392,712", "M605,196 Q624,430 608,712"):
+        for d_seam in ("M396,150 L395,196 Q376,430 392,712 L396,787", "M604,150 L605,196 Q624,430 608,712 L604,787"):
             g.append(f'<path d="{d_seam}" fill="none" stroke="{ln}" stroke-width="1.6"/>')
 
     # 가슴 주머니(겉붙임, 박스 주름) + 뚜껑 + 단추
