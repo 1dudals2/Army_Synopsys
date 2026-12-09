@@ -1,18 +1,37 @@
-import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")); from gen_options_v5 import *  # noqa: E401,E402,F403
-"""② 상징 마크(2A~2D) 옵션 보고서 도식. 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음.
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")); from gen_options_v5 import *  # noqa: E401,E402,E702,F403
+"""② 상징 마크(2A~2D) 옵션 보고서 도식. 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상.
 
-  python3 design/src/v5figs/cat2.py   → design/v5/<key>.svg
+  python3 design/src/v5figs/cat2.py [key ...]   → design/v5/<key>.svg
+
+options.json '상징 마크'의 검토된 본문·사양대로 다시 그림(2026-12-09):
+  2A 검 + 금색 고리(갈매기 없음), 가슴 핀 20mm(이름표 위). 주의 상자 '갈매기 3 = 상사 계급장 → 뺌'.
+  2B 잎 관(좌우 각 4잎) + 팔각 기둥. Q1 비교(가 팔각 기둥 / 나 곧은 가지 초안), 가슴 핀, 안감·행사용 50×55mm,
+     아래 가족 띠(2B 마크 · ③ 3E 20년 근속 휘장(가운데 = 같은 기둥) · 근속기장 개념도).
+  2C 암록 바탕 + 금 줄 2개 색 코드. 정모 모테 칸을 빼고 흑색·흑녹 바탕 비교 판, 피하는 색 칩(공군·해병대).
+  2D 네 책무 방패(가운데 = 2B 기둥). 칸 이름 대신 리본 글만. 오른쪽은 20mm(60px)·60mm(180px) 축소 비교.
+모든 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 가슴 핀은 착용자 오른쪽 가슴(화면 왼쪽)
+이름표 윗변 위 10mm 가운데, 지름 20mm(재킷 좌표 15px). 칼라 휘장은 그리지 않음(병과장 자리 확인 못 함, C13).
+계급장과 겹치는 모양(아래 V·가로 막대·마름모·맨 별·무궁화 꽃 하나·위 향한 갈매기)은 마크로 쓰지 않음.
+공용 부품(gen_options_v5·gen_assets·svcnew)은 읽기만 하고, 바꿀 것은 이 파일로 옮겨 와 고쳤다.
 """
 import math  # noqa: E402
-from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 안 들어옴)
-from gen_assets import mark_group, shield_path  # noqa: E402
+
+from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 안 들어옴. duty_shield 기본값 = 예전 그림용)
+from gen_assets import mark_geometry, mark_group, shield_path  # noqa: E402
+from svcnew import DISC, FLOWER_R, FLOWERS, SILVER_D, WR_EXT, WR_MAX, flower, silver_grad  # noqa: E402  (읽기만)
+from svcnew import wreath as svc_wreath  # noqa: E402
 
 W, H = 1200, 750
 BLACK, AMROK = "#15171A", "#2A5034"            # 흑색 바탕, 암록 포인트(육군 공식 상징색 RGB 42/80/52)
+DEEP = COLORS["deepgreen"][1]                  # 지금 흑녹 #1E2823(그림 값. 법령 색 이름 '흑녹색'과 별개로 정한 화면 값)
 WARN, WARN_BG = "#9B2C27", "#FBF1F0"          # 3_svc_check 의 '헷갈릴 수 있는 것' 색과 같게
 GOLD_TXT = "#F1DE9C"                           # 어두운 리본 위 글자(밝은 금)
-FAMILY_BG = "#F1F4F1"                          # 2B 잎 관 가족 묶음 판
+FAMILY_BG = "#F1F4F1"                          # 2B 잎 관 가족 묶음 판·2A 글 상자·2D 비교 판
+NAVY_AVOID, RED_AVOID = "#1F2A44", "#A3262A"   # 2C 피하는 색: 짙은 감색(공군), 적색(해병대)
+X_GRAY = "#8D939A"                             # 피하는 색 칩 위 사선
+GF, GS = "url(#gGold)", GOLD_D
 OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
+REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
 
 def tile(x, y, w, h, fill=BLACK, rx=16):
@@ -37,29 +56,113 @@ def ring(cx, cy, r, c="#FFFFFF", w=2.6):
     return f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="none" stroke="{c}" stroke-width="{w}"/>'
 
 
-# ───────────────────────── 재킷(칼라 휘장 자리 보정) ─────────────────────────
-# jacket_front 의 collar_badge 자리(420,160)는 견장대 끝에 걸리고 칼라 밖으로 삐져나와,
-# 휘장은 따로 그린다: 견장대 아래로 보이는 칼라 잎의 안쪽 원 중심(약 424.5,174, 반지름 약 13.5).
-BADGE_L, BADGE_R = (424.5, 174.0), (575.5, 174.0)
-BADGE_TILT = 16          # 칼라 잎 방향(위가 목 쪽)으로 기울임
+def lines(x, y, rows, anchor="middle", gap=38):
+    """여러 줄 글. rows = [(글, 크기, 굵기, 색), ...], y = 첫 줄 기준선."""
+    return "".join(text(x, y + i * gap, s, sz, wt, c, anchor) for i, (s, sz, wt, c) in enumerate(rows))
 
 
-def jacket_badged(uid, crop, scale, badge_svg, tilt=BADGE_TILT):
-    """흑색 몸판 + 암록 칼라·견장대(금 테) 재킷의 윗부분. badge_svg: (0,0) 기준 휘장(재킷 좌표 지름 약 26).
-    반환 (defs, body, (w, h), to_screen) — to_screen(x, y)는 재킷 좌표 → 이 그림 안 좌표."""
-    d, b = jacket_front(BLACK, AMROK, cuff="none", strap="accent", strap_edge=GOLD, collar_fill=AMROK, uid=uid)
-    for (bx, by), rot in ((BADGE_L, tilt), (BADGE_R, -tilt)):
-        b += f'<g transform="translate({bx},{by}) rotate({rot})">{badge_svg}</g>'
-    x0, y0, x1, y1 = crop
-    d += f'<clipPath id="{uid}Crop"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
-    body = f'<g transform="scale({scale}) translate({-x0},{-y0})"><g clip-path="url(#{uid}Crop)">{b}</g></g>'
-
-    def to_screen(x, y):
-        return (x - x0) * scale, (y - y0) * scale
-    return d, body, ((x1 - x0) * scale, (y1 - y0) * scale), to_screen
+# ───────────────────────── 2B 잎 관 + 팔각 기둥(2B·2D 공통) ─────────────────────────
+# laurel_number(leaves=4)의 잎 끝 범위(r 배수, 잰 값): 가로 ±1.150, 위 -1.177, 아래 1.122(매듭 아래 끝 약 1.135).
+WP_HALF_W, WP_TOP, WP_BOT = 1.150, 1.177, 1.135
+WP_SPAN = 2.31            # 지름(가로·세로 중 큰 쪽) = 2.31r → '지름 D'로 그리려면 r = D / 2.31
 
 
-# ───────────────────────── 2A 중추 마크 ─────────────────────────
+def pillar(r, fill=GF, stroke=GS, groove=AMROK, k=1.0):
+    """2B 팔각 기둥: 폭 0.36r, 높이 1.3r, 네 모서리를 0.08r씩 깎은 팔각형(금, 외곽선 GOLD_D) +
+    세로 홈 2줄(암록, 폭 0.05r, 기둥 높이의 80%). (0,0) = 기둥 가운데. k = 배율(3E 휘장 안에서 줄일 때)."""
+    r = r * k
+    w, h, c = 0.36 * r, 1.3 * r, 0.08 * r
+    x0, x1, y0, y1 = -w / 2, w / 2, -h / 2, h / 2
+    pts = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    gw, gh = 0.05 * r, 0.8 * h
+    g = [f'<path d="{path(pts)}" fill="{fill}" stroke="{stroke}" stroke-width="{max(.4, r * .014):.2f}" stroke-linejoin="round"/>']
+    for gx in (-0.075 * r, 0.075 * r):
+        g.append(f'<rect x="{gx - gw / 2:.2f}" y="{-gh / 2:.2f}" width="{gw:.2f}" height="{gh:.2f}" rx="{gw / 2:.2f}" fill="{groove}"/>')
+    return "".join(g)
+
+
+def wreath_pillar_mark(r, fill=GF, stroke=GS):
+    """2B 마크: 위가 열린 무궁화 잎 관(laurel_number, 좌우 각 4잎) + 가운데 팔각 기둥. (0,0) 기준, 지름 약 2.31r."""
+    return laurel_number("", r=r, fill=fill, stroke=stroke, leaves=4) + pillar(r, fill, stroke)
+
+
+# ───────────────────────── ③ 3E 20년 근속 휘장(가운데 = 2B 기둥) ─────────────────────────
+def svc_badge_pillar(years, D):
+    """svcnew.py에서 옮겨 가운데만 기둥으로: svcnew.svc_badge(years, D)와 같고, 가운데 '곧은 가지'(branch, BR_K배)
+    자리에 2B 팔각 기둥(pillar)을 같은 배율(0.8)로 둔다. 2B 그림의 가족 띠가 '한 가족'임을 보이려고(Q1 가)를 고른 경우).
+    20년: 금 잎 관, 암록 원판 + 가는 금 안쪽 테, 금 무궁화 2송이. (0,0) 가운데, D = 지름(px)."""
+    n = {10: 1, 20: 2, 30: 3}[years]
+    g = []
+    if years == 30:
+        sw = 3 * D / 56
+        rr = D / 2 - sw / 2
+        r = (D / 2 - sw - D * .004) / WR_MAX
+        g.append(f'<circle cx="0" cy="0" r="{rr:.2f}" fill="{AMROK}" stroke="url(#gGold)" stroke-width="{sw:.2f}"/>')
+        g.append(f'<circle cx="0" cy="0" r="{rr - sw / 2:.2f}" fill="none" stroke="{GOLD_D}" stroke-width="{max(.4, D * .008):.2f}"/>')
+    else:
+        r = D / 2 / WR_EXT
+    fill, stroke = ("url(#gSilver)", SILVER_D) if years == 10 else ("url(#gGold)", GOLD_D)
+    if years == 20:
+        g.append(f'<circle cx="0" cy="0" r="{r * DISC:.2f}" fill="{AMROK}" stroke="url(#gGold)" stroke-width="{max(.8, r * .055):.2f}"/>')
+    g.append(svc_wreath(r, fill, stroke))
+    g.append(pillar(r, fill, stroke, k=0.8))          # svcnew BR_K = 0.8 과 같은 배율
+    for fx, fy in FLOWERS[n]:
+        g.append(flower(fx * r, fy * r, r * FLOWER_R))
+    return "".join(g)
+
+
+# ───────────────────────── 2A 검 + 금색 고리 ─────────────────────────
+# gen_assets.mark_geometry()의 칼날·피홈·손잡이·끝장식만 쓰고 갈매기(chevs)는 뺀다. 갈매기 3단이 코등이 자리(칼날 끝 262 ~
+# 손잡이 360)를 채우고 있었으므로, 빼면 칼이 끊겨 보인다: 칼날을 아래로 늘이고(262 → 334) 짧은 코등이를 더했다.
+# 코등이는 위로 살짝 휜 짧은 날개(가로 막대처럼 곧지 않게). 좌표는 mark_geometry와 같은 400×470, 가운데 x 200.
+SW_TOP, SW_BOT = 26, 452
+SW_L = SW_BOT - SW_TOP                    # 검 길이 426
+SW_CY = (SW_TOP + SW_BOT) / 2             # 239
+RING_R = 0.42 * SW_L                      # 고리 반지름(사양: 검 길이의 0.42배) ≈ 179
+RING_T = 14                               # 고리 두께(사양 14px, 이 좌표 기준)
+GUARD_Y = 334                             # 코등이 위 끝(가운데)
+
+
+def sword_paths():
+    """(칼날, 피홈, 코등이, 손잡이, 끝장식) path d."""
+    blade0, _fuller0, _chevs, grip0, pommel = mark_geometry(False)
+    blade = f"M200,{SW_TOP} L216,70 L216,{GUARD_Y + 4} L184,{GUARD_Y + 4} L184,70 Z"      # mark_geometry 칼날을 아래로 늘임
+    fuller = f"M200,56 L200,{GUARD_Y - 26}"
+    gy = GUARD_Y
+    guard = (f"M150,{gy - 6} Q200,{gy + 6} 250,{gy - 6} Q258,{gy - 8} 257,{gy + 2} L254,{gy + 10} "
+             f"Q200,{gy + 26} 146,{gy + 10} L143,{gy + 2} Q142,{gy - 8} 150,{gy - 6} Z")
+    grip = f"M185,{gy + 16} L215,{gy + 16} L215,418 L185,418 Z"                          # mark_geometry 손잡이(360~418)를 위로 이음
+    assert grip0.startswith("M185,360") and blade0.startswith("M200,26")
+    return blade, fuller, guard, grip, pommel
+
+
+def sword_ring_group(uid, fill=GF, stroke=GS, gap=16):
+    """검 + 둘레 금색 고리(검 앞, 고리 뒤). 고리는 검과 닿는 곳을 gap만큼 띄운다(어떤 바탕에서도 형태가 갈리게).
+    반환 (defs, svg) — 좌표 400×470, 고리 가운데 (200, SW_CY)."""
+    blade, fuller, guard, grip, pommel = sword_paths()
+    sil = (blade, guard, grip, pommel)
+    mask = (f'<mask id="{uid}Knock" maskUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="510">'
+            f'<rect x="-20" y="-20" width="440" height="510" fill="#fff"/>'
+            + "".join(f'<path d="{d}" fill="#000" stroke="#000" stroke-width="{gap}" stroke-linejoin="round"/>' for d in sil)
+            + "</mask>")
+    sw = 1.6
+    g = [f'<circle cx="200" cy="{SW_CY}" r="{RING_R:.1f}" fill="none" stroke="{fill}" stroke-width="{RING_T}" mask="url(#{uid}Knock)"/>',
+         f'<circle cx="200" cy="{SW_CY}" r="{RING_R + RING_T / 2:.1f}" fill="none" stroke="{stroke}" stroke-width="1.2" mask="url(#{uid}Knock)"/>',
+         f'<circle cx="200" cy="{SW_CY}" r="{RING_R - RING_T / 2:.1f}" fill="none" stroke="{stroke}" stroke-width="1.2" mask="url(#{uid}Knock)"/>']
+    for d in (blade, grip, guard, pommel):
+        g.append(f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>')
+    g.append(f'<path d="{fuller}" stroke="{stroke}" stroke-width="3" stroke-linecap="round" fill="none"/>')
+    return mask, "".join(g)
+
+
+def sword_ring_placed(uid, cx, cy, height, **kw):
+    """검 + 고리를 (cx, cy) 가운데, 검 길이 = height px로. 반환 (defs, svg). 고리 바깥 지름 = height × 0.873."""
+    m, g = sword_ring_group(uid, **kw)
+    k = height / SW_L
+    return m, f'<g transform="translate({cx:.1f},{cy:.1f}) scale({k:.5f}) translate(-200,{-SW_CY})">{g}</g>'
+
+
+# 주의 상자용: 초안 시안(검 + 아래 향한 갈매기 3) — gen_assets.mark_group 그대로
 MARK_CY = 239            # mark_group 의 세로 가운데(칼날 끝 26 ~ 끝장식 452)
 MARK_SPAN = 426
 
@@ -70,98 +173,132 @@ def mark_placed(uid, cx, cy, height, small=False, fill="url(#gGold)"):
     return m, f'<g transform="translate({cx:.1f},{cy:.1f}) scale({k:.4f}) translate(-200,-{MARK_CY})">{g}</g>'
 
 
-def mark_fix_group(fill, uid, n=2, t=12, half_w=110, depth=60, step=44, top=258, gap=14):
-    """수정안: 같은 검 + 위로 향한 가는 갈매기 n개(계급장의 아래 V와 방향·굵기가 다름). mark_group 과 같은 400×470 좌표."""
-    blade = "M200,26 L216,70 L216,300 L184,300 L184,70 Z"
-    grip = "M186,296 L214,296 L214,418 L186,418 Z"
-    pommel = "M200,412 L220,432 L200,452 L180,432 Z"
-    chevs = []
-    for i in range(n):
-        a = top + i * step
-        x0, x1 = 200 - half_w, 200 + half_w
-        chevs.append(f"M{x0},{a + depth} L200,{a} L{x1},{a + depth} L{x1},{a + depth + t} L200,{a + t} L{x0},{a + depth + t} Z")
-    # 갈매기 사이로 보이던 칼날 토막(작은 세 번째 갈매기처럼 읽힘)을 없애려고, 갈매기 사이 띠도 칼 폭만큼 함께 뺀다.
-    sl, X = depth / half_w, 30
-    between = []
-    for i in range(n - 1):
-        a0, a1 = top + i * step + t, top + (i + 1) * step
-        between.append(f"M{200 - X},{a0 + sl * X:.1f} L200,{a0} L{200 + X},{a0 + sl * X:.1f} "
-                       f"L{200 + X},{a1 + sl * X:.1f} L200,{a1} L{200 - X},{a1 + sl * X:.1f} Z")
-    mask = (f'<mask id="{uid}Knock" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="470">'
-            f'<rect width="400" height="470" fill="#fff"/>'
-            + "".join(f'<path d="{c}" fill="#000" stroke="#000" stroke-width="{gap}" stroke-linejoin="miter"/>' for c in chevs)
-            + "".join(f'<path d="{b}" fill="#000"/>' for b in between)
-            + "</mask>")
-    g = [f'<g mask="url(#{uid}Knock)"><path d="{blade}" fill="{fill}"/><path d="{grip}" fill="{fill}"/></g>']
-    g += [f'<path d="{c}" fill="{fill}" stroke="{GOLD_D}" stroke-width="1.2"/>' for c in chevs]
-    g.append(f'<path d="{pommel}" fill="{fill}"/>')
-    return mask, "".join(g)
+# ───────────────────────── 재킷(가슴 핀 자리) ─────────────────────────
+# 예전(칼라 휘장) 자리: 견장대 아래로 보이는 칼라 잎의 안쪽 원 중심(약 424.5,174, 반지름 약 13.5). 기본값(옛 그림)용으로 남김.
+BADGE_L, BADGE_R = (424.5, 174.0), (575.5, 174.0)
+BADGE_TILT = 16          # 칼라 잎 방향(위가 목 쪽)으로 기울임
+
+# 이름표(재킷 좌표, 착용자 오른쪽 가슴): cat1.py 1E 이름표 자리·모양에서 옮김(#F4F4F2 판 + 이름 자리 회색 선, 357~413 × 314~334).
+# 사양 좌표(352~447 × 314~336)는 이 재킷 도식의 넓은 라펠(바깥 선이 y 314에서 x 417.5)에 걸쳐서 1E와 같은 자리로 둔다.
+TAG = (357, 314, 413, 334)
+TAG_FILL, TAG_EDGE, TAG_LINE = "#F4F4F2", "#8C938D", "#6F7770"
+# 가슴 핀: 지름 20mm = 재킷 좌표 15px(1px ≈ 1.33mm). 이름표 윗변 위 10mm(7.5px) 가운데 → 가운데 (385, 299).
+# 사양 (400, 300)은 핀이 라펠 바깥 선에 1.5px 걸려(가운데에서 선까지 6.0 < 반지름 7.5) 이름표 가운데 x 385로 옮겼다(선까지 17.6).
+PIN_D = 15
+PIN = ((TAG[0] + TAG[2]) / 2, TAG[1] - 7.5 - PIN_D / 2)
+STRAP_TOP_L = ((309.3, 163.8), (435.3, 121.8))     # 화면 왼쪽 견장대 윗선(재킷 좌표): 설명선이 재킷에 들어가는 곳
 
 
-def fig_2A():
-    defs = gold_grad() + TWILL
-    g = []
-    # ① 지금 시안: 크게(검은 판 위 금색)
-    tx, ty, tw, th = 24, 24, 300, 632
-    g.append(tile(tx, ty, tw, th))
-    m, mk = mark_placed("a2big", tx + tw / 2, ty + th / 2, 500)
-    defs += m
-    g.append(mk)
-    g.append(text(tx + tw / 2, 710, "지금 시안", 32, 800, INK, "middle"))
+def name_tag_svg(x0, y0, x1, y1):
+    """이름표(재킷 좌표): 밝은 판 + 이름 자리 가는 선(cat1.name_tag와 같은 모양)."""
+    w, h = x1 - x0, y1 - y0
+    return (f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="1.5" fill="{TAG_FILL}" stroke="{TAG_EDGE}" stroke-width="1"/>'
+            f'<path d="M{x0 + w * .2:.1f},{y0 + h / 2:.1f} L{x1 - w * .2:.1f},{y0 + h / 2:.1f}" stroke="{TAG_LINE}" stroke-width="2.6"/>')
 
-    # ② 칼라 휘장(재킷 윗부분, 칼라 쪽을 크게)
-    m_s, g_s = mark_group("url(#gGold)", None, "a2col", small=True)
-    defs += m_s
-    k = 34 / MARK_SPAN
-    badge = f'<g transform="scale({k:.4f}) translate(-200,-237)">{g_s}</g>'
-    JX, JY = 344, 122
-    d, body, (jw, jh), tos = jacket_badged("a2j", (330, 70, 670, 470), 1.38, badge)
-    defs += d
-    g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
-    bx, by = tos(*BADGE_L)
-    bx, by = JX + bx, JY + by
-    rr = 30
-    g.append(ring(bx, by, rr))
-    # 설명선: 재킷(견장대) 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선(2B와 같은 방식)
-    p_ring, p_lab = (bx - 8, by - rr + 1), (420, 92)
+
+def jacket_badged(uid, crop, scale, badge_svg, tilt=BADGE_TILT, base=BLACK, collar=AMROK, strap="accent", strap_edge=GOLD,
+                  spots=None, tag=None):
+    """재킷 윗부분 + 휘장. badge_svg: (0,0) 기준 휘장(재킷 좌표).
+    기본값은 예전 그림과 같다(흑색 몸판 + 암록 칼라·견장대(금 테), 휘장은 칼라 두 곳에 기울여).
+    base·collar(None = 몸판색)·strap('plain'|'accent')·strap_edge(None = 테 없음)로 재킷을 바꾼다.
+    spots = [(x, y), ...]면 휘장을 그 자리(기울이지 않음)에, tag = (x0, y0, x1, y1)이면 이름표를 그린다(재킷 좌표).
+    반환 (defs, body, (w, h), to_screen) — to_screen(x, y)는 재킷 좌표 → 이 그림 안 좌표."""
+    d, b = jacket_front(base, AMROK, cuff="none", strap=strap, strap_edge=strap_edge, collar_fill=collar, uid=uid)
+    if tag:
+        b += name_tag_svg(*tag)
+    if spots is None:
+        for (bx, by), rot in ((BADGE_L, tilt), (BADGE_R, -tilt)):
+            b += f'<g transform="translate({bx},{by}) rotate({rot})">{badge_svg}</g>'
+    else:
+        for bx, by in spots:
+            b += f'<g transform="translate({bx},{by})">{badge_svg}</g>'
+    x0, y0, x1, y1 = crop
+    d += f'<clipPath id="{uid}Crop"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
+    body = f'<g transform="scale({scale}) translate({-x0},{-y0})"><g clip-path="url(#{uid}Crop)">{b}</g></g>'
+
+    def to_screen(x, y):
+        return (x - x0) * scale, (y - y0) * scale
+    return d, body, ((x1 - x0) * scale, (y1 - y0) * scale), to_screen
+
+
+def today_jacket(uid, crop, scale, badge_svg):
+    """지금 흑녹 재킷(칼라·견장대 바탕색, 테 없음) + 이름표 + 가슴 핀(이름표 위)."""
+    return jacket_badged(uid, crop, scale, badge_svg, base=DEEP, collar=None, strap="plain", strap_edge=None,
+                         spots=[PIN], tag=TAG)
+
+
+def pin_callout(JX, JY, tos, label_xy, rr):
+    """가슴 핀 동그라미 + 위 글자까지 설명선. 재킷 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선."""
+    px, py = tos(*PIN)
+    px, py = JX + px, JY + py
+    g = [ring(px, py, rr)]
+    p_ring, p_lab = (px, py - rr - 1.3), label_xy
     sx = lambda p: (JX + tos(*p)[0], JY + tos(*p)[1])          # noqa: E731  재킷 좌표 → 화면
-    cut = seg_cross(p_ring, p_lab, sx((309.3, 163.8)), sx((435.3, 121.8)))   # 왼쪽 견장대 위 테두리
+    cut = seg_cross(p_ring, p_lab, sx(STRAP_TOP_L[0]), sx(STRAP_TOP_L[1]))
     if cut:
         g.append(leader(*p_ring, *cut, "#FFFFFF", 2.6))
         g.append(leader(*cut, *p_lab))
     else:
         g.append(leader(*p_ring, *p_lab))
-    g.append(text(348, 80, "칼라 휘장 약 22mm", 30, 800, INK, "start"))
+    return "".join(g), (px, py)
 
-    # ③ 주의 상자: 갈매기 3 = 상사 계급장
+
+# ───────────────────────── 2A 중추 마크(검) ─────────────────────────
+def fig_2A():
+    defs = gold_grad() + TWILL
+    g = []
+    TOP = 58
+    # ① 지금 안: 검 + 고리(크게, 검은 판 위 금색)
+    tx, tw = 24, 362
+    th = 560
+    ty = TOP
+    g.append(tile(tx, ty, tw, th))
+    m, mk = sword_ring_placed("a2big", tx + tw / 2, ty + th / 2, 372)
+    defs += m
+    g.append(mk)
+    g.append(text(tx + tw / 2, ty + th + 56, "지금 안: 검 + 고리", 32, 800, INK, "middle"))
+
+    # ② 가슴 핀 20mm(이름표 위): 지금 흑녹 재킷
+    pin_k = PIN_D / (SW_L * 0.873)                 # 고리 바깥 지름 = 15px(20mm)
+    m_p, g_p = sword_ring_group("a2pin")
+    defs += m_p
+    badge = f'<g transform="scale({pin_k:.5f}) translate(-200,{-SW_CY})">{g_p}</g>'
+    crop, sc = (338, 96, 662, 520), 1.29
+    JX, JY = 404, TOP + 78
+    d, body, (jw, jh), tos = today_jacket("a2j", crop, sc, badge)
+    defs += d
+    g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
+    lab_x, lab_y = JX, TOP + 32
+    co, (px, py) = pin_callout(JX, JY, tos, (tos(*PIN)[0] + JX - 6, lab_y + 12), 15.5)
+    g.append(co)
+    g.append(text(lab_x, lab_y, "가슴 핀 20mm(이름표 위)", 30, 800, INK, "start"))
+
+    # ③ 주의 상자: 초안 시안의 갈매기 3 = 상사 계급장 → 뺌
     PX, PW = 832, 344
-    g.append(tile(PX, 24, PW, 360, WARN_BG, 16))
-    g.append(text(PX + PW / 2, 72, "갈매기 3개 = 상사 계급장", 30, 800, WARN, "middle"))
-    t1x, t2x, tty, ttw, tth = PX + 18, PX + PW - 18 - 136, 98, 136, 266
+    PY, PH = TOP, 372
+    g.append(tile(PX, PY, PW, PH, WARN_BG, 16))
+    g.append(text(PX + PW / 2, PY + 46, "갈매기 3 = 상사 계급장 → 뺌", 28, 800, WARN, "middle"))
+    t1x, t2x, tty, ttw, tth = PX + 18, PX + PW - 18 - 136, PY + 76, 136, 274
     g.append(tile(t1x, tty, ttw, tth, BLACK, 12))
     g.append(tile(t2x, tty, ttw, tth, BLACK, 12))
-    m2, mk2 = mark_placed("a2cmp", t1x + ttw / 2, tty + tth / 2, 220)
+    m2, mk2 = mark_placed("a2cmp", t1x + ttw / 2, tty + tth / 2, 224)
     defs += m2
     g.append(mk2)
     g.append(f'<g transform="translate({t2x + ttw / 2},{tty + tth / 2})">{rank_mark(3, False, 1.0)}</g>')
     g.append(text(PX + PW / 2, tty + tth / 2 + 14, "=", 44, 800, WARN, "middle"))
 
-    # ④ 고친 안: 같은 검 + 위로 향한 가는 갈매기 2
-    fx, fy, fw, fh = PX, 410, 140, 316
-    g.append(tile(fx, fy, fw, fh))
-    mf, gf = mark_fix_group("url(#gGold)", "a2fix")
-    defs += mf
-    kf = 236 / MARK_SPAN
-    g.append(f'<g transform="translate({fx + fw / 2},{fy + fh / 2}) scale({kf:.4f}) translate(-200,-{MARK_CY})">{gf}</g>')
-    g.append(text(fx + fw + 18, 520, "고친 안", 32, 800, INK, "start"))
-    g.append(text(fx + fw + 18, 566, "위로 향한", 28, 600, MUTED, "start"))
-    g.append(text(fx + fw + 18, 604, "가는 갈매기 2개", 28, 600, MUTED, "start"))
+    # ④ 글 상자: 모든 착용자 같은 크기 · 주머니 기준 안 씀
+    by0 = PY + PH + 28
+    bh = TOP + th - by0
+    g.append(tile(PX, by0, PW, bh, FAMILY_BG, 16))
+    cy = by0 + bh / 2
+    g.append(lines(PX + PW / 2, cy - 8, [("모든 착용자 같은 크기", 28, 800, INK), ("주머니 기준 안 씀", 28, 800, INK)], gap=44))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
-# ───────────────────────── 2B 연륜 잎 관 ─────────────────────────
+# ───────────────────────── 2B 잎 관 중추 기둥 ─────────────────────────
 def medal(r=64):
-    """근속기장 메달 단순형: 고리 + 금 테 원판 + 둘레 잎 관 + 가운데 별. (0,0) 기준, 지름 약 2r."""
+    """근속기장 메달 단순형(개념도, 별표 21의 실제 도형 아님): 고리 + 금 테 원판 + 둘레 잎 관 + 가운데 별. (0,0) 기준."""
     g = [f'<circle cx="0" cy="{-r - 10:.1f}" r="{r * .16:.1f}" fill="none" stroke="url(#gGold)" stroke-width="{r * .07:.1f}"/>',
          f'<circle cx="0" cy="0" r="{r:.1f}" fill="#22262A" stroke="url(#gGold)" stroke-width="{r * .085:.1f}"/>',
          f'<circle cx="0" cy="0" r="{r * .9:.1f}" fill="none" stroke="{GOLD_D}" stroke-width="1"/>',
@@ -170,50 +307,79 @@ def medal(r=64):
     return "".join(g)
 
 
-def fig_2B():
-    defs = gold_grad() + TWILL
-    g = []
-    # ① 마크 크게
-    tx, ty, ts = 24, 24, 380
-    g.append(tile(tx, ty, ts, ts))
-    g.append(f'<g transform="translate({tx + ts / 2},{ty + ts / 2 + 4})">{wreath_branch_mark(134)}</g>')
+def lining_label(x, y, w=200, h=220, uid="lab"):
+    """안감·행사용 라벨 50×55mm(200×220px): 암록 바탕(가는 직조 결) + 금 테 3px + 가운데 2B 마크(금사)."""
+    weave = "".join(f'<line x1="{x + 4}" y1="{yy}" x2="{x + w - 4}" y2="{yy}" stroke="#244A2E" stroke-width="1"/>'
+                    for yy in range(y + 5, y + h - 3, 4))
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{AMROK}"/>{weave}'
+            f'<rect x="{x + 8}" y="{y + 8}" width="{w - 16}" height="{h - 16}" rx="4" fill="none" stroke="url(#gGold)" stroke-width="3"/>'
+            f'<g transform="translate({x + w / 2},{y + h / 2 + 2})">{wreath_pillar_mark(70)}</g>')
 
-    # ② 칼라 휘장(재킷 윗부분)
-    badge = wreath_branch_mark(10.6)
-    JX, JY = 432, 24
-    d, body, (jw, jh), tos = jacket_badged("b2j", (320, 70, 680, 330), 1.46, badge, tilt=0)
+
+def fig_2B():
+    defs = gold_grad() + silver_grad() + TWILL
+    g = []
+    TOP = 66
+    # ① Q1 비교: 가) 팔각 기둥(크게) · 나) 곧은 가지(초안, 작게)
+    bx, bs = 24, 320
+    g.append(tile(bx, TOP, bs, bs))
+    rb = (bs - 40) / WP_SPAN
+    g.append(f'<g transform="translate({bx + bs / 2},{TOP + bs / 2 + 2})">{wreath_pillar_mark(rb)}</g>')
+    sx_, ss = bx + bs + 16, 150
+    sy_ = TOP + bs - ss
+    g.append(tile(sx_, sy_, ss, ss, BLACK, 12))
+    rs = (ss - 22) / 2.43
+    g.append(f'<g transform="translate({sx_ + ss / 2},{sy_ + ss / 2 + 1})">{wreath_branch_mark(rs)}</g>')
+    ly = TOP + bs + 40
+    g.append(lines(bx + bs / 2, ly, [("가) 팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
+    g.append(lines(sx_ + ss / 2, ly, [("나) 곧은 가지", 28, 800, INK), ("(초안)", 26, 700, MUTED)], gap=36))
+
+    # ② 가슴 핀(이름표 위): 지금 흑녹 재킷
+    rp = PIN_D / WP_SPAN
+    crop = (320, 70, 680, 360)
+    JX = sx_ + ss + 20
+    JW = 1176 - 200 - 20 - JX
+    sc = JW / (crop[2] - crop[0])
+    JY = TOP
+    d, body, (jw, jh), tos = today_jacket("b2j", crop, sc, wreath_pillar_mark(rp))
     defs += d
     g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
-    bx, by = tos(*BADGE_R)
-    bx, by = JX + bx, JY + by
-    rr = 27
-    g.append(ring(bx, by, rr))
-    tlx = JX + jw + 26
-    # 설명선: 어두운 재킷 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선
-    lx0, ly0, lx1, ly1 = bx + rr, by, tlx - 8, by + 4
-    ex = JX + jw
-    ey = ly0 + (ly1 - ly0) * (ex - lx0) / (lx1 - lx0)
-    g.append(leader(lx0, ly0, ex, ey, "#FFFFFF", 2.6))
-    g.append(leader(ex, ey, lx1, ly1))
-    g.append(text(tlx, by + 15, "칼라 휘장", 32, 800, INK, "start"))
+    lab_y = TOP - 18
+    co, (px, py) = pin_callout(JX, JY, tos, (JX + tos(*PIN)[0] - 4, lab_y + 10), 15)
+    g.append(co)
+    g.append(text(JX, lab_y, "가슴 핀(이름표 위)", 28, 800, INK, "start"))
 
-    # ③ 같은 잎 관 가족: 2B 마크 · ③ 10년 근속 표지 · 근속기장 메달 (옅은 판으로 한 묶음)
-    PY0, PY1 = 428, 726
+    # ③ 안감·행사용 라벨 50×55mm(200×220px)
+    lx, lw, lh = 1176 - 200, 200, 220
+    g.append(lining_label(lx, TOP, lw, lh))
+    g.append(lines(lx + lw / 2, TOP + lh + 40, [("안감·행사용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
+
+    # ④ 같은 잎 관 가족: 2B 마크 · ③ 3E 20년 근속 휘장(가운데 같은 기둥) · 근속기장 개념도
+    PY0, PY1 = 494, 726
     g.append(tile(24, PY0, 1152, PY1 - PY0, FAMILY_BG, 18))
-    fy, fw, fh, gap = PY0 + 20, 244, 196, 40
-    g.append(text(58, fy + fh / 2 - 8, "같은 잎 관", 34, 800, INK, "start"))
-    g.append(text(58, fy + fh / 2 + 40, "= 쌓인 시간", 34, 800, INK, "start"))
-    x0 = 1176 - 30 - 3 * fw - 2 * gap
-    items = [(wreath_branch_mark(66), "2B 마크", 4), (wreathed_star(45), "③ 근속 10년", 2), (medal(66), "근속기장", 10)]
-    for i, (svgc, lab, dy) in enumerate(items):
+    fw, fh, gap = 200, 152, 32
+    fy = PY0 + 18
+    x0 = 1176 - 28 - 3 * fw - 2 * gap
+    g.append(lines((24 + x0) / 2, fy + fh / 2 - 6, [("같은 잎 관", 34, 800, INK), ("= 쌓인 시간", 34, 800, INK)], gap=48))
+    items = [(wreath_pillar_mark((fh - 26) / WP_SPAN), 2), (svc_badge_pillar(20, fh - 22), 0), (medal(58), 9)]
+    cxs = []
+    for i, (svgc, dy) in enumerate(items):
         x = x0 + i * (fw + gap)
         g.append(tile(x, fy, fw, fh, BLACK, 14))
         g.append(f'<g transform="translate({x + fw / 2},{fy + fh / 2 + dy})">{svgc}</g>')
-        g.append(text(x + fw / 2, fy + fh + 40, lab, 28, 700, MUTED, "middle"))
+        cxs.append(x + fw / 2)
+    # 칸 글 셋을 한 줄로(각 낱말은 제 칸 아래 가운데, '·'는 앞뒤 낱말 사이 빈칸 가운데)
+    sep = f'<tspan fill="{MUTED}">·</tspan>'
+    parts = ["2B 마크", "③ 근속 휘장", "근속기장(개념도)"]
+    half = [45, 67.5, 95.5]                          # 낱말 폭의 절반(28px·700으로 잰 값 90·135·191)
+    ty = fy + fh + 39
+    row = "".join(f'<tspan x="{cx:.1f}">{s}</tspan>' for cx, s in zip(cxs, parts))
+    row += "".join(f'<tspan x="{(cxs[i] + half[i] + cxs[i + 1] - half[i + 1]) / 2:.1f}">{sep}</tspan>' for i in range(2))
+    g.append(f'<text y="{ty}" font-family="{SANS}" font-size="28" font-weight="700" fill="{MUTED}" text-anchor="middle">{row}</text>')
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
-# ───────────────────────── 2C 부사관 색띠 ─────────────────────────
+# ───────────────────────── 2C 부사관 색 코드 ─────────────────────────
 def code_band(x, y, w, h, rx=6, stripe=None, inset=None):
     """암록 바탕 + 양 가장자리 안쪽 금 줄 2. stripe=줄 굵기, inset=가장자리에서 줄까지."""
     s = stripe or max(2.5, h * .075)
@@ -234,30 +400,18 @@ def code_band_v(x, y, w, h, stripe=None, inset=None):
             f'<rect x="{x + w - ins - s:.1f}" y="{y}" width="{s:.1f}" height="{h}" fill="url(#gGold)"/>')
 
 
-def cap_front(cx, top, w=300):
-    """정모 앞모습(단순형): 크라운 + 모테(색띠) + 챙. 반환 (svg, 아래 끝 y)."""
-    k = w / 300
-    ln = mix(BLACK, "#FFFFFF", .3)
-    g = []
-    bx0, bx1, by0, bh = cx - 118 * k, cx + 118 * k, top + 104 * k, 62 * k
-    crown = (f"M{bx0:.1f},{by0 + 2:.1f} C{bx0 - 22 * k:.1f},{by0 - 26 * k:.1f} {cx - 162 * k:.1f},{top + 40 * k:.1f} {cx - 140 * k:.1f},{top + 18 * k:.1f} "
-             f"Q{cx:.1f},{top - 10 * k:.1f} {cx + 140 * k:.1f},{top + 18 * k:.1f} "
-             f"C{cx + 162 * k:.1f},{top + 40 * k:.1f} {bx1 + 22 * k:.1f},{by0 - 26 * k:.1f} {bx1:.1f},{by0 + 2:.1f} Z")
-    g.append(f'<path d="{crown}" fill="{BLACK}" stroke="{ln}" stroke-width="2"/>')
-    g.append(f'<path d="{crown}" fill="url(#twill)"/>')
-    g.append(f'<path d="M{cx - 128 * k:.1f},{top + 30 * k:.1f} Q{cx:.1f},{top + 6 * k:.1f} {cx + 128 * k:.1f},{top + 30 * k:.1f}" '
-             f'fill="none" stroke="{ln}" stroke-width="1.4" stroke-dasharray="5 4"/>')
-    # 모테(색띠)
-    g.append(code_band(bx0, by0, bx1 - bx0, bh, rx=3))
-    g.append(f'<rect x="{bx0:.1f}" y="{by0:.1f}" width="{bx1 - bx0:.1f}" height="{bh:.1f}" rx="3" fill="none" stroke="{ln}" stroke-width="1.6"/>')
-    # 챙
-    vy = by0 + bh
-    visor = (f"M{bx0 - 6 * k:.1f},{vy:.1f} L{bx1 + 6 * k:.1f},{vy:.1f} Q{cx + 118 * k:.1f},{vy + 50 * k:.1f} {cx:.1f},{vy + 56 * k:.1f} "
-             f"Q{cx - 118 * k:.1f},{vy + 50 * k:.1f} {bx0 - 6 * k:.1f},{vy:.1f} Z")
-    g.append(f'<path d="{visor}" fill="#0C0D0F" stroke="{ln}" stroke-width="2"/>')
-    g.append(f'<path d="M{cx - 84 * k:.1f},{vy + 15 * k:.1f} Q{cx:.1f},{vy + 32 * k:.1f} {cx + 84 * k:.1f},{vy + 15 * k:.1f}" '
-             f'fill="none" stroke="#FFFFFF" stroke-opacity=".2" stroke-width="{5 * k:.1f}" stroke-linecap="round"/>')
-    return "".join(g), (vy + 56 * k)
+def cloth_board(x, y, w, h, base, rx=10):
+    """원단 판(바탕색 + 능직 결 + 옅은 테)."""
+    ln = mix(base, "#FFFFFF", .22)
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{base}"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="url(#twill)"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="none" stroke="{ln}" stroke-width="1.5"/>')
+
+
+def avoid_chip(x, y, w, h, fill):
+    """피하는 색 칩: 색 사각 + 회색 사선(왼쪽 아래 → 오른쪽 위)."""
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{fill}"/>'
+            f'<path d="M{x + 5},{y + h - 5} L{x + w - 5},{y + 5}" stroke="{X_GRAY}" stroke-width="5" stroke-linecap="round"/>')
 
 
 def fig_2C():
@@ -265,51 +419,56 @@ def fig_2C():
     defs += ('<linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">'
              '<stop offset="0" stop-color="#2A2D33"/><stop offset=".5" stop-color="#1A1C20"/><stop offset="1" stop-color="#2C2F35"/></linearGradient>')
     g = []
-    # ① 색띠 견본(크게)
+    # ① 색 코드 견본(크게) + 글
     g.append(code_band(24, 30, 760, 132, rx=8))
-    g.append(text(816, 90, "암록 바탕", 32, 800, INK, "start"))
-    g.append(text(816, 134, "+ 금 줄 2개", 32, 800, INK, "start"))
+    g.append(text(816, 76, "암록 바탕", 32, 800, INK, "start"))
+    g.append(text(816, 118, "+ 금 줄 2개", 32, 800, INK, "start"))
+    # 피하는 색 칩 2개(감색 = 공군, 적색 = 해병대) + 글
+    cw_, ch_ = 70, 44
+    g.append(avoid_chip(816, 146, cw_, ch_, NAVY_AVOID))
+    g.append(avoid_chip(816 + cw_ + 14, 146, cw_, ch_, RED_AVOID))
+    g.append(text(816, 228, "피하는 색(공군·해병대)", 26, 800, MUTED, "start"))
 
-    FLOOR, LY = 642, 694      # 적용 4곳: 그림 아래 끝을 맞추고 이름은 바로 아래
+    FLOOR, LY = 642, 694      # 적용 칸: 그림 아래 끝을 맞추고 이름은 바로 아래
     # ② 견장 슬라이드(계급장 그대로)
     sw_, sl_ = 150, 410
     g.append(board(139 - sw_ / 2, FLOOR - sl_, w=sw_, L=sl_, base=AMROK, edge=GOLD, content=rank_mark(3, False, 1.0), piping_w=7))
     g.append(text(139, LY, "견장 슬라이드", 30, 800, INK, "middle"))
-    # ③ 정모 모테
-    cw = 330
-    cap, cap_bot = cap_front(0, 0, cw)
-    g.append(f'<g transform="translate(432,{FLOOR - cap_bot:.1f})">{cap}</g>')
-    g.append(text(432, LY, "정모 모테", 30, 800, INK, "middle"))
-    # ④ 안감 테이프: 앞판 안쪽(겉감 안단 | 안감) 이음선을 따라
+    # ③ 바탕 비교: 흑색 · 흑녹 판(각 120×380) 위 같은 색 코드 테이프(폭 40)
+    bw, bh = 120, 380
+    for bx, base in ((300, BLACK), (440, DEEP)):
+        g.append(cloth_board(bx, FLOOR - bh, bw, bh, base))
+        g.append(code_band_v(bx + (bw - 40) / 2, FLOOR - bh, 40, bh))
+    g.append(text(430, LY, "흑색 · 흑녹 위", 30, 800, INK, "middle"))
+    # ④ 안감 테이프: 앞판 안쪽(겉감 안단 | 안감) 이음선을 따라. 안단 = 지금 흑녹 겉감
     lx, lw, lh = 646, 236, 380
     ly = FLOOR - lh
     g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="10" fill="url(#satin)"/>')
     g.append(f'<path d="M{lx + 10},{ly} L{lx + 72},{ly} L{lx + 72},{ly + lh} L{lx + 10},{ly + lh} Q{lx},{ly + lh} {lx},{ly + lh - 10} '
-             f'L{lx},{ly + 10} Q{lx},{ly} {lx + 10},{ly} Z" fill="{BLACK}"/>')
+             f'L{lx},{ly + 10} Q{lx},{ly} {lx + 10},{ly} Z" fill="{DEEP}"/>')
     g.append(f'<rect x="{lx}" y="{ly}" width="72" height="{lh}" fill="url(#twill)"/>')
     g.append(code_band_v(lx + 72, ly, 30, lh, stripe=3.6, inset=4))
-    # 안주머니 입구 + 단추 고리
-    px0, px1, py0 = lx + 132, lx + 214, ly + 150
+    px0, px1, py0 = lx + 132, lx + 214, ly + 150          # 안주머니 입구 + 단추 고리
     g.append(f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="9" rx="2" fill="#0F1012" stroke="#4A4F55" stroke-width="1.5"/>')
     g.append(f'<path d="M{(px0 + px1) / 2 - 12},{py0 + 9} L{(px0 + px1) / 2 + 12},{py0 + 9} L{(px0 + px1) / 2},{py0 + 30} Z" fill="#1E2024" stroke="#4A4F55" stroke-width="1.5"/>')
     g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="10" fill="none" stroke="#4A4F55" stroke-width="2"/>')
     g.append(text(lx + lw / 2, LY, "안감 테이프", 30, 800, INK, "middle"))
-    # ⑤ 약장 받침(가슴 원단 위)
+    # ⑤ 약장 받침(가슴 원단 = 지금 흑녹 위)
     pw, ph = 250, 250
     px, py = 1176 - pw, FLOOR - ph
-    g.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="10" fill="{BLACK}"/>'
+    g.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="10" fill="{DEEP}"/>'
              f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="10" fill="url(#twill)"/>')
     rw, rh, rg, mg = 60, 24, 4, 15
     cols, rows = 3, 2
-    bw, bh = cols * rw + (cols - 1) * rg + 2 * mg, rows * rh + (rows - 1) * rg + 2 * mg
-    bx, by = px + (pw - bw) / 2, py + (ph - bh) / 2
-    g.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh}" rx="3" fill="{AMROK}"/>')
-    g.append(f'<rect x="{bx + 4:.1f}" y="{by + 4:.1f}" width="{bw - 8}" height="{bh - 8}" rx="2" fill="none" stroke="url(#gGold)" stroke-width="3.4"/>')
+    bw2, bh2 = cols * rw + (cols - 1) * rg + 2 * mg, rows * rh + (rows - 1) * rg + 2 * mg
+    bx2, by2 = px + (pw - bw2) / 2, py + (ph - bh2) / 2
+    g.append(f'<rect x="{bx2:.1f}" y="{by2:.1f}" width="{bw2}" height="{bh2}" rx="3" fill="{AMROK}"/>')
+    g.append(f'<rect x="{bx2 + 4:.1f}" y="{by2 + 4:.1f}" width="{bw2 - 8}" height="{bh2 - 8}" rx="2" fill="none" stroke="url(#gGold)" stroke-width="3.4"/>')
     shades = ["#A9AEA8", "#C6C9C4", "#B7BBB5"]
     for r_ in range(rows):
         for c_ in range(cols):
-            x = bx + mg + c_ * (rw + rg)
-            y = by + mg + r_ * (rh + rg)
+            x = bx2 + mg + c_ * (rw + rg)
+            y = by2 + mg + r_ * (rh + rg)
             g.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{rw}" height="{rh}" fill="{shades[(r_ + c_) % 3]}"/>'
                      f'<rect x="{x + rw / 2 - 5:.1f}" y="{y:.1f}" width="10" height="{rh}" fill="#8F948E"/>')
     g.append(text(px + pw / 2, LY, "약장 받침", 30, 800, INK, "middle"))
@@ -317,9 +476,6 @@ def fig_2C():
 
 
 # ───────────────────────── 2D 네 책무 문장 ─────────────────────────
-GF, GS = "url(#gGold)", GOLD_D
-
-
 def icon_sword(s=1.0):
     return (f'<g transform="scale({s})">'
             f'<path d="M0,-58 L9,-44 L9,20 L-9,20 L-9,-44 Z" fill="{GF}" stroke="{GS}" stroke-width="1.2"/>'
@@ -365,10 +521,13 @@ def icon_torch(s=1.0):
 
 DUTY_DIV_Y = 238      # 방패(shield_path 좌표)의 가로 나눔선
 DUTY_ICON = {"tl": (128, 136), "tr": (272, 136), "bl": (130, 318), "br": (270, 318)}
+DUTY_R = 47           # 가운데 암록 원 반지름
+SHIELD_W, SHIELD_H, SHIELD_CY = 284, 430, 255      # shield_path 58~342 × 40~470
 
 
-def duty_shield(uid, rim=7, icons=True, icon_s=0.86):
-    """네 칸 방패(shield_path 좌표 58~342 × 40~470). 가운데 암록 원 + 아래로 향한 갈매기 1."""
+def duty_shield(uid, rim=7, icons=True, icon_s=0.86, centre="chevron"):
+    """네 칸 방패(shield_path 좌표 58~342 × 40~470) + 가운데 암록 원.
+    centre='chevron'(기본, 예전 그림: 아래로 향한 갈매기 1) | 'pillar'(2B 팔각 기둥, 높이 = 원 지름의 0.8배)."""
     sp = shield_path()
     clip = f'<clipPath id="{uid}Clip"><path d="{sp}"/></clipPath>'
     g = [f'<path d="{sp}" fill="{BLACK}"/>',
@@ -380,9 +539,12 @@ def duty_shield(uid, rim=7, icons=True, icon_s=0.86):
         for key, fn in (("tl", icon_sword), ("tr", icon_target), ("bl", icon_gear), ("br", icon_torch)):
             x, y = DUTY_ICON[key]
             g.append(f'<g transform="translate({x},{y})">{fn(icon_s)}</g>')
-    # 가운데 원(암록) + 갈매기 1
-    g.append(f'<circle cx="200" cy="{DUTY_DIV_Y}" r="47" fill="{AMROK}" stroke="{GF}" stroke-width="6"/>')
-    g.append(_chev(200, DUTY_DIV_Y + 4, 28, 20, 10))
+    g.append(f'<circle cx="200" cy="{DUTY_DIV_Y}" r="{DUTY_R}" fill="{AMROK}" stroke="{GF}" stroke-width="6"/>')
+    if centre == "pillar":
+        rp = 0.8 * 2 * DUTY_R / 1.3                   # 기둥 높이 1.3r = 원 지름 × 0.8
+        g.append(f'<g transform="translate(200,{DUTY_DIV_Y})">{pillar(rp)}</g>')
+    else:
+        g.append(_chev(200, DUTY_DIV_Y + 4, 28, 20, 10))
     return clip, "".join(g)
 
 
@@ -399,40 +561,48 @@ def ribbon(cx, cy, w, h, label=None, size=28, fill=AMROK):
     return "".join(g)
 
 
+def shield_at(uid, cx, cy, size, rim=7, icon_s=0.86):
+    """네 책무 방패(가운데 기둥)를 (cx, cy) 가운데, 키(세로) = size px로. 반환 (defs, svg)."""
+    clip, sh = duty_shield(uid, rim=rim, icon_s=icon_s, centre="pillar")
+    k = size / SHIELD_H
+    return clip, f'<g transform="translate({cx:.1f},{cy:.1f}) scale({k:.5f}) translate(-200,{-SHIELD_CY})">{sh}</g>'
+
+
 def fig_2D():
     defs = gold_grad() + TWILL
     g = []
-    # 방패 + 리본 묶음을 캔버스 세로 가운데에(위아래 여백 약 57px)
-    S, SX = 1.36, 392
+    # 방패 + 리본 묶음(왼쪽). 칸 이름은 리본 글과 겹쳐 지우고 리본 글만 둔다.
+    S = 1.36
+    RW = 520                                         # 리본 폭(글 약 450px + 양옆 35)
+    SX = 24 + 46 + RW / 2                            # 리본 꼬리 왼쪽 끝 = 24
     SY = round((H - (430 * S + 52)) / 2 + 215 * S)
-    clip, sh = duty_shield("d2s")
+    clip, sh = duty_shield("d2s", centre="pillar")
     defs += clip
     g.append(f'<g transform="translate({SX},{SY}) scale({S}) translate(-200,-255)">{sh}</g>')
+    g.append(ribbon(SX, SY + (470 - 255) * S + 10, RW, 56, "전투지휘 · 전투기술 · 기능전문 · 전통계승", 28))
 
-    def tos(x, y):
-        return SX + (x - 200) * S, SY + (y - 255) * S
-    # 칸 이름(방패 바깥, 아이콘 높이)
-    lx_left = tos(58, 0)[0] - 22
-    lx_right = tos(342, 0)[0] + 22
-    for key, lab, side in (("tl", "전투지휘", -1), ("tr", "전투기술", 1), ("bl", "기능전문", -1), ("br", "전통계승", 1)):
-        _, y = tos(*DUTY_ICON[key])
-        g.append(text(lx_left if side < 0 else lx_right, y + 11, lab, 30, 800, INK, "end" if side < 0 else "start"))
-    # 리본(방패 끝을 가로지름) — 리본 글자는 문장의 일부
-    g.append(ribbon(SX, tos(0, 470)[1] + 10, 590, 56, "전투지휘 · 전투기술 · 기능전문 · 전통계승", 28))
-
-    # 안감 라벨(60×40mm 비율) 축소본 — 방패와 세로 가운데를 맞춤
-    LW, LH = 396, 264
-    LX, LY = 1176 - LW, round(SY - LH / 2)
-    g.append(f'<rect x="{LX}" y="{LY}" width="{LW}" height="{LH}" rx="12" fill="{BLACK}"/>')
-    weave = "".join(f'<line x1="{LX + 4}" y1="{y}" x2="{LX + LW - 4}" y2="{y}" stroke="#23262B" stroke-width="1"/>'
-                    for y in range(LY + 4, LY + LH - 2, 4))
-    g.append(weave)
-    g.append(f'<rect x="{LX + 10}" y="{LY + 10}" width="{LW - 20}" height="{LH - 20}" rx="7" fill="none" stroke="{GOLD}" stroke-width="2" stroke-dasharray="7 5"/>')
-    clip2, sh2 = duty_shield("d2l", rim=9, icon_s=0.9)
-    defs += clip2
-    s2 = 0.5
-    g.append(f'<g transform="translate({LX + LW / 2},{LY + LH / 2 - 3}) scale({s2}) translate(-200,-255)">{sh2}</g>')
-    g.append(text(LX + LW / 2, LY + LH + 54, "안감 라벨", 30, 800, INK, "middle"))
+    # 비교 판(오른쪽): 위 줄 = 같은 지름 60px(20mm), 아래 줄 = 180px(60mm). 바탕은 재킷 흑녹.
+    PX0, PX1 = 690, 1176
+    PC = (PX0 + PX1) / 2
+    top = round(SY - 248)                          # 오른쪽 묶음(글 위 끝 ~ 아래 글 끝 약 500px)을 방패 가운데 높이에
+    g.append(text(PC, top + 30, "20mm로 줄이면", 28, 800, INK, "middle"))
+    r1y, r1h = top + 48, 96
+    g.append(tile(PX0, r1y, PX1 - PX0, r1h, DEEP, 16))
+    c1 = r1y + r1h / 2
+    d1, s1 = shield_at("d2s60", PC - 120, c1, 60)
+    defs += d1
+    g.append(s1)
+    g.append(f'<g transform="translate({PC + 120},{c1 + 1})">{wreath_pillar_mark(60 / WP_SPAN)}</g>')
+    r2y, r2h = r1y + r1h + 22, 232
+    g.append(tile(PX0, r2y, PX1 - PX0, r2h, DEEP, 16))
+    c2 = r2y + r2h / 2
+    d2, s2 = shield_at("d2s180", PC - 120, c2, 180)
+    defs += d2
+    g.append(s2)
+    g.append(f'<g transform="translate({PC + 120},{c2 + 3})">{wreath_pillar_mark(180 / WP_SPAN)}</g>')
+    ty = r2y + r2h + 52
+    g.append(text(PC, ty, "2D는 행사·증서용(60mm 이상)", 28, 800, INK, "middle"))
+    g.append(text(PC, ty + 44, "겉 핀은 2B", 28, 800, AMROK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -446,8 +616,8 @@ FIGS = {
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
-    for key, fn in FIGS.items():
+    for key in sys.argv[1:] or list(FIGS):
         p = os.path.join(OUT_DIR, key + ".svg")
         with open(p, "w", encoding="utf-8") as f:
-            f.write(fn())
-        print("saved", os.path.relpath(p, os.path.join(OUT_DIR, "..", "..")))
+            f.write(FIGS[key]())
+        print("saved", os.path.relpath(os.path.normpath(p), os.path.normpath(REPO)))

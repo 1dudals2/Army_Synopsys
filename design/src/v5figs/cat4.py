@@ -325,50 +325,33 @@ def heritage_label(mm=7):
     return "".join(g), (LW, LH)
 
 
-LINING = "#AEB5AE"        # 안감(개념색). 검정 라벨이 보이도록 밝은 회녹색으로
-
-
-def cut_edge_path(x0, y0, x1, y1, amp=2.4, seed=5):
-    """잘라 낸 자리의 가장자리: 직사각형 둘레를 따라 부드럽게 물결치는 닫힌 경로(제도의 '파단선' 느낌)."""
-    import random
-    rnd = random.Random(seed)
-    per = 2 * ((x1 - x0) + (y1 - y0))
-    ph1, ph2 = rnd.uniform(0, 6.3), rnd.uniform(0, 6.3)
-    pts = []
-    n = int(per / 4)
-    for k in range(n):
-        d = per * k / n
-        if d < x1 - x0:
-            bx, by, nx, ny = x0 + d, y0, 0, -1
-        elif d < (x1 - x0) + (y1 - y0):
-            bx, by, nx, ny = x1, y0 + d - (x1 - x0), 1, 0
-        elif d < 2 * (x1 - x0) + (y1 - y0):
-            bx, by, nx, ny = x1 - (d - (x1 - x0) - (y1 - y0)), y1, 0, 1
-        else:
-            bx, by, nx, ny = x0, y1 - (d - 2 * (x1 - x0) - (y1 - y0)), -1, 0
-        o = amp * (0.65 * math.sin(d / 9.0 + ph1) + 0.35 * math.sin(d / 3.7 + ph2))
-        pts.append((bx + nx * o, by + ny * o))
-    return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+LINING = "#9AA29B"        # 안감(개념색). 검정 라벨이 보이는 중간 밝기 회녹색(너무 밝으면 겉에 붙인 패치처럼 떠 보인다)
+FLAP_W, FLAP_SK = 24, 6   # 젖힌 겉감 조각: 보이는 폭(재킷 좌표), 먼 끝이 위아래로 더 커 보이는 양(앞으로 열린 원근)
+SHADE = "#0E100F"         # 창 안쪽 그늘·잘린 가장자리
 
 
 def lining_window_defs(uid, win):
     x0, y0, x1, y1 = win
-    return (f'<clipPath id="{uid}Win"><path d="{cut_edge_path(*win)}"/></clipPath>'
-            f'<linearGradient id="{uid}ShT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2420" stop-opacity=".95"/>'
-            f'<stop offset=".35" stop-color="#1E2420" stop-opacity=".55"/><stop offset="1" stop-color="#1E2420" stop-opacity="0"/></linearGradient>'
-            f'<linearGradient id="{uid}ShL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E2420" stop-opacity=".8"/>'
-            f'<stop offset=".35" stop-color="#1E2420" stop-opacity=".4"/><stop offset="1" stop-color="#1E2420" stop-opacity="0"/></linearGradient>')
+    return (f'<clipPath id="{uid}Win"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
+            f'<linearGradient id="{uid}ShT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SHADE}" stop-opacity=".95"/>'
+            f'<stop offset=".45" stop-color="{SHADE}" stop-opacity=".45"/><stop offset="1" stop-color="{SHADE}" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="{uid}ShL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{SHADE}" stop-opacity=".85"/>'
+            f'<stop offset=".45" stop-color="{SHADE}" stop-opacity=".35"/><stop offset="1" stop-color="{SHADE}" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="{uid}Fl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A2E32"/>'
+            f'<stop offset="1" stop-color="#4A4F54"/></linearGradient>')
 
 
 def lining_window(win, lbl, welt=None, uid="lw"):
-    """재킷 좌표계에 그리는 '겉감을 잘라 낸 자리': 물결 가장자리 + 안쪽 그림자(움푹 들어가 보이게) 안에
-    안감 + 작은 라벨(+ 안주머니 입구, welt를 줄 때만). win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h).
-    defs는 lining_window_defs()로. 4B는 안주머니에 기대지 않으므로(여군 상의 안주머니는 확인 못 함) welt 없이 그린다."""
+    """재킷 좌표계에 그리는 '겉감을 잘라 열어 둔 자리': 곧게 자른 창(어두운 가장자리 + 위·왼쪽 안쪽 그늘 = 움푹 들어감)
+    안에 안감 + 작은 라벨(+ 안주머니 입구, welt를 줄 때만), 창 오른쪽에는 잘라 낸 겉감 조각을 문처럼 젖혀 둔다(뒷면이 보임).
+    win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h). defs는 lining_window_defs()로.
+    예전 시안(밝은 안감 + 물결 가장자리 + 밝은 테)은 검토(제미나이, 독립 검토)에서 '겉에 붙인 패치'로 읽혀
+    안감을 어둡게 하고 밝은 테를 없앴으며, 젖힌 조각으로 '열어서 안을 본 것'을 보인다.
+    4B는 안주머니에 기대지 않으므로(여군 상의 안주머니는 확인 못 함) welt 없이 그린다."""
     x0, y0, x1, y1 = win
     w, h = x1 - x0, y1 - y0
-    edge = cut_edge_path(*win)
     g = [f'<g clip-path="url(#{uid}Win)">',
-         f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="{h + 12}" fill="{LINING}"/>']
+         f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="{LINING}"/>']
     if welt:                                       # 안주머니 입구(바른 입술 주머니)
         wx, wy, ww, wh = welt
         g.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2.5" fill="#59625A"/>'
@@ -384,14 +367,18 @@ def lining_window(win, lbl, welt=None, uid="lw"):
         gl.append(f'<rect x="{lx + lw * (.36 + j * .2):.1f}" y="{ly + lh * .76:.1f}" width="{lw * .15:.1f}" height="{lh * .12:.1f}" '
                   f'fill="none" stroke="{GOLD_T}" stroke-width=".9"/>')
     g.append("".join(gl))
-    # 안쪽 그림자: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌). 검토에서 '덧댄 천'처럼 보인다고 해
-    # 그늘을 더 진하고 길게 했다(위 22, 왼쪽 18)
-    g.append(f'<rect x="{x0 - 6}" y="{y0 - 6}" width="{w + 12}" height="22" fill="url(#{uid}ShT)"/>'
-             f'<rect x="{x0 - 6}" y="{y0 - 6}" width="18" height="{h + 12}" fill="url(#{uid}ShL)"/>')
+    # 안쪽 그늘: 겉감 두께가 위·왼쪽에서 그늘을 드리운다(구멍으로 들여다보는 느낌)
+    g.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="14" fill="url(#{uid}ShT)"/>'
+             f'<rect x="{x0}" y="{y0}" width="11" height="{h}" fill="url(#{uid}ShL)"/>')
     g.append('</g>')
-    # 잘린 가장자리: 겉감의 잘린 단면(밝은 선) — 흰 테두리가 아니라 원단 단면처럼 가늘게
-    g.append(f'<path d="{edge}" fill="none" stroke="#0B0C0E" stroke-width="4" stroke-linejoin="round" opacity=".7"/>'
-             f'<path d="{edge}" fill="none" stroke="{mix(DEEP, "#FFFFFF", .55)}" stroke-width="1.6" stroke-linejoin="round"/>')
+    # 잘린 가장자리: 어두운 선만(밝은 테는 스티커 테두리처럼 보여 뺐다)
+    g.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="{SHADE}" stroke-width="2.6"/>')
+    # 젖힌 겉감 조각: 오른쪽 변을 경첩으로 앞쪽으로 열린 문. 뒷면(심지 쪽)이 보이고, 먼 끝이 조금 더 크다(원근).
+    # 창 오른쪽 아래에서 진동둘레선(겨드랑이 선)에 조금 걸치지만 앞으로 들려 있으므로 그 위에 그린다
+    fl = [(x1, y0), (x1 + FLAP_W, y0 - FLAP_SK), (x1 + FLAP_W, y1 + FLAP_SK), (x1, y1)]
+    g.append(f'<path d="M{" L".join(f"{x:.1f},{y:.1f}" for x, y in fl)} Z" fill="url(#{uid}Fl)" stroke="{SHADE}" '
+             f'stroke-width="1.6" stroke-linejoin="round"/>'
+             f'<path d="M{x1 + FLAP_W},{y0 - FLAP_SK} L{x1 + FLAP_W},{y1 + FLAP_SK}" stroke="#6B7177" stroke-width="1.4"/>')
     return "".join(g)
 
 
@@ -434,10 +421,11 @@ def fig_4B_heritage_label():
 
     def J(x, y):
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
-    # 설명선: 라벨 아래 테(왼쪽 끝 가까이)에서 창 아래로 조금 비스듬히 내려온 뒤 곧게 아래로.
-    # 세로 줄 x 551 = 라펠 끝선(y 320에서 약 548)과 왼가슴 주머니(557~643) 사이 틈: 주머니 위를 지나지 않게(검토)
+    # 설명선: 라벨 아래 테(왼쪽 끝 가까이)에서 왼쪽 아래로 비스듬히 내려온 뒤 곧게 아래로.
+    # 세로 줄 x 530: 라펠 면 위를 지나 라펠 끝선(BREAK→피크 끝, y 약 386)을 비스듬히 건너고, 왼가슴 주머니 뚜껑(왼끝 557)과
+    # 27 떨어진다. 예전 x 551은 뚜껑 왼끝과 6만 떨어져 나란히 달려 보고서 크기에서 한 줄로 겹쳐 보였다(검토)
     px, py = J(559, LBL_TOP + LBL_H)
-    qx, qy = J(551, LBL_TOP + LBL_H + 18)
+    qx, qy = J(530, LBL_TOP + LBL_H + 26)
     ty = JY + jh + ty_gap
     g.append(leader(px, py, qx, ty - 38, r=3.8, via=(qx, qy)))   # 점을 작게: 작은 라벨 테를 가리지 않게
     g.append(text(round(qx, 1), round(ty, 1), "안쪽 왼쪽 안감", 32, 800, INK, "middle"))
