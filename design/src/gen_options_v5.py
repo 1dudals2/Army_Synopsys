@@ -4,7 +4,7 @@
   python3 design/src/gen_options_v5.py preview   → design/v5/_preview_*.svg (부품 점검용)
 
 부품은 모두 색·개수·단위를 인자로 받는다(옵션이 정해지기 전이라 고정하지 않음).
-- jacket_front(): 정복 상의 앞판 도식(바탕색·포인트색·수장·견장 변형)
+- jacket_front(): 정복 상의 앞판 도식(바탕색·포인트색·수장·견장·가슴/허리 주머니·앞판 절개선 변형)
 - board(): 어깨 견장 클로즈업(계급 또는 근속 표시)
 - service_*(): 근속 표시 방식(막대·점·숫자 월계관·소매 사선)
 - swatch(): 색 견본(바탕 + 포인트 + 금색 단추)
@@ -97,7 +97,8 @@ def _sleeve_quad(t0, t1):
 
 def jacket_front(base, accent=None, cuff="mugung", strap="plain", piping=(), collar_badge=None,
                  buttons=GOLD, shirt=SHIRT, tie=TIE, uid="j", strap_left=None, strap_right=None,
-                 shade=0.0, line=None, collar_fill=None, strap_edge=None):
+                 shade=0.0, line=None, collar_fill=None, strap_edge=None, chest="pocket", lower="flap",
+                 seams=False):
     """정복 상의 앞판 도식. 반환: (defs, body).
 
     cuff: 'mugung'(현행 무궁화 1줄) | 'chevron'(갈매기 1줄) | 'accent'(포인트색 띠+금 테) | 'none'
@@ -105,6 +106,11 @@ def jacket_front(base, accent=None, cuff="mugung", strap="plain", piping=(), col
     piping: 포인트색 가는 선을 넣을 자리 — 'lapel', 'collar', 'flap', 'cuff', 'front'
     collar_badge: 칼라에 다는 작은 휘장 SVG(가운데 0,0 기준, 지름 약 40) 또는 None
     strap_left/right: 견장 위 내용 SVG(0,0 기준, 세로 방향, 길이 약 90) — 화면 왼쪽/오른쪽
+    chest: 'pocket'(기본, 현행 남군 겉붙임 가슴 주머니 + 뚜껑) | 'none'(가슴 주머니·뚜껑 없음, 현행 여군)
+           | 'flap'(주머니 몸판 없이 뚜껑만 84×34px ≈ 110×45mm + 단추 1개, 1E 여군 제안)
+    lower: 'flap'(기본, 허리 뚜껑 주머니) | 'slant'(바깥쪽으로 20° 내려가는 사선 입술선, 현행 여군)
+    seams: True면 앞판 세로 절개선 2줄(현행 여군 상의의 허리 줄임 재단). 뚜껑보다 먼저 그린다.
+    기본값(chest='pocket', lower='flap', seams=False)은 인자를 더하기 전과 똑같은 SVG를 낸다.
     """
     accent = accent or "#2F6B45"
     ln = line or mix(base, "#FFFFFF", 0.30)        # 바느질·외곽선(어두운 바탕에서 보이도록 밝게)
@@ -141,26 +147,50 @@ def jacket_front(base, accent=None, cuff="mugung", strap="plain", piping=(), col
     if "front" in piping:
         g.append(f'<path d="M{BREAK[0] + 3},{BREAK[1]} L503,{HEM_Y - 44} Q506,{HEM_Y - 16} 540,{HEM_Y - 2}" fill="none" stroke="{accent}" stroke-width="5"/>')
 
+    # 앞판 세로 절개선(seams): 뚜껑보다 먼저 그려 가슴 뚜껑·라펠이 그 위를 덮는다
+    if seams:
+        for d_seam in ("M395,196 Q376,430 392,712", "M605,196 Q624,430 608,712"):
+            g.append(f'<path d="{d_seam}" fill="none" stroke="{ln}" stroke-width="1.6"/>')
+
     # 가슴 주머니(겉붙임, 박스 주름) + 뚜껑 + 단추
-    for sgn in (-1, 1):
-        x0 = 362 if sgn < 0 else 562
-        pk = [(x0, 356), (x0 + 76, 356), (x0 + 76, 462), (x0 + 70, 468), (x0 + 6, 468), (x0, 462)]
-        g.append(f'<path d="{path(pk)}" fill="{fill}" {st}/>')
-        g.append(f'<path d="M{x0 + 30},360 L{x0 + 30},466 M{x0 + 46},360 L{x0 + 46},466" stroke="{ln}" stroke-width="1.3"/>')
-        fl = [(x0 - 5, 340), (x0 + 81, 340), (x0 + 81, 368), (x0 + 38, 384), (x0 - 5, 368)]
-        g.append(f'<path d="{path(fl)}" fill="{over}" {st}/>')
-        if "flap" in piping:
-            g.append(f'<path d="{path(fl[1:] + fl[:1], False)}" fill="none" stroke="{accent}" stroke-width="3.4" '
-                     f'transform="translate(0,0)"/>')
-        g.append(f'<circle cx="{x0 + 38}" cy="368" r="7.5" fill="url(#{uid}Gold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    if chest == "pocket":
+        for sgn in (-1, 1):
+            x0 = 362 if sgn < 0 else 562
+            pk = [(x0, 356), (x0 + 76, 356), (x0 + 76, 462), (x0 + 70, 468), (x0 + 6, 468), (x0, 462)]
+            g.append(f'<path d="{path(pk)}" fill="{fill}" {st}/>')
+            g.append(f'<path d="M{x0 + 30},360 L{x0 + 30},466 M{x0 + 46},360 L{x0 + 46},466" stroke="{ln}" stroke-width="1.3"/>')
+            fl = [(x0 - 5, 340), (x0 + 81, 340), (x0 + 81, 368), (x0 + 38, 384), (x0 - 5, 368)]
+            g.append(f'<path d="{path(fl)}" fill="{over}" {st}/>')
+            if "flap" in piping:
+                g.append(f'<path d="{path(fl[1:] + fl[:1], False)}" fill="none" stroke="{accent}" stroke-width="3.4" '
+                         f'transform="translate(0,0)"/>')
+            g.append(f'<circle cx="{x0 + 38}" cy="368" r="7.5" fill="url(#{uid}Gold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    elif chest == "flap":
+        # 뚜껑만: 화면 왼쪽 x0−2~x0+82(x0=362), y 340~374, 남군 뚜껑처럼 아래 가운데가 뾰족. 화면 오른쪽은 좌우 대칭
+        x0 = 362
+        fl = [(x0 - 2, 340), (x0 + 82, 340), (x0 + 82, 362), (x0 + 40, 374), (x0 - 2, 362)]
+        for pts in (fl, mirror(fl)):
+            g.append(f'<path d="{path(pts)}" fill="{over}" {st}/>')
+            if "flap" in piping:
+                g.append(f'<path d="{path(pts[1:] + pts[:1], False)}" fill="none" stroke="{accent}" stroke-width="3.4"/>')
+            g.append(f'<circle cx="{pts[3][0]}" cy="360" r="7.5" fill="url(#{uid}Gold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    elif chest != "none":
+        raise ValueError(f"chest must be 'pocket', 'none' or 'flap': {chest!r}")
     # 허리 뚜껑 주머니 + 단추
-    for sgn in (-1, 1):
-        x0 = 360 if sgn < 0 else 532
-        fl = [(x0, 600), (x0 + 108, 600), (x0 + 108, 640), (x0 + 54, 654), (x0, 640)]
-        g.append(f'<path d="{path(fl)}" fill="{over}" {st}/>')
-        if "flap" in piping:
-            g.append(f'<path d="{path(fl[1:] + fl[:1], False)}" fill="none" stroke="{accent}" stroke-width="3.4"/>')
-        g.append(f'<circle cx="{x0 + 54}" cy="634" r="7.5" fill="url(#{uid}Gold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    if lower == "flap":
+        for sgn in (-1, 1):
+            x0 = 360 if sgn < 0 else 532
+            fl = [(x0, 600), (x0 + 108, 600), (x0 + 108, 640), (x0 + 54, 654), (x0, 640)]
+            g.append(f'<path d="{path(fl)}" fill="{over}" {st}/>')
+            if "flap" in piping:
+                g.append(f'<path d="{path(fl[1:] + fl[:1], False)}" fill="none" stroke="{accent}" stroke-width="3.4"/>')
+            g.append(f'<circle cx="{x0 + 54}" cy="634" r="7.5" fill="url(#{uid}Gold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    elif lower == "slant":
+        # 허리 사선 입술선: 앞쪽 (480,606)에서 바깥쪽으로 20° 내려가 (367,647)까지, 길이 120px. 화면 오른쪽은 좌우 대칭
+        for (ax, ay), (bx, by) in (((480, 606), (367, 647)), ((520, 606), (633, 647))):
+            g.append(f'<path d="M{ax},{ay} L{bx},{by}" fill="none" stroke="{ln}" stroke-width="2.4" stroke-linecap="round"/>')
+    else:
+        raise ValueError(f"lower must be 'flap' or 'slant': {lower!r}")
 
     # 칼라 잎과 라펠(좌우)
     collar = [GORGE, COLL, (432, 106), (462, 116), ROLL]
