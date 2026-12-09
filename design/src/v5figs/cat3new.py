@@ -13,6 +13,9 @@ BLACK = COLORS["black"][1]          # #15171A
 AMROK = "#2E5A3E"                   # 검정 위에서도 읽히는 암록 포인트
 GOLD_P = "#C9A13E"                  # 가는 선·테두리용 금색
 NOTE_BG = "#F2F3F1"
+LINK = "#959C96"                    # 연결 점선: 흰 바탕과 검은 재킷 위 모두에서 보이는 회색
+DIVIDER = "#AFB4AE"                 # 칸 구분선
+COLLAR_3D = AMROK                   # 3D 재킷 칼라색(사양: 암록 칼라). 3B처럼 검정 칼라로 맞추려면 None
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 
 
@@ -132,7 +135,7 @@ def fig_3B_shoulder_both():
     # 재킷 견장 바깥 끝(점) → 같은 쪽 확대 슬라이드(점선)
     for side, edge_x in ((-1, sxL + sw), (1, sxR)):
         ex, ey = J(*strap_point(side, 0, 49))
-        g.append(f'<path d="M{ex:.1f},{ey:.1f} L{edge_x:.1f},{ey:.1f}" stroke="{MUTED}" stroke-width="2" '
+        g.append(f'<path d="M{ex:.1f},{ey:.1f} L{edge_x:.1f},{ey:.1f}" stroke="{LINK}" stroke-width="2.2" '
                  f'stroke-dasharray="6 5" fill="none"/>')
         g.append(dot(ex, ey))
     # 오른쪽 슬라이드 옆 괄호 이름표: 계급장 전체 / 근속 표지 전체(잎 관 별 + 사선 막대)
@@ -146,9 +149,10 @@ def fig_3B_shoulder_both():
     for (y0, y1), lab in (((r_top, r_bot), "계급"), ((s_top, s_bot), "근속 19년")):
         g.append(bracket(bx, y0, y1))
         g.append(text(bx + 14, (y0 + y1) / 2 + 11, lab, 32, 800))
-    # 아래 글(그림 전체 가운데)
-    g.append(text(W / 2, 592, "양 어깨 같게", 34, 800, INK, "middle"))
-    g.append(note(W / 2, 678, "프랑스 육군: 계급장 아래 5년마다 1개", 28))
+    # 아래 글: 재킷 가운데 축(넥타이·단추)에 맞춘다
+    cx = jx0 + jw / 2
+    g.append(text(cx, 592, "양 어깨 같게", 34, 800, INK, "middle"))
+    g.append(note(cx, 678, "프랑스 육군: 계급장 아래 5년마다 1개", 28))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -232,19 +236,19 @@ def fig_3D_number_badge():
         g.append(f'<g transform="translate({x + sw_ / 2},{sy_ + sw_ / 2})">{laurel_number(n, r=33)}</g>')
     g.append(text(bx + bw / 2, cap_y, "1년 단위", 32, 800, INK, "middle"))
 
-    # 가운데: 재킷(암록 칼라, 목 뒤 칼라 띠까지) + 왼쪽 가슴 주머니 위 숫자 잎 관
+    # 가운데: 재킷(COLLAR_3D 칼라, 목 뒤 칼라 띠까지) + 왼쪽 가슴 주머니 위 숫자 잎 관
     js = 1.16
     win = (252, 84, 748, 484)
     jx0, jy0 = 392, top
     rk = rank_mark(3, False, .15)
-    d, body, J = jacket_view("q2", win, js, (jx0, jy0), back_collar=AMROK, base=BLACK, accent=AMROK,
-                             collar_fill=AMROK, strap="accent", strap_edge=GOLD_P, cuff="none",
+    d, body, J = jacket_view("q2", win, js, (jx0, jy0), back_collar=COLLAR_3D, base=BLACK, accent=AMROK,
+                             collar_fill=COLLAR_3D, strap="accent", strap_edge=GOLD_P, cuff="none",
                              strap_left=rk, strap_right=rk)
     defs += d
     g.append(body)
-    bxj, byj = J(620, 311)                         # 라펠 끝선과 주머니 뚜껑 사이(착용자 왼쪽 = 화면 오른쪽)
-    g.append(f'<g transform="translate({bxj:.1f},{byj:.1f}) scale({js})">{laurel_number(19, r=15)}</g>')
-    g.append(f'<circle cx="{bxj:.1f}" cy="{byj:.1f}" r="{25 * js:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.5" '
+    bxj, byj = J(617, 312)                         # 라펠·주머니 뚜껑·소매 이음선 사이(착용자 왼쪽 = 화면 오른쪽)
+    g.append(f'<g transform="translate({bxj:.1f},{byj:.1f}) scale({js})">{laurel_number(19, r=14)}</g>')
+    g.append(f'<circle cx="{bxj:.1f}" cy="{byj:.1f}" r="{22.5 * js:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.5" '
              f'stroke-dasharray="7 5"/>')
     jr = jx0 + (win[2] - win[0]) * js
     g.append(text(jx0 + (win[2] - win[0]) * js / 2, cap_y, "가슴 주머니 위", 32, 800, INK, "middle"))
@@ -252,7 +256,7 @@ def fig_3D_number_badge():
     # 오른쪽: 견장 슬라이드(계급장 아래) — 재킷 견장의 확대가 아니라 다른 자리라서 세로 구분선으로 떼어 둔다
     sw, sL = 160, 464
     sx = W - 24 - sw
-    g.append(f'<path d="M{(jr + sx) / 2:.1f},{top} L{(jr + sx) / 2:.1f},{top + sL}" stroke="{LINE}" stroke-width="2"/>')
+    g.append(f'<path d="M{(jr + sx) / 2:.1f},{top} L{(jr + sx) / 2:.1f},{top + sL}" stroke="{DIVIDER}" stroke-width="2.6"/>')
     g.append(slide(sx, top, sw, sL, rank_mark(3, False, .75), laurel_number(19, r=31), 186, 356, uid="b3"))
     g.append(text(sx + sw / 2, cap_y, "계급장 아래", 32, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)

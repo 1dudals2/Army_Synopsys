@@ -114,14 +114,15 @@ def fade_def(gid, up=False, c="#FFFFFF"):
 def fig_4A_accumulate():
     """임관 → 3년 → 6년 → 10년 → 19년: 암록 견장(금 테) 위에 계급(예시) + 근속 표지가 쌓인다."""
     defs = gold_grad()
-    steps = [("임관", 0, 1, "가족이 계급장"), ("3년", 3, 1, ""), ("6년", 6, 2, ""),
+    steps = [("임관", 0, 1, "가족이 달아 줌"), ("3년", 3, 1, ""), ("6년", 6, 2, ""),
              ("10년", 10, 2, "근속기장과 함께"), ("19년", 19, 3, "")]     # 계급 1·1·2·2·3 = 하사·하사·중사·중사·상사(예시)
     cw = (W - 48) / len(steps)
-    bw, bl, top = 164, 494, 32
+    dy = 20                               # 위아래 여백을 맞추려고 전체를 조금 내린다
+    bw, bl, top = 164, 494, 32 + dy
     ccy, _ = board_slots(top, bw, bl)
-    rank_abs, svc_abs = 236, 344          # 계급장 시각 중심, 근속 표지 윗선(절대 y)
-    rank_s, svc_s = .95, 1.35
-    arr_y = 320
+    rank_abs, svc_abs = 236 + dy, 344 + dy    # 계급장 시각 중심, 근속 표지 윗선(절대 y)
+    rank_s, svc_s = .95, 1.5              # 근속 표지를 조금 키워 보고서 크기에서도 잎 관이 보이게
+    arr_y = 320 + dy
     ax_y = top + bl + 40
     xs = [24 + cw * (i + .5) for i in range(len(steps))]
     g = [f'<path d="M{xs[0]:.1f},{ax_y} L{xs[-1]:.1f},{ax_y}" stroke="{LINE}" stroke-width="4" stroke-linecap="round"/>']
@@ -168,36 +169,59 @@ def heritage_label(mm=12):
     return "".join(g), (LW, LH)
 
 
+LINING = "#AEB5AE"        # 안감(개념색). 검정 라벨이 보이도록 밝은 회녹색으로
+
+
+def lining_window(win, lbl, welt):
+    """재킷 좌표계에 그리는 '잘라 낸 창': 겉감을 걷어 낸 자리에 안감 + 안주머니 입구 + 작은 라벨.
+    win = (x0, y0, x1, y1), lbl·welt = (x, y, w, h). 가슴 주머니 높이(안주머니의 보통 자리)에 둔다."""
+    x0, y0, x1, y1 = win
+    w, h = x1 - x0, y1 - y0
+    g = [f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="9" fill="{LINING}"/>',
+         # 겉감 두께 그림자(위·왼쪽 안쪽 가장자리)
+         f'<path d="M{x0 + 2},{y1 - 9} L{x0 + 2},{y0 + 9} Q{x0 + 2},{y0 + 2} {x0 + 9},{y0 + 2} L{x1 - 9},{y0 + 2}" fill="none" '
+         f'stroke="#7F887F" stroke-width="5"/>',
+         f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="9" fill="none" stroke="#F4F6F3" stroke-width="3.2"/>']
+    wx, wy, ww, wh = welt                          # 안주머니 입구(바른 입술 주머니)
+    g.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="2.5" fill="#59625A"/>'
+             f'<path d="M{wx + 2},{wy + wh / 2:.1f} L{wx + ww - 2},{wy + wh / 2:.1f}" stroke="{DEEP}" stroke-width="2.2"/>')
+    lx, ly, lw, lh = lbl                           # 작은 라벨(60×30mm, 실제 비율): 검정 + 금 테 + 마크 자리 + 글 줄
+    g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="2" fill="{BLACK}"/>'
+             f'<rect x="{lx + 2}" y="{ly + 2}" width="{lw - 4}" height="{lh - 4}" rx="1.5" fill="none" stroke="{GOLD_T}" stroke-width="1.3"/>'
+             f'<circle cx="{lx + lw * .22:.1f}" cy="{ly + lh / 2:.1f}" r="{lh * .24:.1f}" fill="none" stroke="{GOLD_T}" stroke-width="1.4"/>'
+             + "".join(f'<path d="M{lx + lw * .44:.1f},{ly + lh * f:.1f} L{lx + lw * e:.1f},{ly + lh * f:.1f}" stroke="{GOLD_T}" stroke-width="1.6"/>'
+                       for f, e in ((.34, .86), (.54, .80), (.72, .72))))
+    return "".join(g)
+
+
 def fig_4B_heritage_label():
-    """왼쪽: 라벨 11배 확대. 오른쪽: 상의(흑녹) 위에 안쪽 왼가슴 안주머니 위 위치(점선)."""
-    defs = gold_grad() + fade_def("lbFade") + (
-        '<linearGradient id="lbFadeL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>'
-        '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>')
+    """왼쪽: 라벨 11배 확대 + 실제 크기. 오른쪽: 상의(현행 흑녹) 착용자 왼가슴 안쪽 — 겉감을 잘라 낸 창으로 안감·안주머니·라벨."""
+    defs = gold_grad() + fade_def("lbFade")
     lab, (LW, LH) = heritage_label(11)
-    LX, LY = 27, (H - LH) / 2
-    g = [f'<g transform="translate({LX},{LY:.1f})">{lab}</g>']
-    # 상의: 착용자 왼쪽(화면 오른쪽) 안쪽 — 라벨(60×30mm, 실제 비율)과 그 아래 안주머니 입구를 점선(숨은선)으로
-    lbl = (522, 482, 46, 23)                       # 재킷 좌표(1cm ≈ 7.6px)
-    extra = (f'<rect x="539" y="522" width="86" height="8" rx="4" fill="none" stroke="#D2D8D2" stroke-width="2.4" stroke-dasharray="7 5"/>'
-             f'<rect x="{lbl[0]}" y="{lbl[1]}" width="{lbl[2]}" height="{lbl[3]}" rx="2" fill="{GOLD_L}" fill-opacity=".40" '
-             f'stroke="{GOLD_L}" stroke-width="2.8" stroke-dasharray="6 3"/>')
-    crop = (300, 84, 778, 598)
-    jx0 = LX + LW + 30
+    note_gap = 56                                  # 라벨 아래 끝 → '실제 크기' 글 기준선
+    LX, LY = 24, (H - (LH + note_gap)) / 2 - 4
+    g = [f'<g transform="translate({LX},{LY:.1f})">{lab}</g>',
+         text(LX + LW / 2, round(LY + LH + note_gap, 1), "실제 크기 60 × 30mm", 28, 600, MUTED, "middle")]
+    # 상의: 화면 오른쪽 = 착용자 왼쪽. 안주머니는 가슴 주머니 높이(겉 주머니 뒤)에 있으므로 그 자리를 잘라 낸 창으로 보인다.
+    win = (512, 386, 650, 476)                     # 재킷 좌표(1cm ≈ 7.6px). 가슴 주머니 몸판(356~468)의 아래쪽을 덮는다
+    lbl = (527, 410, 46, 23)                       # 라벨 60×30mm
+    welt = (562, 446, 76, 9)                       # 안주머니 입구(약 10cm)
+    crop = (226, 84, 774, 574)
+    jx0 = LX + LW + 34
     s = (W - 24 - jx0) / (crop[2] - crop[0])
-    d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=extra, cuff="none")
+    d, jb, (jw, jh) = jacket_view("lb", crop, s, DEEP, AMROK, extra=lining_window(win, lbl, welt), cuff="none")
     defs += d
-    ty_gap = 70                                    # 재킷 아래 끝 → 설명 글 기준선
-    JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 6
+    ty_gap = 66                                    # 재킷 아래 끝 → 설명 글 기준선
+    JX, JY = jx0, (H - (jh + ty_gap)) / 2 - 4
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
-    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 40:.1f}" width="{jw + 4:.1f}" height="42" fill="url(#lbFade)"/>')
-    g.append(f'<rect x="{JX - 2:.1f}" y="{JY - 2:.1f}" width="46" height="{jh + 4:.1f}" fill="url(#lbFadeL)"/>')
+    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 46:.1f}" width="{jw + 4:.1f}" height="48" fill="url(#lbFade)"/>')
 
     def J(x, y):
         return JX + (x - crop[0]) * s, JY + (y - crop[1]) * s
-    px, py = J(lbl[0] + 6, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 → 곧게 아래로(안주머니 선을 피함)
+    px, py = J(lbl[0] + 7, lbl[1] + lbl[3])         # 라벨 아래 테 왼쪽 → 곧게 아래로(안주머니 입구 왼쪽으로 지나감)
     ty = JY + jh + ty_gap
     g.append(leader(px, py, px, ty - 38))
-    g.append(text(round(px, 1), round(ty, 1), "안주머니 위", 32, 800, INK, "middle"))
+    g.append(text(round(px, 1), round(ty, 1), "안감 · 안주머니 위", 32, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -210,7 +234,7 @@ def fig_4C_lineage_cuff():
     sw_t, sw_b, sh, top = 200, 180, 462, 46
     cuff = top + sh                          # 소매 끝(옆선 기준). sleeve_side: 1px ≈ 0.6mm
     band_bot = cuff - 116                    # 수장 아래 끝(소매 끝에서 7cm)
-    cells = [("① 1897 하사", "홍색 줄", BLACK, "none"),
+    cells = [("① 1897년 하사", "홍색 줄", BLACK, "none"),
              ("② 광복군", "황색 바탕", KHAKI, "none"),
              ("③ 지금", "장교와 같은 수장", DEEP, "mugung"),
              ("④ 제안", "수장 + 홍색 선", BLACK, "mugung")]
@@ -235,8 +259,8 @@ def fig_4C_lineage_cuff():
             g.append(f'<path d="{star(cx, py + 29, 14, 5.9)}" fill="{RED_1897}" stroke="{RED_D}" stroke-width="1"/>')
             for k in range(3):
                 g.append(_chev(cx, py + 62 + k * 22, 33, 19, 9, up=True, fill=RED_1897, stroke=RED_D))
-        elif i == 3:    # 제안: 수장 바로 아래 홍색 선 1줄(약 2mm, 그림에서는 보이게 조금 굵게)
-            g.append(f'<g clip-path="url(#c{i}C)"><rect x="{x - 10}" y="{band_bot + 4}" width="{sw_t + 20}" height="5" fill="{RED_LINE}"/></g>')
+        elif i == 3:    # 제안: 수장 바로 아래 홍색 선 1줄(실물 약 2mm, 보고서 크기에서 보이게 6px ≈ 3.6mm로 굵게)
+            g.append(f'<g clip-path="url(#c{i}C)"><rect x="{x - 10}" y="{band_bot + 4}" width="{sw_t + 20}" height="6" fill="{RED_LINE}"/></g>')
         # 소매 윗부분은 잘린 것: 바탕색으로 흐리게
         g.append(f'<rect x="{x - 4}" y="{top - 3}" width="{sw_t + 8}" height="50" fill="url(#{"cTopH" if i == 3 else "cTopW"})"/>')
         if i < 3:
@@ -251,7 +275,7 @@ def fig_4C_lineage_cuff():
             g.append(text(cx, t2_y, t2, 28, 600, MUTED, "middle"))
     ly = panel_bot + 22
     g.append(f'<path d="M24,{ly} L{W - 24},{ly}" stroke="{LINE}" stroke-width="1.6"/>')
-    g.append(text(W / 2, ly + 46, "①② 옛 기록 그림 · 옷에 넣는 것은 ④뿐", 26, 600, MUTED, "middle"))
+    g.append(text(W / 2, ly + 47, "①② 옛 기록 그림 · 옷에 넣는 것은 ④뿐", 28, 600, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -276,7 +300,7 @@ def photo_frame(cx, top, k=1.0):
          f'<rect x="{ix0}" y="{iy0}" width="{iw}" height="{ih}" fill="#DCE2E4"/>']
     by = iy0 + ih                     # 사진 아래 끝
     sk = "#A7ABA5"
-    # 상반신: 머리·목 + 정복 어깨(흑색) + 셔츠·넥타이 + 암록 칼라
+    # 상반신: 머리·목 + 정복 어깨(흑색) + 셔츠·넥타이 + 암록 위칼라·검정 라펠 + 암록 견장(금 테)
     g.append(f'<ellipse cx="{c0}" cy="{iy0 + 70}" rx="31" ry="37" fill="{sk}"/>'
              f'<rect x="{c0 - 13}" y="{iy0 + 96}" width="26" height="30" fill="{sk}"/>')
     sh_y = iy0 + 128
@@ -285,10 +309,17 @@ def photo_frame(cx, top, k=1.0):
              f'L{ix0 + iw},{by} Z" fill="{BLACK}"/>')
     g.append(f'<path d="M{c0 - 15},{sh_y - 8} L{c0},{sh_y + 40} L{c0 + 15},{sh_y - 8} Z" fill="{SHIRT}"/>'
              f'<path d="M{c0 - 5},{sh_y} L{c0 + 5},{sh_y} L{c0 + 7},{sh_y + 32} L{c0},{sh_y + 40} L{c0 - 7},{sh_y + 32} Z" fill="{TIE}"/>')
+    lapel, lap_ln = mix(BLACK, "#FFFFFF", .07), mix(BLACK, "#FFFFFF", .32)
     for sg in (-1, 1):
-        g.append(f'<path d="M{c0 + sg * 15},{sh_y - 8} L{c0 + sg * 34},{sh_y - 2} L{c0 + sg * 22},{sh_y + 18} L{c0 + sg * 4},{sh_y + 46} Z" '
-                 f'fill="{AMROK}"/>')
-        g.append(f'<path d="M{c0 + sg * 48},{sh_y + 3} L{c0 + sg * 72},{sh_y + 12}" stroke="{GOLD_T}" stroke-width="5" stroke-linecap="round"/>')
+        # 라펠(검정, 겉감보다 아주 조금 밝게) — 피크 끝이 바깥 위로
+        g.append(f'<path d="M{c0 + sg * 13},{sh_y + 6} L{c0 + sg * 40},{sh_y + 14} L{c0 + sg * 30},{sh_y + 24} L{c0 + sg * 4},{sh_y + 48} Z" '
+                 f'fill="{lapel}" stroke="{lap_ln}" stroke-width="1.4" stroke-linejoin="round"/>')
+        # 위칼라(암록) — 목에서 라펠 위까지
+        g.append(f'<path d="M{c0 + sg * 15},{sh_y - 8} L{c0 + sg * 31},{sh_y - 3} L{c0 + sg * 26},{sh_y + 12} L{c0 + sg * 13},{sh_y + 6} Z" '
+                 f'fill="{AMROK}" stroke="{lap_ln}" stroke-width="1.2" stroke-linejoin="round"/>')
+        # 견장(암록 + 금 테)
+        g.append(f'<path d="M{c0 + sg * 47},{sh_y + 3} L{c0 + sg * 73},{sh_y + 12}" stroke="{GOLD_T}" stroke-width="9" stroke-linecap="round"/>'
+                 f'<path d="M{c0 + sg * 47},{sh_y + 3} L{c0 + sg * 73},{sh_y + 12}" stroke="{AMROK}" stroke-width="5" stroke-linecap="round"/>')
     g.append(f'<circle cx="{c0}" cy="{sh_y + 60}" r="5" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width=".8"/>')
     # 표준 구도 안내: 모서리 꺾쇠
     a, q = 24, 8
@@ -320,25 +351,33 @@ def fig_4D_wear_day():
         g.append(f'<rect x="{xs[i]}" y="{ctop}" width="{cw_}" height="{ch_}" rx="20" fill="{CARD}"/>')
         g.append(text(mids[i], ctop + 58, title, 32, 800, INK, "middle"))
 
-    # ① 임관: 정복 윗부분(흑색 + 암록 칼라·견장 + 금 테), 양 어깨 하사 계급장 + 가족이 달아 줄 계급장(확대)
+    # ① 임관: 정복 윗부분(흑색 + 암록 칼라·견장 + 금 테). 착용자 오른쪽 견장(화면 왼쪽)에는 이미 하사 계급장,
+    #    착용자 왼쪽 견장(화면 오른쪽)은 비어 있고 가족이 달아 줄 계급장(확대)이 점선 화살표로 그 자리에 온다.
     rm = rank_mark(1, False, .24)
-    crop = (226, 84, 774, 476)
+    crop = (240, 84, 760, 440)                       # 첫 단추(y 445~467) 위에서 자른다(흐림 속에 반쯤 남지 않게)
     s1 = (cw_ - 30) / (crop[2] - crop[0])
     d, jb, (jw, jh) = jacket_view("w1", crop, s1, BLACK, AMROK, collar_fill=AMROK, strap="accent", strap_edge=GOLD_T,
-                                  cuff="none", strap_left=rm, strap_right=rm)
+                                  cuff="none", strap_left=rm, strap_right=None)
     defs += d
-    JX, JY = mids[0] - jw / 2, ctop + 172
+    JX, JY = mids[0] - jw / 2, ctop + 212
     g.append(f'<g transform="translate({JX:.1f},{JY:.1f})">{jb}</g>')
-    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 50:.1f}" width="{jw + 4:.1f}" height="52" fill="url(#w1Fade)"/>')
-    # 화면 오른쪽 견장(착용자 왼쪽) 계급장 위치: 재킷 좌표 (633,160)
-    sx, sy = JX + (633 - crop[0]) * s1, JY + (160 - crop[1]) * s1
-    fx, fy = xs[0] + cw_ - 58, ctop + 112
+    g.append(f'<rect x="{JX - 2:.1f}" y="{JY + jh - 46:.1f}" width="{jw + 4:.1f}" height="48" fill="url(#w1Fade)"/>')
+    # 화면 오른쪽 견장(착용자 왼쪽)의 계급장 자리: 재킷 좌표 (633,160)
+    tx_, ty_ = JX + (633 - crop[0]) * s1, JY + (160 - crop[1]) * s1
+    fx, fy = xs[0] + cw_ - 70, ctop + 130
     g.append(f'<g transform="translate({fx:.1f},{fy:.1f})">{rank_mark(1, False, .6)}</g>')
-    ex, ey = sx + 6, sy - 16                        # 화살 끝(견장 계급장 바로 위)
-    g.append(f'<path d="M{fx - 14:.1f},{fy + 34:.1f} Q{fx - 22:.1f},{ey - 22:.1f} {ex + 2:.1f},{ey - 9:.1f}" fill="none" '
+    sx0, sy0 = fx - 12, fy + 34                      # 화살 시작(확대 계급장 아래)
+    cx_, cy_ = fx - 6, ty_ - 58                      # 곡선 조절점
+    dx_, dy_ = tx_ - cx_, ty_ - cy_
+    dl = math.hypot(dx_, dy_)
+    dx_, dy_ = dx_ / dl, dy_ / dl
+    ex, ey = tx_ - dx_ * 15, ty_ - dy_ * 15          # 점선 끝 = 화살촉 밑변 가운데, 화살촉 끝 = 견장 위 계급장 자리
+    nx_, ny_ = -dy_, dx_
+    g.append(f'<path d="M{sx0:.1f},{sy0:.1f} Q{cx_:.1f},{cy_:.1f} {ex:.1f},{ey:.1f}" fill="none" '
              f'stroke="{GOLD_D}" stroke-width="3.4" stroke-dasharray="7 5" stroke-linecap="round"/>'
-             f'<path d="M{ex:.1f},{ey:.1f} L{ex - 9:.1f},{ey - 14:.1f} L{ex + 8:.1f},{ey - 13:.1f} Z" fill="{GOLD_D}"/>')
-    g.append(text(mids[0], note_y, "가족이 계급장", 28, 700, AMROK, "middle"))
+             f'<path d="M{tx_:.1f},{ty_:.1f} L{ex + nx_ * 8:.1f},{ey + ny_ * 8:.1f} L{ex - nx_ * 8:.1f},{ey - ny_ * 8:.1f} Z" '
+             f'fill="{GOLD_D}" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>')
+    g.append(text(mids[0], note_y, "가족이 달아 줌", 28, 700, AMROK, "middle"))
 
     # ② 근속 표지 수여: 암록 견장(금 테) — 계급(중사) + 근속 6년(사선 막대 2)
     bw, bl, btop = 136, 346, ctop + 112
@@ -352,8 +391,7 @@ def fig_4D_wear_day():
     pf, (pw, ph) = photo_frame(fcx, ftop, 1.16)
     g.append(pf)
     g.append(camera_icon(fcx + pw / 2 - 30, ftop - 40, 1.08))
-    g.append(text(mids[2], note_y - 19, "표준 구도 사진", 28, 700, AMROK, "middle"))
-    g.append(text(mids[2], note_y + 19, "→ 개인 기록", 28, 700, AMROK, "middle"))
+    g.append(text(mids[2], note_y, "표준 구도 사진 → 개인 기록", 28, 700, AMROK, "middle"))
 
     # 아래 띠: 보관 커버 착용 기록 칸
     fy0, fh = ctop + ch_ + 22, 112
@@ -363,12 +401,17 @@ def fig_4D_wear_day():
     base_y = fy0 + fh / 2 + 11
     t0 = "보관 커버 착용 기록:"
     g.append(text(bx, base_y, t0, 30, 800, INK))
-    x = bx + tw(t0, 30, 800) + 34
-    for lab in ("날짜", "행사", "달아 준 사람"):
-        g.append(text(round(x, 1), base_y, lab, 28, 700, MUTED))
-        x += tw(lab, 28, 700) + 10
-        g.append(f'<path d="M{x:.1f},{base_y + 4} L{x + 92:.1f},{base_y + 4}" stroke="{MUTED}" stroke-width="2.4"/>')
-        x += 92 + 30
+    labs = ("날짜", "행사", "달아 준 사람")
+    x = bx + tw(t0, 30, 800) + 36
+    x_end = W - 24 - 34                              # 띠 오른쪽 안쪽 끝
+    lab_w = [tw(lab, 28, 700) for lab in labs]
+    gap_l, gap_f = 12, 34                            # 이름 → 빈칸, 칸 → 다음 칸
+    line = (x_end - x - sum(lab_w) - gap_l * 3 - gap_f * 2) / 3     # 빈칸 길이를 띠 끝까지 고르게
+    for lab, lw_ in zip(labs, lab_w):
+        g.append(text(round(x, 1), base_y, lab, 28, 700, "#454C46"))
+        x += lw_ + gap_l
+        g.append(f'<path d="M{x:.1f},{base_y + 4} L{x + line:.1f},{base_y + 4}" stroke="{MUTED}" stroke-width="2.4"/>')
+        x += line + gap_f
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 

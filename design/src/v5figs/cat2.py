@@ -23,6 +23,16 @@ def leader(x0, y0, x1, y1, c=MUTED, w=2.2):
     return f'<path d="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke="{c}" stroke-width="{w}" fill="none"/>'
 
 
+def seg_cross(p1, p2, q1, q2):
+    """선분 p1-p2 와 직선 q1-q2 의 교점(p1→p2 비율 t, 0~1 밖이면 None)."""
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = p1, p2, q1, q2
+    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    if abs(den) < 1e-9:
+        return None
+    t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den
+    return (x1 + t * (x2 - x1), y1 + t * (y2 - y1)) if 0 <= t <= 1 else None
+
+
 def ring(cx, cy, r, c="#FFFFFF", w=2.6):
     return f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="none" stroke="{c}" stroke-width="{w}"/>'
 
@@ -112,7 +122,15 @@ def fig_2A():
     bx, by = JX + bx, JY + by
     rr = 30
     g.append(ring(bx, by, rr))
-    g.append(leader(bx - 8, by - rr + 1, 420, 92))
+    # 설명선: 재킷(견장대) 위에서는 동그라미와 같은 흰 선, 흰 바탕으로 나오면 회색 선(2B와 같은 방식)
+    p_ring, p_lab = (bx - 8, by - rr + 1), (420, 92)
+    sx = lambda p: (JX + tos(*p)[0], JY + tos(*p)[1])          # noqa: E731  재킷 좌표 → 화면
+    cut = seg_cross(p_ring, p_lab, sx((309.3, 163.8)), sx((435.3, 121.8)))   # 왼쪽 견장대 위 테두리
+    if cut:
+        g.append(leader(*p_ring, *cut, "#FFFFFF", 2.6))
+        g.append(leader(*cut, *p_lab))
+    else:
+        g.append(leader(*p_ring, *p_lab))
     g.append(text(348, 80, "칼라 휘장 약 22mm", 30, 800, INK, "start"))
 
     # ③ 주의 상자: 갈매기 3 = 상사 계급장
