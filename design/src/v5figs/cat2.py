@@ -19,7 +19,8 @@ import math  # noqa: E402
 from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 안 들어옴. duty_shield 기본값 = 예전 그림용)
 from gen_assets import mark_geometry, mark_group, shield_path  # noqa: E402
 from svcnew import DISC, FLOWER_R, FLOWERS, SILVER_D, WR_EXT, WR_MAX, flower, silver_grad  # noqa: E402  (읽기만)
-from svcnew import wreath as svc_wreath  # noqa: E402
+from svcnew import branch as svc_branch, wreath as svc_wreath  # noqa: E402
+from svc3e import TAG3  # noqa: E402  (읽기만: 3E_service_badge 그림의 이름표 자리)
 
 W, H = 1200, 750
 BLACK, AMROK = "#15171A", "#2A5034"            # 흑색 바탕, 암록 포인트(육군 공식 상징색 RGB 42/80/52)
@@ -178,15 +179,27 @@ def mark_placed(uid, cx, cy, height, small=False, fill="url(#gGold)"):
 BADGE_L, BADGE_R = (424.5, 174.0), (575.5, 174.0)
 BADGE_TILT = 16          # 칼라 잎 방향(위가 목 쪽)으로 기울임
 
-# 이름표(재킷 좌표, 착용자 오른쪽 가슴): cat1.py 1E 이름표 자리·모양에서 옮김(#F4F4F2 판 + 이름 자리 회색 선, 357~413 × 314~334).
-# 사양 좌표(352~447 × 314~336)는 이 재킷 도식의 넓은 라펠(바깥 선이 y 314에서 x 417.5)에 걸쳐서 1E와 같은 자리로 둔다.
-TAG = (357, 314, 413, 334)
+# 이름표(재킷 좌표, 착용자 오른쪽 가슴): 자리·크기는 3E_service_badge·4A 그림과 같게 svc3e.TAG3(가운데 (400, 332), 46×12
+# → 377~423 × 326~338, 주머니 가운데 세로축 x 400)에서 가져온다. 그러면 '이름표 위 = ② 가슴 핀, 이름표 아래 = ③ 근속 휘장'이
+# 한 세로축에 놓인다. 모양·색은 사양대로 밝은 판(#F4F4F2, cat1.py 1E 이름표와 같은 판 + 이름 자리 회색 선).
+# 사양 좌표(352~447 × 314~336)는 이 재킷 도식의 넓은 라펠(바깥 선이 y 314에서 x 417.5)에 걸쳐서 쓰지 않았다.
+TAG = (TAG3[0] - TAG3[2] / 2, TAG3[1] - TAG3[3] / 2, TAG3[0] + TAG3[2] / 2, TAG3[1] + TAG3[3] / 2)
 TAG_FILL, TAG_EDGE, TAG_LINE = "#F4F4F2", "#8C938D", "#6F7770"
-# 가슴 핀: 지름 20mm = 재킷 좌표 15px(1px ≈ 1.33mm). 이름표 윗변 위 10mm(7.5px) 가운데 → 가운데 (385, 299).
-# 사양 (400, 300)은 핀이 라펠 바깥 선에 1.5px 걸려(가운데에서 선까지 6.0 < 반지름 7.5) 이름표 가운데 x 385로 옮겼다(선까지 17.6).
+# 가슴 핀: 지름 20mm = 재킷 좌표 15px(1px ≈ 1.33mm). 이름표 윗변 위 10mm(7.5px), 이름표 가운데 → 가운데 (400, 311).
+# 사양 (400, 300)은 핀이 라펠 바깥 선에 1.5px 걸려(가운데에서 선까지 6.0 < 반지름 7.5) 이름표를 따라 아래로 옮겼다(선까지 12.5).
 PIN_D = 15
 PIN = ((TAG[0] + TAG[2]) / 2, TAG[1] - 7.5 - PIN_D / 2)
 STRAP_TOP_L = ((309.3, 163.8), (435.3, 121.8))     # 화면 왼쪽 견장대 윗선(재킷 좌표): 설명선이 재킷에 들어가는 곳
+
+
+def _lapel_dist(x, y):
+    """(x, y)와 착용자 오른쪽 라펠 바깥 선(TIP → BREAK) 사이 수직 거리(재킷 좌표)."""
+    dx, dy = BREAK[0] - TIP[0], BREAK[1] - TIP[1]
+    return abs((x - TIP[0]) * dy - (y - TIP[1]) * dx) / math.hypot(dx, dy)
+
+
+# 핀(반지름 7.5)이 라펠 선(굵기 2.2)과 이름표에 닿지 않는지
+assert _lapel_dist(*PIN) - PIN_D / 2 - 1.1 > 2 and TAG[1] - (PIN[1] + PIN_D / 2) >= 7.5, "가슴 핀 자리가 라펠·이름표에 닿음"
 
 
 def name_tag_svg(x0, y0, x1, y1):
