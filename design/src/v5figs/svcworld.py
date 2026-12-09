@@ -7,10 +7,10 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
   ㉮ 소매에 줄(미국·덴마크 3~4년) · ㉯ 어깨에 작게(프랑스 5년·최대 4개) ·
   ㉰ 가슴에 메달(가장 흔한 갈래라 연녹색 카드 + '가장 흔함' 배지로 강조) · ㉱ 근속 표지 없음(독일·핀란드)
 라벨 8개(칸마다 2개)와 셋째 카드 배지 1개 말고는 글자를 넣지 않는다. 국기·실제 메달 무늬·실제 계급장은 넣지 않은 단순 도식이다.
-외국 관행을 보여 주는 그림이라 미국식 소매 사선 줄, 프랑스식 짧은 사선(brisque), 계급 자리를 뜻하는 일반형 V(회색 윤곽)를
+외국 관행을 보여 주는 그림이라 미국식 소매 사선 줄, 프랑스식 짧은 사선(brisque), 계급 자리를 뜻하는 일반형 V(낮춘 회색 면)를
 그대로 그린다(우리 제안 표지가 아님). 근거: research/v5/26_근속표시_다시보기.md 0장·6-1, 22번 3장.
-독립 검토(제미나이 포함, reviews/v5/figs_3_svc_world_gemini.md) 반영: 배지, 회색 윤곽 V와 묶음 위치, 옅어지는 점선,
-동·은·금 원의 리본 꼬리, 주머니 뚜껑 대비.
+독립 검토(제미나이 1·2차 포함, reviews/v5/figs_3_svc_world_gemini.md) 반영: '가장 흔함' 배지, 낮춘 회색 V와 묶음 위치,
+옅어지는 점선, 동·은·금 원의 단색 리본 꼬리, 주머니 뚜껑 대비, 금색은 근속 표지에만(단추는 무광 회색).
 공용 부품(gen_options_v5 등)은 고치지 않고 불러 쓴다.
 """
 import math  # noqa: E402
@@ -25,6 +25,8 @@ BRONZE, BRONZE_L, BRONZE_D = "#A0703C", "#E0B486", "#6E4A22"
 RIBBON = "#4A6FA5"                         # 단색 리본(실제 리본 무늬가 아님)
 STITCH = mix(BLACK, "#FFFFFF", 0.30)       # 검정 원단 위 바느질·외곽선(jacket_front와 같은 방식)
 FLAP_LN = mix(BLACK, "#FFFFFF", 0.44)      # 주머니 뚜껑 테(검토: 660px에서 뚜껑 선이 사라짐 → 밝게)
+BTN, BTN_D = "#5F656B", "#33383D"          # 무광 회색 단추(검토: 금색은 근속 표지에만)
+RANK_DIM = mix(BLACK, "#FFFFFF", 0.36)     # 계급 자리 V(낮춘 계급장, 검토: 금색 V는 하사 계급장처럼 읽힘)
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
@@ -138,10 +140,11 @@ def panel_slide(cx):
     ip =[(cx - SLD_WT / 2 + ins, y0 + ins), (cx + SLD_WT / 2 - ins, y0 + ins),
           (cx + SLD_WB / 2 - ins, y0 + h - ins), (cx - SLD_WB / 2 + ins, y0 + h - ins)]
     g.append(f'<path d="{path(ip)}" fill="none" stroke="{STITCH}" stroke-width="1.3" stroke-dasharray="5 4"/>')
-    # 위 끝 금 단추(지름 14)
-    g.append(f'<circle cx="{cx}" cy="{y0 + 20}" r="7" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>')
+    # 위 끝 단추(지름 14). 검토 반영: 금색은 근속 표지에만 쓰도록 단추는 무광 회색 금속
+    g.append(f'<circle cx="{cx}" cy="{y0 + 20}" r="7" fill="{BTN}" stroke="{BTN_D}" stroke-width="1.2"/>')
     # 일반형 V(계급 자리). 검토 반영 두 가지:
-    #  - 금색으로 꽉 채우면 한국 하사 계급장처럼 읽히고 근속 사선과 같은 금색이라 주인공이 흐려짐 → 회색 윤곽만
+    #  - 금색으로 꽉 채우면 한국 하사 계급장처럼 읽히고 근속 사선과 같은 금색이라 주인공이 흐려짐 → 어두운 회색 면
+    #    (회색 윤곽만 그리면 축소 시 두 줄이 흐려지고 아래 사선을 가리키는 화살표처럼 보였음)
     #  - 사양의 '위쪽 1/3'이면 슬라이드 아래 절반이 비어, V+사선 묶음을 단추 아래 남는 높이의 가운데로 내림
     #    (프랑스 규정도 계급장·brisque를 슬라이드 아래쪽에 둠: Instruction 10300 6.9)
     vw, vt, vd = SLD_V
@@ -150,7 +153,8 @@ def panel_slide(cx):
     top = cyv - vd
     vpath = (f"M{cx - hw:.1f},{top:.1f} L{cx:.1f},{cyv:.1f} L{cx + hw:.1f},{top:.1f} L{cx + hw:.1f},{top + vt:.1f} "
              f"L{cx:.1f},{cyv + vt:.1f} L{cx - hw:.1f},{top + vt:.1f} Z")
-    g.append(f'<path d="{vpath}" fill="none" stroke="{GRAY}" stroke-width="2.8" stroke-linejoin="miter"/>')
+    g.append(f'<path d="{vpath}" fill="{RANK_DIM}" stroke="{mix(RANK_DIM, "#FFFFFF", .18)}" stroke-width="1" '
+             f'stroke-linejoin="miter"/>')
     v_bot = v_top + vd + vt
     # 26px 아래 짧은 사선 4개
     L, tb = SLD_BAR
@@ -178,7 +182,7 @@ def chest_plate(cx, uid):
     flap = [(cx - fw / 2, fy), (cx + fw / 2, fy), (cx + fw / 2, fy + ft), (cx, fy + ft + fp), (cx - fw / 2, fy + ft)]
     g.append(f'<g clip-path="url(#{uid}Clip)"><path d="{path(flap)}" fill="{mix(BLACK, "#FFFFFF", .10)}" '
              f'stroke="{FLAP_LN}" stroke-width="2.2" stroke-linejoin="round"/>'
-             f'<circle cx="{cx}" cy="{fy + ft - 4}" r="7" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/></g>')
+             f'<circle cx="{cx}" cy="{fy + ft - 4}" r="7" fill="{BTN}" stroke="{BTN_D}" stroke-width="1.2"/></g>')
     return defs, "".join(g)
 
 
@@ -199,21 +203,21 @@ def arrow(x0, x1, y, w=4, head=11):
             f'fill="{GRAY}"/>')
 
 
-def step_coins(cx, cy, pitch=88, r=20):
+def step_coins(cx, cy, pitch=82, r=20):
     """동 → 은 → 금 작은 원 3개를 화살표로 이음(마디마다 하나를 높여 줌).
-    검토 반영: 원만 있으면 단추·동전처럼 보여, 위 메달과 같은 짧은 리본 꼬리를 붙여 '메달 등급'으로 읽히게 함."""
+    검토 반영: 원만 있으면 단추·동전처럼 보여 짧은 리본 꼬리를 붙임. 가운데 흰 줄이 있으면 축소 시 두 갈래 핀처럼
+    보여 단색 리본(메달 지름의 약 60%)으로 함. 묶음 폭(204)은 위 가슴 판(200)과 거의 같게(간격 88 → 82)."""
     g = []
-    rw, rh = 18, 16
+    rw, rh = 24, 18
     for j, gid in enumerate(("gBronze", "gSilver", "gGold")):
         x = cx + (j - 1) * pitch
         rim = (BRONZE_D, SILVER_D, GOLD_D)[j]
         ry = cy - r - rh + 3
-        g.append(f'<rect x="{x - rw / 2}" y="{ry}" width="{rw}" height="{rh}" fill="{RIBBON}"/>'
-                 f'<rect x="{x - 1.5}" y="{ry}" width="3" height="{rh}" fill="#FFFFFF"/>')
+        g.append(f'<rect x="{x - rw / 2}" y="{ry}" width="{rw}" height="{rh}" fill="{RIBBON}"/>')
         g.append(f'<circle cx="{x}" cy="{cy}" r="{r}" fill="url(#{gid})" stroke="{rim}" stroke-width="1.6"/>'
                  f'<circle cx="{x}" cy="{cy}" r="{r - 6}" fill="none" stroke="{rim}" stroke-width="1.2"/>')
         if j < 2:
-            g.append(arrow(x + r + 9, x + pitch - r - 9, cy))
+            g.append(arrow(x + r + 7, x + pitch - r - 7, cy))
     return "".join(g)
 
 
