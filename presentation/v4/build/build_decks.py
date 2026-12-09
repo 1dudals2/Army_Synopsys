@@ -77,6 +77,8 @@ LAW_MARKS = {
     "L1": [(("견장",), 0.301, 0.121), (("수장", "소매"), 0.371, 0.714), (("주머니",), 0.274, 0.357), (("단추",), 0.197, 0.514)],
 }
 CIRCLED = "①②③④⑤⑥⑦⑧⑨"
+# 그림 위 고리 표시: 본문 번호(1·2·3)와 헷갈리지 않게 알파벳을 쓴다
+MARK_LETTERS = "ABCDEFGHI"
 _META = {}
 
 
@@ -120,6 +122,17 @@ def text_box_w(t, size, pad, maxw):
         else:
             w += 0.56
     return int(min(maxw, w * size * 1.08 + pad + 4))
+
+
+def cover_title(t, width, size):
+    """표지 제목: 'A, B' 꼴이면 쉼표 뒤에서 줄을 나눈다. 나눈 두 줄이 모두 폭 안에 들 때만."""
+    t = str(t or "")
+    if ", " in t:
+        a, b = t.split(", ", 1)
+        a += ","
+        if text_box_w(a, size, 0, 10 ** 6) <= width and text_box_w(b, size, 0, 10 ** 6) <= width:
+            return esc(a) + "<br>" + esc(b)
+    return esc(t)
 
 
 def strip_ai(t):
@@ -236,7 +249,7 @@ table.t tr.hl td { color: #1E2823; }
 .tl { position: relative; display: grid; gap: 24px; width: 100%; }
 .tl .ev { display: flex; flex-direction: column; gap: 10px; border-top: 6px solid #B9C0B9; padding-top: 20px; }
 .tl .ev.hi { border-top-color: #C9A13E; }
-.tl .yr { font-family: 'Noto Serif KR', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1; color: #1E2823; }
+.tl .yr { font-family: 'Noto Serif KR', Georgia, serif; font-size: 52px; font-weight: 700; line-height: 1; color: #1E2823; }
 .tl .et { font-size: 28px; font-weight: 800; line-height: 1.3; color: #1E2823; }
 .tl .ex { font-size: 24px; line-height: 1.4; color: #4A534D; }
 .rm { display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr; align-items: stretch; width: 100%; }
@@ -362,7 +375,7 @@ class Deck:
         return lst[i] if i < len(lst) else None
 
     def marks_for(self, aid, callouts):
-        """범례 순서대로 표시점을 찾는다(먼저 이름표, 없으면 설명 글) → [(번호, x비율, y비율)]."""
+        """범례 순서대로 표시점을 찾는다(먼저 이름표, 없으면 설명 글) → [(범례 순번, x비율, y비율)]."""
         out, used = [], set()
         for i, c in enumerate(callouts or []):
             label = str(c.get("label", ""))
@@ -376,7 +389,7 @@ class Deck:
                     break
         return out
 
-    def fig(self, aid, style="", pad=None, fit="contain", inner=None, marks=None):
+    def fig(self, aid, style="", pad=None, fit="contain", inner=None, marks=None, tag=True):
         """남는 높이를 채우는 그림 상자. 1차(측정)에는 flex:1, 2차에는 잰 크기를 px 로 고정해
         뷰어가 크기를 아는 상자 안에서만 이미지·라벨을 배치하게 한다."""
         sz = self.next_size()
@@ -391,6 +404,14 @@ class Deck:
         if not aid or aid not in ASSETS:
             return f'<div class="box fig" style="background:#E6E8E5;{dim}{style}"><p class="cap">[이미지 {esc(aid)}]</p></div>'
         kind = self.kind(aid)
+        if W and kind.startswith("photo"):
+            # 사진 상자를 사진 비율에 꼭 맞춘다: 남는 쪽에 생기던 다른 톤의 띠(사각형 경계)를 없앤다
+            r0 = self.ratio(aid)
+            if W / H > r0 * 1.01:
+                W = int(round(H * r0))
+            elif W / H < r0 / 1.01:
+                H = int(round(W / r0))
+            dim = f"flex:none;width:{W}px;height:{H}px;"
         if pad is None:
             pad = 0 if kind.startswith("photo") else (28 if kind in ("law", "vector_mark", "vector_dark") else 16)
         if W:
@@ -408,7 +429,8 @@ class Deck:
                 dw, dh = iw, iw / r
             ox, oy = pad + (iw - dw) / 2, pad + (ih - dh) / 2
             d = int(max(64, dw * 0.1))
-            for no, nx, ny in marks:
+            for k, (no, nx, ny) in enumerate(marks):
+                no = MARK_LETTERS[k]
                 cx, cy = ox + nx * dw, oy + ny * dh
                 ring += (f'<div style="position:absolute;left:{cx - d / 2:.0f}px;top:{cy - d / 2:.0f}px;width:{d}px;height:{d}px;'
                          f'border:5px solid #C9A13E;border-radius:{d // 2}px;box-sizing:border-box"></div>'
@@ -416,7 +438,7 @@ class Deck:
                          f'border-radius:20px;background:#C9A13E;color:#1E2823;font-size:24px;font-weight:800;line-height:40px;'
                          f'text-align:center">{no}</p>')
         return (f'<div class="box fig" style="background:{self.bg(aid)};padding:{pad}px;{dim}{style}">'
-                f'<img src="{self.src(aid)}" alt="{esc(ASSETS[aid][2])}" style="{isz}object-fit:{fit}">{ring}{self.tag(aid)}</div>')
+                f'<img src="{self.src(aid)}" alt="{esc(ASSETS[aid][2])}" style="{isz}object-fit:{fit}">{ring}{self.tag(aid) if tag else ""}</div>')
 
     # ── 공통 머리·꼬리 ──
     def top(self, s):
@@ -465,13 +487,17 @@ class Deck:
                         for p in pts[:3])
         return f'<div class="row3" style="grid-template-columns:repeat({min(3, len(pts))},1fr)">{items}</div>'
 
-    def legend(self, callouts, horizontal=False, numbered=False):
+    def legend(self, callouts, horizontal=False, marks=None):
+        """그림 아래 범례. marks 가 있으면 그림 위 고리와 같은 알파벳(A·B…)을 그 줄 앞에 붙인다."""
         if not callouts:
             return ""
+        letter = {no: MARK_LETTERS[k] for k, (no, _x, _y) in enumerate(marks or [])}
         st = f' style="display:grid;grid-template-columns:repeat({min(3, len(callouts))},1fr);gap:8px 24px"' if horizontal else ""
-        return f'<div class="legend"{st}>' + "".join(
-            f'<p><b>{(CIRCLED[i] + " ") if numbered else ""}{esc(c.get("label"))}</b> · {esc(c.get("text"))}</p>'
-            for i, c in enumerate(callouts[:5])) + '</div>'
+        rows = []
+        for i, c in enumerate(callouts[:5]):
+            pre = f'<span style="color:#9A7520">{letter[i + 1]}</span> ' if (i + 1) in letter else ""
+            rows.append(f'<p><b>{pre}{esc(c.get("label"))}</b> · {esc(c.get("text"))}</p>')
+        return f'<div class="legend"{st}>' + "".join(rows) + '</div>'
 
     def panel(self, aid, width, src_note=None, caption=None):
         """오른쪽 전면 패널. 캡션·출처는 패널 아래쪽 띠에, AI 라벨은 오른쪽 위에 얹는다."""
@@ -492,15 +518,21 @@ class Deck:
         return (f'<div class="panel" style="width:{width}px;background:{self.bg(aid)};{padcss};box-sizing:border-box">'
                 f'<img src="{self.src(aid)}" alt="{esc(ASSETS[aid][2])}" style="object-fit:{fit}">{tag}</div>')
 
-    def wide_figure(self, aid, caption=None, callouts=None, footnote=""):
+    def wide_figure(self, aid, caption=None, callouts=None, footnote="", points=None):
         """오른쪽 그림 칸: 그림 상자(flex:1) + 범례 + 캡션 + 법령 출처(각주에 이미 있으면 생략)."""
         caption = self.cap_text(aid, caption)
         cap = f'<p class="cap">{esc(caption)}</p>' if caption else ""
         note = None if "별도" in str(footnote or "") else LAW_SRC.get(aid)
         src = f'<p class="cap" style="color:#7C837D">{esc(note)}</p>' if note else ""
         marks = self.marks_for(aid, callouts)
+        leg = self.legend(callouts, horizontal=True, marks=marks)
+        if callouts and not marks and points:
+            heads = [str(p.get("head", "")) for p in points]
+            dup = sum(1 for c in callouts if any(str(c.get("label", "")) and (str(c.get("label")) in h or h in str(c.get("label"))) for h in heads if h))
+            if dup >= max(1, len(callouts) - 1):
+                leg = ""  # 왼쪽 요점과 같은 말이면 그림을 크게 두고 범례는 뺀다
         return (f'<div class="col" style="flex:1;min-width:0;gap:12px">{self.fig(aid, marks=marks)}'
-                f'{self.legend(callouts, horizontal=True, numbered=bool(marks))}{cap}{src}</div>')
+                f'{leg}{cap}{src}</div>')
 
     # ── 레이아웃 ──
     def L_cover(self, s):
@@ -520,7 +552,7 @@ class Deck:
         return (f'<section id="{s["id"]}" class="dk">{panel}'
                 f'<div style="width:{1664 - pw - 56}px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:26px">'
                 f'<p class="cv-cat">육군 부사관 정복 디자인 제안 공모전 · {self.mark} {esc(self.cat)} 부문</p>'
-                f'<h1 style="font-size:76px">{esc(self.d.get("deck_title") or s.get("title", ""))}</h1>'
+                f'<h1 style="font-size:76px">{cover_title(self.d.get("deck_title") or s.get("title", ""), 1664 - pw - 56, 76)}</h1>'
                 f'{sub_html}'
                 f'<div class="rule"></div>'
                 f'<p class="cv-claim">{esc(claim)}</p>'
@@ -532,7 +564,8 @@ class Deck:
         rows = []
         for r in (s.get("rows") or [])[:4]:
             cls = lab.get(str(r.get("label", "")).strip(), "c-fix")
-            rows.append(f'<div class="sum-row"><p class="lb chip {cls}">{esc(r.get("label"))}</p>'
+            shown = "현재" if str(r.get("label", "")).strip() == "지금" else r.get("label")
+            rows.append(f'<div class="sum-row"><p class="lb chip {cls}">{esc(shown)}</p>'
                         f'<p class="tx">{esc(r.get("text"))}</p></div>')
         return f'<div class="sum-rows">{"".join(rows)}</div>'
 
@@ -563,11 +596,11 @@ class Deck:
         r = self.ratio(aid)
         cap = f'<p class="cap">{esc(s["image_caption"])}</p>' if s.get("image_caption") else ""
         # 가로로 긴 그림·법령 도형 → 제목은 전체 폭, 아래를 글(왼쪽)과 그림(오른쪽)으로 나눈다
-        if aid in ASSETS and r >= 1.15:
-            lw = 700 if r < 1.9 else 640
+        if aid in ASSETS and (r >= 1.15 or not kind.startswith("photo")):
+            lw = 860 if r < 1.15 else (700 if r < 1.9 else 640)
             return (f'<section id="{s["id"]}">' + self.head(s)
                     + f'<div class="body"><div class="col" style="flex:0 0 {lw}px;gap:26px">{self.points(s.get("points"))}</div>'
-                    + self.wide_figure(aid, s.get("image_caption"), s.get("callouts"), s.get("footnote")) + '</div>'
+                    + self.wide_figure(aid, s.get("image_caption"), s.get("callouts"), s.get("footnote"), s.get("points")) + '</div>'
                     + self.fn(s) + self.foot() + self.aside(s) + '</section>')
         # 세로 사진·도안 → 오른쪽 전면 패널
         pw = 800 if kind.startswith("photo") else 820
@@ -596,11 +629,11 @@ class Deck:
     def L_compare(self, s):
         L, R = s.get("left") or {}, s.get("right") or {}
 
-        def side(d, cls):
+        def side(d, cls, tag=True):
             lb = f'<p class="chip {cls}" style="align-self:flex-start">{esc(d.get("label"))}</p>'
             img = CROP_FOR_COMPARE.get(d.get("image"), d.get("image"))
             if img:
-                body = self.fig(img)
+                body = self.fig(img, tag=tag)
                 capt = self.cap_text(img, d.get("caption"))
                 cap = f'<p class="cap">{esc(capt)}</p>' if capt else ""
             else:
@@ -621,6 +654,8 @@ class Deck:
         li = CROP_FOR_COMPARE.get(L.get("image"), L.get("image"))
         ri = CROP_FOR_COMPARE.get(R.get("image"), R.get("image"))
         both_img = bool(li) and bool(ri)
+        # 사진 두 장이면 왼쪽 사진의 AI 표시는 빼고 오른쪽 위에 한 번만
+        ltag = not (both_img and self.kind(li).startswith("photo") and self.kind(ri).startswith("photo"))
         if both_img and not (self.ratio(li) >= 2.2 and self.ratio(ri) >= 2.2):
             fl = max(0.62, min(1.7, self.ratio(li) * 1.08))
             fr = max(0.62, min(1.7, self.ratio(ri) * 1.08))
@@ -628,11 +663,11 @@ class Deck:
             cols = f"{fl:.2f}fr 64px {fr:.2f}fr" + (" 560px" if pts else "")
             ptcol = f'<div class="col" style="justify-content:center;padding-left:40px">{self.points(pts)}</div>' if pts else ""
             return (f'<section id="{s["id"]}">' + self.head(s)
-                    + f'<div class="body col"><div class="cmp" style="grid-template-columns:{cols}">{side(L, lcls)}<div class="mid"><p>→</p></div>{side(R, "c-fix")}{ptcol}</div></div>'
+                    + f'<div class="body col"><div class="cmp" style="grid-template-columns:{cols}">{side(L, lcls, ltag)}<div class="mid"><p>→</p></div>{side(R, "c-fix")}{ptcol}</div></div>'
                     + self.fn(s) + self.foot() + self.aside(s) + '</section>')
         return (f'<section id="{s["id"]}">' + self.head(s)
                 + f'<div class="body col" style="gap:30px">'
-                f'<div class="cmp">{side(L, lcls)}<div class="mid"><p>→</p></div>{side(R, "c-fix")}</div>'
+                f'<div class="cmp">{side(L, lcls, ltag)}<div class="mid"><p>→</p></div>{side(R, "c-fix")}</div>'
                 + self.minis(s.get("points")) + '</div>'
                 + self.fn(s) + self.foot() + self.aside(s) + '</section>')
 
@@ -772,7 +807,7 @@ class Deck:
         pair = s.get("image_pair")
         if pair:
             right = (f'<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;min-width:0">'
-                     f'<div class="col" style="gap:12px">{self.fig(CROP_FOR_PAIR.get(pair.get("left"), pair.get("left")))}'
+                     f'<div class="col" style="gap:12px">{self.fig(CROP_FOR_PAIR.get(pair.get("left"), pair.get("left")), tag=False)}'
                      f'<p class="cap" style="text-align:center">{esc(pair.get("left_label"))}</p></div>'
                      f'<div class="col" style="gap:12px">{self.fig(CROP_FOR_PAIR.get(pair.get("right"), pair.get("right")))}'
                      f'<p class="cap" style="text-align:center;color:#1E2823;font-weight:700">{esc(pair.get("right_label"))}</p></div></div>')

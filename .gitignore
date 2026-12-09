@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+# 도식 부품 점검용 미리보기(생성물)
+design/v5/_preview_*.svg
+# 보고서 사이트 빌드 결과(게시용 사본)
+proposal/v5_options/site/
