@@ -1,4 +1,4 @@
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from gen_options_v5 import *  # noqa: E402,F401,F403
 from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 들어오지 않는다)
@@ -164,19 +164,26 @@ def fig_4A_accumulate():
 # 보인다는 검토가 있어 굴곡 1.5번의 가는 물결선으로 바꿨다. 화살표는 칸 아래 단계 이름 줄(임관 → 10년 → …)에 둔다.
 MS_STEPS = (("임관", 1, False, 0), ("10년", 2, False, 10), ("20년", 3, False, 20), ("30년", 3, True, 30))
 MS_TOP = (114, 188)              # 어깨 조각(재킷 좌표 y): 견장대(창 안에서 약 122~178) + 위아래 여유
-MS_BOT = (314, 382)              # 가슴 조각: 이름표(324~336) · 휘장(337~361) · 주머니 뚜껑 단추(360~376)
-MS_XC = TAG[0] - 3               # 창 가운데 x. 이름표·휘장 가운데(394.5)와 계급장 자리(t=48, x ≈ 394.5)는 한 세로줄.
-                                 # 3만큼 왼쪽으로 옮긴 것은 창 오른쪽 끝에 견장대 단추(x 429~443)가 금색 조각으로 걸리지 않게
+MS_BOT = (314, 382)              # 가슴 조각: 이름표(326~338) · 휘장(341~361, 30년 363.5) · 주머니 뚜껑 단추(365~377)
+MS_XC = TAG[0] - 3               # 어깨 창 가운데 x(391.5). 창 오른쪽 끝(429)에 견장대 단추(x 429~443)가 금색 조각으로 걸리지 않게
+# 가슴은 3E_service_badge(svc3e.py, 독립 검토 뒤 고침)와 같은 자리로 맞춘다: 이름표·휘장·뚜껑 단추를 주머니 가운데 한 세로축
+# (x 400)에. 이름표는 svc3e TAG3 = (400, 332, 46, 12)(폭 46 = 라펠 선과 약 1.2 띄움), 휘장은 이름표 아래 3 띄워 뚜껑 윗선(340)
+# 바로 아래 뚜껑 위, 뚜껑 단추는 svc3e처럼 r 6(실물 약 19mm)으로 줄인다. 가슴 창은 이 축(400)에 가운데를 맞추고, 어깨 창은
+# 위 MS_XC 그대로 둔다(두 조각 사이는 '생략' 띠라 가로 8.5 어긋남은 보이지 않는다). 계급장은 어깨 창 가운데에 두어 화면에서
+# 휘장과 한 세로줄이 되게 한다.
+MS_TAG = (400, 332, 46, 12)      # svc3e.py TAG3와 같은 값(옮겨 적음)
+MS_XC_C = MS_TAG[0]              # 가슴 창 가운데 x
 MS_BREAK = 22                    # 생략 띠 높이(px)
 MS_WAVE = (6, 1.5)               # 생략 물결선: 반 높이(px), 칸 폭 안 굴곡 수(주기)
 MS_RANK = .21                    # 견장대 위 계급장 배율: 잎 끝까지 폭 약 25 < 견장대 안쪽 폭 약 27(30 - 금 테)
-MS_RANK_T = 48                   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로 48px(1B 슬라이드의 46px과 비슷, 단추 쪽)
+MS_RANK_T = (440 - MS_XC) * math.hypot(126, 42) / 126   # 계급장 자리: 견장대 칼라 쪽 끝에서 어깨 쪽으로 약 51(어깨 창 가운데)
 MM = .76                         # 재킷 도식 1mm(px). jacket_front() 주석의 1cm ≈ 7.6px
-MS_BADGE_D, MS_BADGE_GAP = 20, 3.0   # svc3e.py(3E_service_badge)와 같은 값: 휘장 지름(재킷 좌표, 10·20년), 이름표 아래 틈
-MS_BADGE_GAP_30 = 1.5           # 30년(지름 22.5)은 이름표와의 틈을 1.5로: 3이면 아래 뚜껑 단추(금색)에 닿아 한 덩어리로 보였다
-                                 # (이름표·단추와 각각 약 1.3~1.5 띄움. 이름표와 단추 사이가 24.5뿐이라 더 띄울 수 없다)
-MS_BTN = (400, 368, 8.2)         # 가슴 주머니 뚜껑 단추(jacket_front: 가운데 400·368, 반지름 7.5 + 테): 반투명 검정으로 눌러
-                                 # 바로 위 휘장보다 눈에 덜 띄게(검토: 크기·금색이 비슷해 휘장으로 잘못 보임). 모양·자리는 그대로
+MS_BADGE_D, MS_BADGE_GAP = 20, 3.0   # svc3e.py와 같은 값: 휘장 지름(재킷 좌표, 10·20년, 30년은 36/32배), 이름표 아래 틈(모든 단계)
+MS_BTN_RE = re.compile(r'<circle cx="400" cy="368" r="7\.5" ([^>]*)/>')   # jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추
+MS_BTN = (400, 371, 6)           # 새 단추(가운데 x·y, 반지름): svc3e와 같은 r 6. 가운데는 svc3e(370)보다 1 아래 — 30년 휘장(아래 끝
+                                 # 363.5)과 1.5 띄우려고(370이면 0.5로 붙어 한 덩어리로 보인다). 뚜껑 아래 끝과도 4.5 남음
+MS_BTN_DIM = .35                 # 단추 위 반투명 검정: 네 칸 모두 같은 금색 단추가 은색 10년 휘장·임관 빈자리보다 먼저 보여(검토)
+                                 # 조금만 눌러 휘장이 앞에 서게 한다(금 단추로는 읽힘). 모양·자리는 그대로
 MS_WIN_BG = "#EEF1ED"            # 어깨 조각 바탕(어깨선 위 = 재킷 밖)
 MS_BREAK_LINE = "#9AA09B"        # 생략 물결선(svc3e 화살표와 같은 회색)
 
@@ -236,12 +243,15 @@ def fig_4A_milestones():
         defs += d
         top = (f'<g clip-path="url(#{uid}S)"><rect x="{x:.1f}" y="{WY}" width="{CW:.1f}" height="{h1 + wa + 1:.1f}" '
                f'fill="{MS_WIN_BG}"/>{body}{strap_rank(Ja, sc, n, star_)}</g>')
-        # 가슴 조각: 이름표 + 3E 근속 휘장(검정 바탕: 팔과 몸판 사이 틈이 희게 보이지 않게)
-        d, body, J = jacket_win(uid + "b", (MS_XC - half, MS_BOT[0] - ext, MS_XC + half, MS_BOT[1]), sc, (x, y2 - wa), **jk)
+        # 가슴 조각: 이름표 + 3E 근속 휘장(검정 바탕: 팔과 몸판 사이 틈이 희게 보이지 않게). 창은 주머니 가운데 축(400)에 맞춤
+        d, body, J = jacket_win(uid + "b", (MS_XC_C - half, MS_BOT[0] - ext, MS_XC_C + half, MS_BOT[1]), sc, (x, y2 - wa), **jk)
         defs += d
-        cx_, cy_ = J(MS_BTN[0], MS_BTN[1])
-        inner = [body, f'<circle cx="{cx_:.1f}" cy="{cy_:.1f}" r="{MS_BTN[2] * sc:.1f}" fill="{BLACK}" opacity=".55"/>']
-        tag, (tx0, ty0, tx1, ty1) = name_tag(J, *TAG, sw=round(2 * k, 2))
+        bxc, byc, br = MS_BTN
+        body, nb = MS_BTN_RE.subn(lambda m: f'<circle cx="{bxc}" cy="{byc}" r="{br}" {m.group(1)}/>'
+                                            f'<circle cx="{bxc}" cy="{byc}" r="{br + .6}" fill="{BLACK}" opacity="{MS_BTN_DIM}"/>', body)
+        assert nb == 1, "jacket_front()의 착용자 오른쪽 가슴 뚜껑 단추를 찾지 못함"
+        inner = [body]
+        tag, (tx0, ty0, tx1, ty1) = name_tag(J, *MS_TAG, sw=round(2 * k, 2))
         inner.append(tag)
         # 이름 자리: 글자 대신 짧은 회색 선 3개(svc3e 가슴 확대와 같은 표현, 배율만 맞춤)
         tcy, seg, gp, th = (ty0 + ty1) / 2, 24 * k, 13 * k, 5.8 * k
@@ -249,14 +259,13 @@ def fig_4A_milestones():
         for q in range(3):
             inner.append(f'<rect x="{sx + q * (seg + gp):.1f}" y="{tcy - th / 2:.1f}" width="{seg:.1f}" height="{th:.1f}" '
                          f'rx="{th / 2:.1f}" fill="{NAME_DASH}"/>')
-        bx, by = J(TAG[0], TAG[1] + TAG[3] / 2 + MS_BADGE_GAP + MS_BADGE_D / 2)   # 이름표 바로 아래 가운데
+        bx, by = J(MS_TAG[0], MS_TAG[1] + MS_TAG[3] / 2 + MS_BADGE_GAP + MS_BADGE_D / 2)   # 이름표 바로 아래 가운데
         if yrs:
             dd = MS_BADGE_D * (36 / 32 if yrs == 30 else 1)                      # 30년은 한 단계 크게(36/32)
-            gap = MS_BADGE_GAP if yrs < 30 else MS_BADGE_GAP_30
-            bx, by = J(TAG[0], TAG[1] + TAG[3] / 2 + gap + dd / 2)
+            bx, by = J(MS_TAG[0], MS_TAG[1] + MS_TAG[3] / 2 + MS_BADGE_GAP + dd / 2)   # 위 끝은 모든 단계에서 같은 높이
             inner.append(f'<g transform="translate({bx:.1f},{by:.1f})">{svc_badge(yrs, dd * sc)}</g>')
-        else:                                       # 임관: 아직 빈자리
-            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{MS_BADGE_D * sc / 2:.1f}" fill="none" stroke="#FFFFFF" '
+        else:                                       # 임관: 아직 빈자리. 가운데는 휘장과 같고 반지름만 1 줄여 뚜껑 윗선에 닿지 않게(검토)
+            inner.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{(MS_BADGE_D / 2 - 1) * sc:.1f}" fill="none" stroke="#FFFFFF" '
                          f'stroke-opacity=".85" stroke-width="{3 * k:.1f}" stroke-dasharray="{5 * k:.1f} {4.4 * k:.1f}"/>')
         bot = (f'<g clip-path="url(#{uid}C)"><rect x="{x:.1f}" y="{y2 - wa - 1:.1f}" width="{CW:.1f}" height="{h2 + wa + 2:.1f}" '
                f'fill="{BLACK}"/>{"".join(inner)}</g>')
@@ -274,7 +283,7 @@ def fig_4A_milestones():
     g.append(f'<rect x="{M}" y="{by0}" width="{W - 2 * M}" height="{bh}" rx="16" fill="#F4F6F3"/>')
     base_y = round(by0 + bh / 2 + 10, 1)
     g.append(text(M + 28, base_y, "계급장은 진급 때 · 근속 휘장은 근속기장 받는 날 · 가족이 달아 줌", 28, 700, INK))
-    g.append(text(W - M - 28, base_y, "계급은 예시", 26, 700, "#4C524D", "end"))
+    g.append(text(W - M - 28, base_y, "계급은 예시", 26, 700, "#3E4440", "end"))   # 보고서 크기에서 연해 보이지 않게(검토)
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
