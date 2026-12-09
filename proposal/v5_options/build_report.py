@@ -3,7 +3,10 @@
 
   python3 proposal/v5_options/build_report.py
     읽음: proposal/v5_options/options.json, proposal/v5_options/img/<key>.(jpg|png)
-    씀:   proposal/v5_options/site/index.html, site/img/*  (아티팩트로 그대로 게시)
+    씀:   proposal/v5_options/site/index.html, site/img/<key>.webp  (아티팩트로 그대로 게시)
+
+site/img에는 웹용 사본만 쓴다: 폭 1600px 이하(비율 유지), WebP(품질 88, method 6), 이름은 원본과 같은 stem.
+원본 img/는 건드리지 않는다. Pillow나 WebP 지원이 없으면 원본을 그대로 복사한다.
 
 부문 절 순서: 지금은·문제는 → 원칙 상자(box) → 옵션 카드 → 뺀 후보(dropped) → 함께 비교해 볼 그림 → 정해 주실 것 → 출처.
 """
@@ -14,14 +17,17 @@ import re
 import shutil
 from datetime import date
 
-try:  # 그림 가로세로 비율(세로로 긴 그림은 틀을 키움)과 width/height 속성용. 없으면 기본 틀만 쓴다.
-    from PIL import Image as _PIL
+try:  # 그림 비율·width/height 속성과 웹용 사본(WebP)용. 없으면 기본 틀과 원본 복사만 쓴다.
+    from PIL import Image as _PIL, ImageOps as _PILOps, features as _PILF
 except Exception:  # pragma: no cover
-    _PIL = None
+    _PIL = _PILOps = _PILF = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "site")
 IMG_SRC = os.path.join(HERE, "img")
+WEB_MAX_W = 1600  # site/img 사본의 최대 폭(px). 확대 보기 창(최대 1500px)에도 충분하다.
+WEBP_Q = 88
+WEBP_OK = bool(_PIL and _PILF and _PILF.check("webp"))
 
 PROBLEMS = {
     1: "장교와 같은 옷 → 부사관다움",
@@ -67,12 +73,13 @@ _DIM = {}
 
 
 def img_dim(fn):
+    """원본 그림의 (폭, 높이). EXIF 회전(5~8)이 있으면 바꿔서, 브라우저가 보이는 방향으로."""
     if fn not in _DIM:
         wh = None
         if _PIL is not None:
             try:
                 with _PIL.open(os.path.join(IMG_SRC, fn)) as im:
-                    wh = im.size
+                    wh = im.size[::-1] if im.getexif().get(0x0112) in (5, 6, 7, 8) else im.size
             except Exception:
                 wh = None
         _DIM[fn] = wh
@@ -84,9 +91,46 @@ def is_tall(fn):
     return bool(wh) and wh[1] > wh[0] * 1.2
 
 
+def web_name(fn):
+    """site/img 안의 이름: WebP를 쓸 수 있으면 같은 stem의 .webp, 아니면 원본 이름."""
+    return os.path.splitext(fn)[0] + ".webp" if WEBP_OK else fn
+
+
+def web_src(fn):
+    return f"img/{e(web_name(fn))}"
+
+
+def fit_w(wh):
+    """웹용 사본 크기: 폭이 WEB_MAX_W보다 크면 비율을 지켜 줄인다(원본 복사일 때는 그대로)."""
+    w, h = wh
+    if WEBP_OK and w > WEB_MAX_W:
+        return WEB_MAX_W, max(1, round(h * WEB_MAX_W / w))
+    return w, h
+
+
 def wh_attr(fn):
     wh = img_dim(fn)
-    return f' width="{wh[0]}" height="{wh[1]}"' if wh else ""
+    if not wh:
+        return ""
+    w, h = fit_w(wh)
+    return f' width="{w}" height="{h}"'
+
+
+def write_web(fn, dst_dir):
+    """img/<fn> → site/img/<web_name(fn)>: 폭을 줄이고(LANCZOS) WebP로 쓴다. 원본은 그대로 둔다."""
+    src, dst = os.path.join(IMG_SRC, fn), os.path.join(dst_dir, web_name(fn))
+    if not WEBP_OK:
+        shutil.copy2(src, dst)
+        return
+    with _PIL.open(src) as im0:
+        icc = im0.info.get("icc_profile")
+        im = _PILOps.exif_transpose(im0)
+        alpha = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+        im = im.convert("RGBA" if alpha else "RGB")
+        size = fit_w(im.size)
+        if size != im.size:
+            im = im.resize(size, _PIL.Resampling.LANCZOS)
+        im.save(dst, "WEBP", quality=WEBP_Q, method=6, **({"icc_profile": icc} if icc else {}))
 
 
 def stars(n):
@@ -103,7 +147,7 @@ def zrow(fn, cap, photo):
     """그림 아래 작은 줄: AI 표시와 '크게 보기' 단추. 그림 위에는 아무것도 덮지 않는다."""
     zc = e(zcap(cap, photo))
     ai = '<span class="ai">AI 콘셉트 이미지</span>' if photo else ""
-    return (f'<span class="zrow">{ai}<button type="button" class="zoom zlink" data-src="img/{e(fn)}" data-cap="{zc}" '
+    return (f'<span class="zrow">{ai}<button type="button" class="zoom zlink" data-src="{web_src(fn)}" data-cap="{zc}" '
             f'aria-label="크게 보기: {e(cap)}">크게 보기</button></span>')
 
 
@@ -118,9 +162,9 @@ def img_block(im, used):
         return f'<figure class="ph"><div class="noimg">그림 준비 중</div><figcaption>{cap}{nt}</figcaption></figure>'
     used.add(fn)
     cls = ("photo" if ai else "vec") + (" tall" if is_tall(fn) else "")
-    return (f'<figure class="{cls}"><button type="button" class="frame zoom" data-src="img/{e(fn)}" '
+    return (f'<figure class="{cls}"><button type="button" class="frame zoom" data-src="{web_src(fn)}" '
             f'data-cap="{e(zcap(im.get("caption"), ai))}" aria-label="크게 보기: {cap}">'
-            f'<img src="img/{e(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
+            f'<img src="{web_src(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
             f'<figcaption>{cap}{nt}{zrow(fn, im.get("caption"), ai)}</figcaption></figure>')
 
 
@@ -210,9 +254,9 @@ def compare_block(c, used):
         used.add(fn)
         cap, note = e(im.get("caption")), im.get("note") or ""
         photo = im.get("kind", "photo") == "photo"
-        figs.append(f'<figure class="cf"><button type="button" class="frame zoom" data-src="img/{e(fn)}" '
+        figs.append(f'<figure class="cf"><button type="button" class="frame zoom" data-src="{web_src(fn)}" '
                     f'data-cap="{e(zcap(im.get("caption"), photo))}" aria-label="크게 보기: {cap}">'
-                    f'<img src="img/{e(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
+                    f'<img src="{web_src(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
                     f'<figcaption><b>{cap}</b>{"<span>" + t(note) + "</span>" if note else ""}'
                     f'{zrow(fn, im.get("caption"), photo)}</figcaption></figure>')
     if not figs:
@@ -239,7 +283,7 @@ def thumb(o, used):
     if fn:
         used.add(fn)
         tall = ' class="tall"' if is_tall(fn) else ""
-        pic = f'<img src="img/{e(fn)}" alt=""{wh_attr(fn)}{tall} loading="lazy">'
+        pic = f'<img src="{web_src(fn)}" alt=""{wh_attr(fn)}{tall} loading="lazy">'
     else:
         pic = '<span class="noimg">그림 준비 중</span>'
     rec = " is-rec" if o.get("recommended") else ""
@@ -499,14 +543,18 @@ document.getElementById('lbx').addEventListener('click',()=>lb.close());
 lb.addEventListener('click',ev=>{{if(ev.target===lb)lb.close()}});
 }}</script>
 </body></html>'''
-    os.makedirs(os.path.join(SITE, "img"), exist_ok=True)
-    for fn in os.listdir(os.path.join(SITE, "img")):
-        if fn not in used:
-            os.remove(os.path.join(SITE, "img", fn))
-    for fn in used:
-        shutil.copy2(os.path.join(IMG_SRC, fn), os.path.join(SITE, "img", fn))
+    site_img = os.path.join(SITE, "img")
+    os.makedirs(site_img, exist_ok=True)
+    keep = {web_name(fn) for fn in used}
+    for fn in os.listdir(site_img):  # 쓰지 않는 그림과 예전 원본 사본(.png/.jpg)을 지운다.
+        if fn not in keep:
+            os.remove(os.path.join(site_img, fn))
+    for fn in sorted(used):
+        write_web(fn, site_img)
     open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(page)
-    print("site:", os.path.join(SITE, "index.html"), "images:", len(used), "options:", n_opts)
+    n_bytes = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(SITE) for f in fs)
+    print("site:", os.path.join(SITE, "index.html"), "images:", len(used),
+          "(webp)" if WEBP_OK else "(원본 복사)", "options:", n_opts, f"· site {n_bytes / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
