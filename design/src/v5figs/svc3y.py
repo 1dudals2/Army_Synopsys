@@ -568,19 +568,20 @@ def fig_3S_history():
 
 
 # ───────────────────────── 그림 5: 바꿔 다는 법 — 통합형(결정) · 띠 교체형(참고) ─────────────────────────
-def curved_arrow(sx0, sy0, cx_, cy_, tx_, ty_, c=GOLD_D, sw=3.4):
+def curved_arrow(sx0, sy0, cx_, cy_, tx_, ty_, c=GOLD_D, sw=3.4, halo=True):
     """점선 굽은 화살표(cat4.curved_arrow와 같은 모양): (sx0, sy0) → 조절점 (cx_, cy_) → 화살촉 끝 (tx_, ty_).
-    흰 테를 둘러 어두운 옷감 위에서도 보이게."""
+    흰 테를 둘러 어두운 옷감 위에서도 보이게. halo=False면 흰 테 없이(밝은 금색처럼 검정·흰 바탕 둘 다에서 보이는 색과 함께)."""
     dx_, dy_ = tx_ - cx_, ty_ - cy_
     dl = math.hypot(dx_, dy_)
     dx_, dy_ = dx_ / dl, dy_ / dl
     ex, ey = tx_ - dx_ * 15, ty_ - dy_ * 15
     nx_, ny_ = -dy_, dx_
     d = f"M{sx0:.1f},{sy0:.1f} Q{cx_:.1f},{cy_:.1f} {ex:.1f},{ey:.1f}"
-    return (f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="{sw + 3:.1f}" stroke-linecap="round" stroke-opacity=".9"/>'
-            f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{sw}" stroke-dasharray="7 5" stroke-linecap="round"/>'
+    hl = (f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="{sw + 3:.1f}" stroke-linecap="round" stroke-opacity=".9"/>'
+          if halo else "")
+    return (hl + f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{sw}" stroke-dasharray="7 5" stroke-linecap="round"/>'
             f'<path d="M{tx_:.1f},{ty_:.1f} L{ex + nx_ * 8:.1f},{ey + ny_ * 8:.1f} L{ex - nx_ * 8:.1f},{ey - ny_ * 8:.1f} Z" '
-            f'fill="{c}" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>')
+            f'fill="{c}" stroke="{"#FFFFFF" if halo else GOLD_D}" stroke-width="1.4" stroke-linejoin="round"/>')
 
 
 def lifted_medal(years, D, sy=.74):
@@ -628,8 +629,10 @@ def fig_3S_how_swap():
              f'stroke-width="2.4" stroke-dasharray="5 4"/>')
     my = 154                                                # 빼 든 장식(15년) 가운데
     g.append(f'<g transform="translate({SX},{my})">{lifted_medal(15, D)}</g>')
-    g.append(curved_arrow(SX - D / 2 - 10, byc - 18, SX - D * 1.25, (my + byc) / 2, SX - D / 2 - 8, my + 8))   # 빼고(위로)
-    g.append(curved_arrow(SX + D / 2 + 10, my + 8, SX + D * 1.25, (my + byc) / 2, SX + D / 2 + 8, byc - 18))   # 끼움(아래로)
+    g.append(curved_arrow(SX - D / 2 - 10, byc - 18, SX - D * 1.25, (my + byc) / 2, SX - D / 2 - 8, my + 8,
+                          GOLD_P, halo=False))   # 빼고(위로) — 흰 테 없이 금색(검정 소매 위에서 흰 선이 거칠어 보여서)
+    g.append(curved_arrow(SX + D / 2 + 10, my + 8, SX + D * 1.25, (my + byc) / 2, SX + D / 2 + 8, byc - 18,
+                          GOLD_P, halo=False))   # 끼움(아래로)
     LX = 404
     g.append(text(LX, my + 10, "3년마다 가운데", 28, 800, INK))
     g.append(text(LX, my + 48, "정근장만 빼고 끼움", 28, 800, INK))
@@ -641,16 +644,16 @@ def fig_3S_how_swap():
     d10, gp = 29, 4.2
     for i, yv in enumerate(STEPS):
         cxm = LX + d10 / 2 + i * (d10 + gp) + (d10 * RING / 2 if yv == 30 else 0)
-        g.append(f'<g transform="translate({cxm:.1f},{590})">{ornament(yv, d10)}</g>')
-    g.append(note(LX + 166, 664, "30년: 띠 1번 · 정근장 10개", 26, 16))
+        g.append(f'<g transform="translate({cxm:.1f},{610})">{ornament(yv, d10)}</g>')
+    g.append(note(LX + 166, 694, "30년: 띠 1번 · 정근장 10개", 26, 16))   # 오른쪽 '30년' 알약과 같은 높이
     # ── 오른쪽: 띠 교체형(참고) — 작고 흐리게
     RC = 976
     hw2 = text_w("띠 교체형", 28)
-    pw2 = text_w("참고", 24) + 28
+    pw2 = text_w("참고", 26) + 28
     x1 = RC - (hw2 + 12 + pw2) / 2
     g.append(text(x1, 64, "띠 교체형", 28, 800, MUTED))
-    g.append(pill(x1 + hw2 + 12, 62, "참고", "#E4E6E3", MUTED, 24, 14)[0])
-    K2, SX2, SY2 = 1.08, RC, 300
+    g.append(pill(x1 + hw2 + 12, 62, "참고", "#E4E6E3", MUTED, 26, 14)[0])
+    K2, SX2, SY2 = 1.08, RC, 270                           # 오른쪽 묶음을 30 올려 아래 알약을 왼쪽과 같은 높이로
     def holes(yc, bh):
         out = [f'<rect x="-10" y="{yc - bh / 2:.1f}" width="220" height="{bh:.1f}" fill="none" stroke="#FFFFFF" '
                f'stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="5 5"/>']
@@ -663,14 +666,14 @@ def fig_3S_how_swap():
     bw2 = 200 * K2 + 30
     lb = band_tier(-bw2 / 2, bw2 / 2, 0, bh2 * K2, 12)
     defs += f'<clipPath id="hsRb"><rect x="{-bw2 / 2:.1f}" y="{-bh2 * K2 / 2:.1f}" width="{bw2:.1f}" height="{bh2 * K2:.1f}" rx="6"/></clipPath>'
-    lifted = (f'<g transform="translate({RC + 18},{178}) rotate(-7)"><rect x="{-bw2 / 2 + 3:.1f}" y="{-bh2 * K2 / 2 + 5:.1f}" '
+    lifted = (f'<g transform="translate({RC + 18},{148}) rotate(-7)"><rect x="{-bw2 / 2 + 3:.1f}" y="{-bh2 * K2 / 2 + 5:.1f}" '
               f'width="{bw2:.1f}" height="{bh2 * K2:.1f}" rx="6" fill="#000000" fill-opacity=".18"/>'
               f'<g clip-path="url(#hsRb)">{lb}</g></g>')
     g.append(f'<g opacity=".7">{body2}{lifted}'
-             f'{curved_arrow(RC - 70, byc2 - 6, RC - 150, 236, RC - 86, 196, MUTED)}</g>')
-    g.append(text(RC, 640, "3년마다 양 소매 띠를", 26, 700, MUTED, "middle"))
-    g.append(text(RC, 676, "뜯고 다시 박음", 26, 700, MUTED, "middle"))
-    g.append(note(RC, 724, "30년: 박음질 10번 · 옷감 상함", 26, 16))
+             f'{curved_arrow(RC - 70, byc2 - 6, RC - 150, 206, RC - 86, 166, MUTED)}</g>')
+    g.append(text(RC, 610, "3년마다 양 소매 띠를", 26, 700, MUTED, "middle"))
+    g.append(text(RC, 646, "뜯고 다시 박음", 26, 700, MUTED, "middle"))
+    g.append(note(RC, 694, "30년: 박음질 10번 · 옷감 상함", 26, 16))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 

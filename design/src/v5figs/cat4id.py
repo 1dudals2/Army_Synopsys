@@ -97,8 +97,9 @@ def fig_4M_identity_map():
     defs += d + sd
     g.append(body)
 
-    # 왼쪽 위: 암록 칼라·견장대(육군 상징색) → 화면 왼쪽 견장대 가운데
-    sx, sy = J(377, 157)
+    # 왼쪽 위: 암록 칼라·견장대(육군 상징색) → 화면 왼쪽 견장대 바깥쪽 빈 암록 면(계급장보다 어깨 끝 쪽 —
+    # 계급장 위에 점이 앉으면 오른쪽 '금색 계급장'과 같은 것을 가리키는 것처럼 보임: 검토)
+    sx, sy = J(341, 169)
     g.append(lead([(sx, sy), (LX + 12, 92 - 10)]))
     g.append(stack(LX, 80, "암록 칼라·견장대", "육군 상징색", "end"))
 
@@ -115,10 +116,10 @@ def fig_4M_identity_map():
     defs += c
     g.append(b)
     g.append(stack(lcx, lcy + lr + 46, "팔각 기둥", "군의 중추", "middle"))
-    g.append(stack(lcx, lcy + lr + 126, "무궁화 잎 관", "쌓인 시간", "middle"))
+    g.append(stack(lcx, lcy + lr + 142, "무궁화 잎 관", "쌓인 시간", "middle"))   # 두 묶음 사이를 줄 사이보다 넓게
 
-    # 오른쪽 위: 금색 계급장(명예) → 화면 오른쪽 견장대 계급장
-    gx, gy = J(633, 160)
+    # 오른쪽 위: 금색 계급장·테(명예) → 화면 오른쪽 견장대 계급장 바로 옆 윗금 테(점이 계급장을 덮지 않게: 검토)
+    gx, gy = J(657.7, 152.8)
     g.append(lead([(gx, gy), (RX - 12, 92 - 10)]))
     g.append(stack(RX, 80, "금색 계급장·테", "명예"))
 
@@ -222,22 +223,25 @@ def fig_4S_pillar_meaning():
     t0, t1 = (cx - 228, 34), (cx + 228, 490)
     g.append(f'<rect x="{t0[0]}" y="{t0[1]}" width="{t1[0] - t0[0]}" height="{t1[1] - t0[1]}" rx="28" fill="{BLACK}"/>')
     # 설명선(마크 밑에 깔아 잎 관 뒤로 지나가게): 판 안 = 밝은 선, 판 밖 = 검정 선
-    items = [  # (가리키는 점, 글 쪽, 윗줄, 아랫줄)
-        ((cx + .27 * r, cy - .585 * r), 1, "머리 판", "부대를 떠받침"),
-        ((cx + .20 * r, cy - .12 * r), 1, "팔각 기둥", "군의 중추"),
-        ((cx + .34 * r, cy + .565 * r), 1, "받침 2단", "경험과 노하우"),
-        ((cx - .53 * r - 14, cy - .85 * r + 4), -1, "위가 열린 관", "이어 가는 전통"),
-        ((cx - .19 * r, cy - .10 * r), -1, "팔각 면", "구석구석 살핌"),
-        ((cx - .848 * r, cy + .53 * r), -1, "무궁화 잎 관", "쌓인 시간"),
+    # '팔각 면/구석구석 살핌'은 '팔각 기둥'과 같은 높이·같은 몸통을 가리켜 겹쳐 보여 그림에서 뺐다(뜻은 글에 남김: 검토).
+    items = [  # (가리키는 점, 글 쪽, 윗줄, 아랫줄, 판 밖 설명선 높이 — None이면 점 높이)
+        ((cx + .27 * r, cy - .585 * r), 1, "머리 판", "부대를 떠받침", None),
+        ((cx + .20 * r, cy - .12 * r), 1, "팔각 기둥", "군의 중추", None),
+        ((cx + .34 * r, cy + .565 * r), 1, "받침 2단", "경험과 노하우", None),
+        ((cx, cy - .97 * r), -1, "위가 열린 관", "이어 가는 전통", cy - .85 * r + 4),   # 점 = 위 두 잎 사이 열린 곳
+        ((cx - .848 * r, cy + .53 * r), -1, "무궁화 잎 관", "쌓인 시간", None),
     ]
     under, top_dots, labels = [], [], []
-    for (px, py), side, a, b in items:
+    for (px, py), side, a, b, ly in items:
+        ly = py if ly is None else ly
         ex = t1[0] if side > 0 else t0[0]
         tx = 872 if side > 0 else 328
-        under.append(lead([(px, py), (ex, py)], dot=False, dark=True))
-        labels.append(lead([(ex, py), (tx - 12 * side, py)], dot=False))
+        under.append(lead([(px, py), (ex, ly)], dot=False, dark=True))
+        labels.append(lead([(ex, ly), (tx - 12 * side, ly)], dot=False))
         top_dots.append(dot(px, py))
-        labels.append(stack(tx, py - 8, a, b, "start" if side > 0 else "end"))
+        labels.append(stack(tx, ly - 8, a, b, "start" if side > 0 else "end"))
+    # 초록 글(뜻)이 제안 의미라는 말은 마크 옆에(아래 공식 훈령 상자 안에 두면 네 책무까지 제안처럼 읽힘: 검토)
+    labels.append(text(872, 466, "초록 글씨는 제안 의미", 26, 700, MUTED))
     g += under
     g.append(f'<g transform="translate({cx},{cy})">{wreath_pillar_mark(r)}</g>')
     g += top_dots + labels
@@ -245,7 +249,6 @@ def fig_4S_pillar_meaning():
     by0, bh = 528, 190
     g.append(f'<rect x="24" y="{by0}" width="1152" height="{bh}" rx="18" fill="{BAND_BG}"/>')
     g.append(text(56, by0 + 56, "중추의 네 책무", 30, 800, INK) + text(282, by0 + 56, "부대관리훈령 제16조", 26, 700, MUTED))
-    g.append(text(1144, by0 + 56, "부분의 뜻은 제안 의미", 26, 700, MUTED, "end"))
     chips = ("전투지휘자", "전투기술자", "기능분야 전문가", "부대전통 계승자")
     cw, gap = 258, 18
     x0 = 600 - (4 * cw + 3 * gap) / 2
