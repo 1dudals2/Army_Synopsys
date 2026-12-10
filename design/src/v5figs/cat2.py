@@ -203,6 +203,10 @@ TAG_FILL, TAG_EDGE, TAG_LINE = "#F4F4F2", "#8C938D", "#6F7770"
 PIN_D = 15
 PIN = ((TAG[0] + TAG[2]) / 2, TAG[1] - 7.5 - PIN_D / 2)
 STRAP_TOP_L = ((309.3, 163.8), (435.3, 121.8))     # 화면 왼쪽 견장대 윗선(재킷 좌표): 설명선이 재킷에 들어가는 곳
+# 2B 핀 새 자리 P1(3라운드, place5.py 5B_place_new와 같음): 오른쪽 가슴주머니 뚜껑 가운데 = 뚜껑 윗선(340)과 뚜껑 단추
+# 윗끝(368 − 7.5)의 가운데. 이름표 위(PIN)는 대통령표창 수장을 다는 자리(군 관행)라 2B 그림만 옮긴다. 2A는 PIN 그대로.
+PIN_P1 = ((TAG[0] + TAG[2]) / 2, (340 + 368 - 7.5) / 2)
+assert PIN_P1[1] - PIN_D / 2 > 341 and PIN_P1[1] + PIN_D / 2 < 368 - 7.5 - 1, "P1 핀이 뚜껑 윗선·단추에 닿음"
 
 
 def _lapel_dist(x, y):
@@ -247,10 +251,10 @@ def jacket_badged(uid, crop, scale, badge_svg, tilt=BADGE_TILT, base=BLACK, coll
     return d, body, ((x1 - x0) * scale, (y1 - y0) * scale), to_screen
 
 
-def today_jacket(uid, crop, scale, badge_svg):
-    """지금 흑녹 재킷(칼라·견장대 바탕색, 테 없음) + 이름표 + 가슴 핀(이름표 위)."""
+def today_jacket(uid, crop, scale, badge_svg, pin=PIN):
+    """지금 흑녹 재킷(칼라·견장대 바탕색, 테 없음) + 이름표 + 가슴 핀(기본 이름표 위, 2B는 pin=PIN_P1)."""
     return jacket_badged(uid, crop, scale, badge_svg, base=DEEP, collar=None, strap="plain", strap_edge=None,
-                         spots=[PIN], tag=TAG)
+                         spots=[pin], tag=TAG)
 
 
 def pin_callout(JX, JY, tos, scale, lab_y, gap=5.0):
@@ -274,6 +278,30 @@ def pin_callout(JX, JY, tos, scale, lab_y, gap=5.0):
     g.append(leader(*on, *p_end, DEEP, 6.6))
     g.append(f'<path d="{head}" fill="{DEEP}" stroke="{DEEP}" stroke-width="4" stroke-linejoin="round"/>')
     g.append(leader(*on, *p_end, "#FFFFFF", 2.6))
+    g.append(f'<path d="{head}" fill="#FFFFFF"/>')
+    return "".join(g), (px, py)
+
+
+def pin_callout_elbow(JX, JY, tos, scale, lab_y, pin=PIN_P1, vx=344, gap=5.0):
+    """위 글자(아래 끝 y = lab_y)에서 이름표 왼쪽(재킷 x = vx, 소매 쪽)으로 내려와 핀 높이에서 오른쪽으로 꺾어 핀 왼쪽 끝
+    바로 앞까지 오는 설명선 + 작은 화살촉. P1 핀은 바로 위에 이름표, 바로 아래에 뚜껑 단추가 있어 세로 설명선을 못 쓴다.
+    흰 바탕에서는 회색 선, 재킷 위(견장대 윗선부터)는 몸판색 테 + 흰 선(pin_callout과 같은 방식)."""
+    sx = lambda p: (JX + tos(*p)[0], JY + tos(*p)[1])          # noqa: E731  재킷 좌표 → 화면
+    px, py = sx(pin)
+    x_v = sx((vx, pin[1]))[0]
+    tip = px - PIN_D / 2 * scale - gap                 # 화살촉 끝: 핀 왼쪽 끝에서 gap만큼 왼쪽
+    ah, aw = 12, 7
+    p_lab, corner, p_end = (x_v, lab_y), (x_v, py), (tip - ah + 1, py)
+    cut = seg_cross(p_lab, corner, sx(STRAP_TOP_L[0]), sx(STRAP_TOP_L[1]))
+    on = cut or p_lab
+    head = f"M{tip - ah:.1f},{py - aw:.1f} L{tip - ah:.1f},{py + aw:.1f} L{tip:.1f},{py:.1f} Z"
+    d_on = f"M{on[0]:.1f},{on[1]:.1f} L{corner[0]:.1f},{corner[1]:.1f} L{p_end[0]:.1f},{p_end[1]:.1f}"
+    g = []
+    if cut:
+        g.append(leader(*p_lab, *cut))
+    g.append(f'<path d="{d_on}" stroke="{DEEP}" stroke-width="6.6" fill="none" stroke-linejoin="round"/>')
+    g.append(f'<path d="{head}" fill="{DEEP}" stroke="{DEEP}" stroke-width="4" stroke-linejoin="round"/>')
+    g.append(f'<path d="{d_on}" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linejoin="round"/>')
     g.append(f'<path d="{head}" fill="#FFFFFF"/>')
     return "".join(g), (px, py)
 
@@ -371,21 +399,27 @@ def fig_2B():
     g.append(lines(bx + bs / 2, ly, [("가) 팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
     g.append(lines(sx_ + ss / 2, ly, [("나) 곧은 가지", 28, 800, INK), ("(초안)", 26, 700, MUTED)], gap=36))
 
-    # ② 가슴 핀(이름표 위): 지금 흑녹 재킷. 윗줄 셋(가·나 판, 재킷, 안감 라벨)의 아래 끝을 386에 맞춘다(독립 검토):
-    #    자르기 위 끝을 칼라 꼭대기(재킷 y 약 96) 바로 위 90으로 → 재킷 아래 끝 = 66 + 270 × 1.183 ≈ 386.
+    # ② 가슴 핀(오른쪽 뚜껑 가운데, P1): 지금 흑녹 재킷. 이름표 위는 대통령표창 수장 자리라 옮겼다(3라운드).
+    #    윗줄 셋(가·나 판, 재킷, 안감 라벨)의 아래 끝을 386에 맞춘다(독립 검토): 자르기 위 끝은 칼라 꼭대기(재킷 y 약 96)
+    #    바로 위 90, 아래 끝은 뚜껑 단추·뾰족한 끝(384)이 보이는 400 → 배율 320/310, 재킷 아래 끝 = 66 + 310 × 1.032 = 386.
+    #    가로는 예전 재킷 칸(JX0 ~ 안감 라벨 앞 20px) 가운데에 둔다.
     rp = PIN_D / WP_SPAN
-    crop = (320, 90, 680, 360)
-    JX = sx_ + ss + 20
-    JW = 1176 - 200 - 20 - JX
-    sc = JW / (crop[2] - crop[0])
+    crop = (320, 90, 680, 400)
+    JX0 = sx_ + ss + 20
+    JW0 = 1176 - 200 - 20 - JX0
     JY = TOP
-    d, body, (jw, jh), tos = today_jacket("b2j", crop, sc, wreath_pillar_mark(rp))
+    sc = (TOP + bs - JY) / (crop[3] - crop[1])
+    JX = JX0 + (JW0 - (crop[2] - crop[0]) * sc) / 2
+    d, body, (jw, jh), tos = today_jacket("b2j", crop, sc, wreath_pillar_mark(rp), pin=PIN_P1)
     defs += d
     g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
+    bxs, bys = JX + tos(PIN_P1[0], 368)[0], JY + tos(PIN_P1[0], 368)[1]
+    g.append(f'<circle cx="{bxs:.1f}" cy="{bys:.1f}" r="{8.1 * sc:.1f}" fill="#000" opacity=".35"/>')   # 금 단추를 흐리게(핀이 먼저 보이게)
     lab_y = TOP - 18
-    co, (px, py) = pin_callout(JX, JY, tos, sc, lab_y + 10)
+    co, (px, py) = pin_callout_elbow(JX, JY, tos, sc, lab_y + 10)
     g.append(co)
-    g.append(text(JX, lab_y, "가슴 핀(이름표 위)", 28, 800, INK, "start"))
+    g.append(text(JX, lab_y, "가슴 핀(오른쪽 뚜껑)", 28, 800, INK, "start"))
+    g.append(text(JX + 278, lab_y, "이름표 위 = 표창 수장 자리", 26, 700, MUTED, "start"))
 
     # ③ 안감·행사용 라벨 50×55mm(200×220px): 아래 끝을 가·나 판과 맞추고 글도 가·나 글과 같은 기준선(ly)에
     lx, lw, lh = 1176 - 200, 200, 220
