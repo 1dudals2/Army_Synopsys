@@ -8,6 +8,8 @@ from svcnew import silver_grad  # noqa: E402  (읽기만, svcnew.py는 고치지
 from svcnew import jacket_view as jacket_win  # noqa: E402  (창 자르기 + 목 뒤 칼라 띠 색, 반환 J)
 
 # ④ 역사와 전통(4A·4B·4C·4D) — 토론용 옵션 보고서의 벡터 도식.
+# 4라운드: ④를 4M·4H·4S·4T로 새로 짜면서 4T_ceremony(3년마다 정근장을 끼워 주는 날)를 더했다. 4M·4H·4S는 cat4id.py.
+# 4A·4B·4C·4D 그림은 ④ 본문에서 빠졌지만 파일과 함수는 그대로 둔다(글자 하나 바꾸지 않음).
 #   python3 design/src/v5figs/cat4.py [key ...]   → design/v5/<key>.svg
 # 캔버스 1200×750(보고서 카드 16:10), 흰 바탕, 글자 26px 이상, 그림 안에 제목을 넣지 않는다.
 # 공용 부품(gen_options_v5 등)은 고치지 않고 가져다 쓰기만 한다. 소매 근속 수장·근속 장식(③ 3S)은 svc3y.py,
@@ -290,7 +292,7 @@ T_XS = (210, 990)                                 # 선배 · 받는 사람 소�
 def fig_4T_ceremony():
     from svc3y import (sleeve_close, band_3s, lifted_medal, ornament, defs_3y,  # 읽기만(③ 3S 부품)
                        STEPS, RING, ORN_MM, BAND_MM)
-    from cat3new import note                       # 읽기만(옅은 회색 알약 메모)
+    from cat3new import note, text_w               # 읽기만(옅은 회색 알약 메모 · 대략 글 폭)
     defs = defs_3y()
     g = []
     xs, xr = T_XS
@@ -304,20 +306,26 @@ def fig_4T_ceremony():
     g += [bl, br]
     byc = T_TOP + yc * k                           # 띠 가운데(화면 y)
     D = bh * k * ORN_MM / BAND_MM                  # 소매 위 정근장 지름(화면)
-    g.append(f'<circle cx="{xr}" cy="{byc:.1f}" r="{D / 2:.1f}" fill="none" stroke="#FFFFFF" stroke-opacity=".85" '
-             f'stroke-width="2.4" stroke-dasharray="5 4"/>')
-    # 가운데: 새 정근장(3년) + 끼워 줌 화살표
+    g.append(f'<circle cx="{xr}" cy="{byc:.1f}" r="{D / 2:.1f}" fill="#FFFFFF" fill-opacity=".22" stroke="#FFFFFF" '
+             f'stroke-opacity=".85" stroke-width="2.4" stroke-dasharray="5 4"/>')   # 옅은 흰 면 = 새 정근장이 앉을 자리
+    # 가운데: 새 정근장(3년) + 끼워 줌 화살표(받는 사람 쪽 하나만. 선배 소매에서 나오는 화살표는 '자기 정근장을 떼어 줌'으로
+    # 읽혀 뺐다 — 제미나이 의견. 누가 끼워 주는지는 위 글 '선배 부사관 → 정근장을 끼워 줌 → 3년이 찬 부사관'이 맡는다)
     mx, my, MD = 600, 262, 112
     g.append(f'<g transform="translate({mx},{my})">{lifted_medal(3, MD)}</g>')
-    a0 = (xs + 100 * k + 14, T_TOP + 64)            # 선배 소매 옆(띠보다 위) → 새 정근장(건넴)
-    g.append(curved_arrow(a0[0], a0[1], (a0[0] + mx - MD / 2) / 2, a0[1] - 24, mx - MD / 2 - 14, my - 14))
     e = math.radians(225)                          # 받는 사람 점선 원의 왼쪽 위(원 둘레에서 조금 밖)
-    tx, ty = xr + (D / 2 + 6) * math.cos(e), byc - (D / 2 + 6) * math.sin(-e)
+    tx, ty = xr + (D / 2 + 14) * math.cos(e), byc - (D / 2 + 14) * math.sin(-e)   # 화살촉은 점선 원 밖에서 멈춤
     g.append(curved_arrow(mx + MD / 2 + 14, my - 14, (mx + MD / 2 + tx) / 2, my - 74, tx, ty))
     # 글: 위 = 누가 · 무엇을, 아래 소매 밑 = 무엇
     g.append(text(xs, 58, "선배 부사관", 30, 800, INK, "middle") + text(xs, 96, "주임원사 등", 26, 700, MUTED, "middle"))
     g.append(text(mx, 58, "정근장을 끼워 줌", 30, 800, AMROK, "middle") + text(mx, 96, "3년이 차는 날", 26, 700, MUTED, "middle"))
     g.append(text(xr, 58, "3년이 찬 부사관", 30, 800, INK, "middle") + text(xr, 96, "가족이 함께", 26, 700, MUTED, "middle"))
+    # 위 글 세 칸을 한 문장으로 잇는 가는 화살표(누가 → 무엇을 → 누구에게). 소매에서 나오지 않아 '떼어 줌'으로 읽히지 않는다
+    def harrow(x0, x1, y):
+        return (f'<path d="M{x0:.1f},{y} L{x1 - 12:.1f},{y}" stroke="{MUTED}" stroke-width="2.4" stroke-linecap="round"/>'
+                f'<path d="M{x1:.1f},{y} L{x1 - 14:.1f},{y - 7} L{x1 - 14:.1f},{y + 7} Z" fill="{MUTED}"/>')
+    hy, hg = 48, 26
+    w_s, w_m, w_j = text_w("선배 부사관", 30), text_w("정근장을 끼워 줌", 30), text_w("3년이 찬 부사관", 30)
+    g.append(harrow(xs + w_s / 2 + hg, mx - w_m / 2 - hg, hy) + harrow(mx + w_m / 2 + hg, xr - w_j / 2 - hg, hy))
     # 아래 띠: 30년 동안 정근장 10개 + 진급 계급장은 지금처럼
     by0, bh_ = 470, 252
     g.append(f'<rect x="24" y="{by0}" width="1152" height="{bh_}" rx="18" fill="#F4F6F3"/>')

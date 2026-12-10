@@ -177,7 +177,7 @@ def fig_4H_history():
     g = []
     yrs = ("1897", "1962~2017", "2017~지금", "제안")
     lines1 = ("하사 홍색 줄", "정근표식·정근장", "정근장 삭제", "정근장 되살림")
-    lines2 = ("계급 표시", "", "소매가 위관과 같음", "")
+    lines2 = ("계급 표시", "근속 표시", "소매가 위관과 같음", "")   # 1897 줄(계급)과 정근장(근속)의 성격 차이를 글로 가름
     contents = [red_band,
                 lambda yc, bh: old_bars(yc),
                 lambda yc, bh: band_mugung(-10, 210, yc, bh, "url(#gGold)", GOLD_D, .5),
