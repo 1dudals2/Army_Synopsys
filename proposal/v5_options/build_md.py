@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""토론용 옵션 보고서(마크다운) 생성기.
+"""옵션 보고서(마크다운) 생성기.
 
   python3 proposal/v5_options/build_md.py
 
 읽음: proposal/v5_options/options.json, proposal/v5_options/img/<key>.(jpg|png|webp)
 씀:   proposal/v5_options/개선옵션_보고서.md
 
-순서: 제목·메타 → 읽는 법 → 부문별(지금은 · 문제는 · 원칙 상자 · 옵션 한눈에 · 옵션
-      (한 줄 · 내용 · 좋은 점/걸리는 점 · 법령 · 그림 · 출처) · 함께 비교해 볼 그림 · 후보에서 뺀 것 · 정해 주실 것)
-      → 추천 조합 → 원칙 → 먼저 확인한 사실 → 제미나이 비평 반영 → 부록(그림 목록 · 앞선 자료 정정 · 출처).
+순서: 제목·메타·요청 → 목표(세 줄 + 부사관을 말하는 말) → 지금까지 정한 것(표 · 남은 질문 · 확인해 주실 것)
+      → 읽는 법 → 부문별(지금은 · 문제는 · 원칙 상자 · 옵션 한눈에 · 옵션
+      (한 줄 · 내용 · 좋은 점/걸리는 점 · 법령 · 그림 · 출처) · 함께 비교해 볼 그림 · 후보에서 뺀 것 · 질문)
+      → 조합(최종안) → 원칙 → 먼저 확인한 사실 → 제미나이 비평 반영 → 부록(그림 목록 · 앞선 자료 정정 · 출처).
+질문은 정한 줄이 절반을 넘으면 '남은 질문'(아직 '참모 의견:'으로 답을 기다리는 줄)과 '정한 것'으로 나눈다.
 그림 파일이 img/에 있으면 마크다운 그림 링크로, 없으면 '그림 준비 중' 줄로 쓴다.
 """
 import json
@@ -174,15 +176,80 @@ def category_block(c):
         for x in c["dropped"]:
             L.append(f"| {cell(x.get('id'))} | {cell(x.get('name'))} | {cell(x.get('why'))} |")
         L.append("")
-    if c.get("questions"):
-        L.append("### 정해 주실 것")
-        L.append("")
-        for q in c["questions"]:
-            L.append(f"- {q}")
-        L.append("")
+    L += questions_md(c)
     if c.get("sources"):
         L.append("<sub>이 부문 출처: " + " · ".join(src_link(s) for s in c["sources"]) + "</sub>")
         L.append("")
+    return L
+
+
+def is_open(q):
+    """아직 답을 기다리는 질문: '참모 의견:'이 붙은 줄."""
+    return "참모 의견:" in str(q or "")
+
+
+def questions_md(c):
+    qs = [str(q) for q in c.get("questions") or []]
+    if not qs:
+        return []
+    open_q = [q for q in qs if is_open(q)]
+    done = [q for q in qs if not is_open(q)]
+    if len(done) * 2 <= len(qs):
+        return ["### 정해 주실 것", ""] + [f"- {q}" for q in qs] + [""]
+    if open_q:
+        L = [f"### 남은 질문 {len(open_q)}개 · 나머지 {len(done)}개는 정함", ""] + [f"- {q}" for q in open_q] + [""]
+        L += ["**정한 것**", ""]
+    else:
+        L = [f"### 남은 질문 없음 · {len(done)}개 모두 정함", ""]
+    return L + [f"- {q}" for q in done] + [""]
+
+
+def goal_md(m):
+    """목표 · 세 줄 · 부사관을 말하는 말(제안자의 말을 먼저)."""
+    g = m.get("goal") or {}
+    if not g.get("body"):
+        return []
+    L = [f"## {g.get('head') or '이 제안의 목표'}", "", g["body"], ""]
+    for p in g.get("points") or []:
+        h, _, b = str(p).partition(" — ")
+        L.append(f"- **{h}** — {b}" if b else f"- {p}")
+    L.append("")
+    if g.get("sources"):
+        L += ["<sub>목표 출처: " + " · ".join(src_link(s) for s in g["sources"]) + "</sub>", ""]
+    ph = [p for p in m.get("phrases") or [] if p.get("text")]
+    if ph:
+        mine = [p["text"] for p in ph if p.get("by") == "제안자"]
+        rest = [p for p in ph if p.get("by") != "제안자"]
+        L += ["### 부사관을 말하는 말", ""]
+        if mine:
+            L.append("- **제안자**: " + " · ".join(mine))
+        for p in rest:
+            L.append(f"- {p['text']} <sub>{p.get('by', '')}</sub>")
+        L.append("")
+        if m.get("phrases_note"):
+            L += [m["phrases_note"], ""]
+    return L
+
+
+def decisions_md(d):
+    rows = d.get("decisions") or []
+    if not rows:
+        return []
+    cnt = {}
+    for r in rows:
+        cnt[r.get("by")] = cnt.get(r.get("by"), 0) + 1
+    L = ["## 지금까지 정한 것", "",
+         f"{len(rows)}줄 · " + " · ".join(f"{k} {v}" for k, v in cnt.items())
+         + ". '참모(위임)'은 제안자가 맡겨 참모가 정한 것, '규정'은 지금 규정을 그대로 따른 것입니다.", "",
+         "| 부문 | 질문 | 결정 | 누가 |", "|---|---|---|---|"]
+    for r in rows:
+        L.append(f"| {cell(r.get('cat'))} | {cell(r.get('q'))} | {cell(r.get('pick'))} | {cell(r.get('by'))} |")
+    L.append("")
+    left = [f"{c['mark']} {q}" for c in d.get("categories") or [] for q in c.get("questions") or [] if is_open(q)]
+    L += [f"**남은 질문 {len(left)}개**" if left else "**남은 질문 없음**", ""] + [f"- {x}" for x in left] + ([""] if left else [])
+    conf = [x.get("text") for x in (d.get("meta") or {}).get("confirm") or [] if x.get("text")]
+    if conf:
+        L += ["**확인해 주실 것**", ""] + [f"- {x}" for x in conf] + [""]
     return L
 
 
@@ -236,13 +303,23 @@ def build(d):
     L.append(f"> 작성 {m.get('date', '')} · {m.get('author', '')} · 상태: {m.get('status', '')}")
     L.append("> 기계용 같은 내용: `proposal/v5_options/options.json` · 이 문서는 `python3 proposal/v5_options/build_md.py`로 만듭니다(손으로 고치지 않음).")
     L.append("")
+    if m.get("ask"):
+        L += [f"**요청** — {m['ask']}", ""]
+    L += goal_md(m)
+    L += decisions_md(d)
+    combos = d.get("combos") or []
+    final = combos[0] if combos and combos[0].get("name") == "최종안" else None
+    recs = {o["id"] for c in d.get("categories") or [] for o in c.get("options") or [] if o.get("recommended")}
     L.append("## 읽는 법")
     L.append("")
     probs = m.get("problems") or {}
     L.append("- **문제 번호**(제안자 말씀): " + " · ".join(f"문제 {k} {v}" for k, v in probs.items()) + ".")
     if m.get("tags"):
         L.append(f"- **출처 꼬리표**: {m['tags']}. 원문 주소는 각 옵션 아래와 맨 아래 '출처'에 있습니다.")
-    L.append("- **추천도** ★ 3개 만점. '추천'은 참모 의견일 뿐, 결정은 토론에서 합니다. 크기 등 '제안값'은 시제품으로 다듬을 값입니다.")
+    if final and recs == set(final.get("picks") or []):
+        L.append("- **추천도** ★ 3개 만점. '추천'은 최종안에 넣은 옵션입니다(아래 '최종안 조합'). 크기 등 '제안값'은 시제품으로 다듬을 값입니다.")
+    else:
+        L.append("- **추천도** ★ 3개 만점. '추천'은 참모 의견입니다. 크기 등 '제안값'은 시제품으로 다듬을 값입니다.")
     L.append("- **그림**: 'AI 콘셉트 이미지'는 AI로 만든 사진이라 색·단추·주머니가 근사입니다. 나머지는 도식입니다. "
              "'그림 준비 중'은 그림 파일이 아직 없다는 뜻입니다(그림 키는 `img/<키>`).")
     L.append("")
@@ -251,7 +328,7 @@ def build(d):
 
     names = {o["id"]: o["name"] for c in d.get("categories") or [] for o in c.get("options") or []}
     if d.get("combos"):
-        L.append("## 추천 조합")
+        L.append("## 최종안 조합" if final else "## 추천 조합")
         L.append("")
         L.append("| 조합 | 고른 옵션 | 이유 |")
         L.append("|---|---|---|")

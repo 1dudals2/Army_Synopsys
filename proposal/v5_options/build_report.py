@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""개선 옵션 보고서(토론용) 페이지 생성기.
+"""개선 옵션 보고서 페이지 생성기(머리 글·목표·정한 것은 options.json의 meta·decisions에서).
 
   python3 proposal/v5_options/build_report.py
     읽음: proposal/v5_options/options.json, proposal/v5_options/img/<key>.(jpg|png)
@@ -8,8 +8,10 @@
 site/img에는 웹용 사본만 쓴다: 폭 1600px 이하(비율 유지), WebP(품질 88, method 6), 이름은 원본과 같은 stem.
 원본 img/는 건드리지 않는다. Pillow나 WebP 지원이 없으면 원본을 그대로 복사한다.
 
+페이지 순서: 머리 띠(meta.h1·ask) → 목표 띠(meta.goal 세 카드 + 부사관을 말하는 말 meta.phrases) → 옵션 지도
+→ 차례 → 지금까지 정한 것(decisions + 남은 질문·확인해 주실 것) → 먼저 확인한 사실 → 부문 절 → 조합 → 제미나이 검토.
 부문 절 순서: 지금은·문제는 → 원칙 상자(box, 자리 지도 그림 포함) → 분석 상자(analysis) → 옵션 카드 → 뺀 후보(dropped)
-→ 함께 비교해 볼 그림 → 정해 주실 것 → 출처.
+→ 함께 비교해 볼 그림 → 질문(대부분 정했으면 '남은 질문', 정한 줄은 차분하게) → 출처.
 """
 import html
 import json
@@ -38,6 +40,7 @@ PROBLEMS = {
     5: "남녀 표지 기준점",
 }
 VERDICT_CLS = {"사실": "v-yes", "일부 사실": "v-part", "사실 아님": "v-no", "확인 못 함": "v-unk"}
+BY_CLS = {"제안자": "by-p", "참모(위임)": "by-s", "규정": "by-r"}  # 지금까지 정한 것: 누가 정했나
 STALE = "고치기 전 그림"  # 그림 메모가 이 말로 시작하면 그림 위에 표시를 붙인다.
 QRE = re.compile(r"^(Q\d+)\s+(.*)$", re.S)
 CREF = re.compile(r"(?<![0-9A-Za-z#])(C\d{1,2})(?![0-9A-Za-z])")
@@ -194,7 +197,7 @@ def sources_block(srcs, label):
 
 
 def option_card(o, used):
-    ims = (o.get("images") or [])[:2]
+    ims = (o.get("images") or [])[:3]
     imgs = "".join(img_block(im, used) for im in ims)
     det = "".join(f"<li>{t(d)}</li>" for d in o.get("details") or [])
     pros = "".join(f"<li>{t(d)}</li>" for d in o.get("pros") or [])
@@ -282,9 +285,13 @@ def compare_block(c, used):
     return f'<div class="cmp"><h4>함께 비교해 볼 그림</h4><div class="cmpg">{"".join(figs)}</div></div>'
 
 
-def question_li(q):
-    """'Q1 바탕색 — 가) … 참모 의견: 나).' → 번호 · 본문 · 참모 의견 줄."""
+def question_li(q, done=False):
+    """'Q1 바탕색 — 가) … 참모 의견: 나).' → 번호 · 본문 · 참모 의견 줄. done이면 정한 줄(차분하게, 의견 줄 없음)."""
     q = str(q or "")
+    if done:
+        m = QRE.match(q)
+        qn, body = (m.group(1), m.group(2)) if m else ("", q)
+        return f'<li class="qd"><b class="qn">{e(qn)}</b><div><span class="qb">{t(body)}</span></div></li>'
     m = QRE.match(q)
     qn, body = (m.group(1), m.group(2)) if m else ("", q)
     op = ""
@@ -293,6 +300,102 @@ def question_li(q):
         body, op = body.rstrip(), op.strip()
     oph = f'<span class="qop"><b>참모 의견</b> {t(op)}</span>' if op else ""
     return f'<li><b class="qn">{e(qn)}</b><div><span class="qb">{t(body)}</span>{oph}</div></li>'
+
+
+def is_open(q):
+    """아직 답을 기다리는 질문: '참모 의견:'이 붙은 줄(정한 줄은 '결정(…)'·'참모 결정:'·'규정대로:'로 씀)."""
+    return "참모 의견:" in str(q or "")
+
+
+def q_head(q):
+    """'Q1 4T(…)를 넣을지 — 가) …' → ('Q1', '4T(…)를 넣을지')."""
+    q = str(q or "")
+    m = QRE.match(q)
+    qn, body = (m.group(1), m.group(2)) if m else ("", q)
+    return qn, body.split(" — ")[0].strip()
+
+
+def questions_block(c):
+    """부문 질문 상자. 정한 줄이 절반을 넘으면 제목을 '남은 질문'으로 바꾸고, 정한 줄은 아래에 차분하게 둔다."""
+    qs = [str(q) for q in c.get("questions") or []]
+    if not qs:
+        return ""
+    open_q = [q for q in qs if is_open(q)]
+    done = [q for q in qs if not is_open(q)]
+    if len(done) * 2 <= len(qs):
+        return f'<div class="qs"><h4>정해 주실 것</h4><ol class="ql">{"".join(question_li(q) for q in qs)}</ol></div>'
+    dq = f'<ol class="ql qdone">{"".join(question_li(q, done=True) for q in done)}</ol>'
+    if open_q:
+        oq = "".join(question_li(q) for q in open_q)
+        return (f'<div class="qs"><h4>남은 질문 {len(open_q)}개 · 나머지 {len(done)}개는 정함</h4><ol class="ql">{oq}</ol>'
+                f'<p class="qdh">정한 것</p>{dq}</div>')
+    return f'<div class="qs alldone"><h4>남은 질문 없음 · {len(done)}개 모두 정함</h4>{dq}</div>'
+
+
+def phrases_block(meta):
+    """부사관을 말하는 말: 제안자의 말을 먼저, 나머지는 출처를 작게. 조용한 칩."""
+    ph = [p for p in meta.get("phrases") or [] if p.get("text")]
+    if not ph:
+        return ""
+    ph = sorted(ph, key=lambda p: 0 if p.get("by") == "제안자" else 1)  # 안정 정렬: 같은 무리 안의 순서는 그대로
+    chips = "".join(f'<li{" class=mine" if p.get("by") == "제안자" else ""}><span class="pt">{e(p.get("text"))}</span>'
+                    f'<small>{e(p.get("by"))}</small></li>' for p in ph)
+    note = f'<p class="pnote">{t(meta.get("phrases_note"))}</p>' if meta.get("phrases_note") else ""
+    return f'<div class="phr"><h3>부사관을 말하는 말</h3><ul class="chips">{chips}</ul>{note}</div>'
+
+
+def goal_block(meta):
+    """목표 띠: 머리 띠 바로 아래. 머리말 · 본문 · 세 카드('뽑힘 — …') · 출처 · 부사관을 말하는 말."""
+    g = meta.get("goal") or {}
+    if not g.get("body"):
+        return ""
+    cards = []
+    for p in g.get("points") or []:
+        h, _, b = str(p).partition(" — ")
+        if not b:
+            h, b = "", str(p)
+        cards.append(f'<li><b class="gh">{e(h)}</b><span>{t(b)}</span></li>')
+    return (f'<section class="goal" id="goal" aria-label="{e(g.get("head") or "목표")}"><div class="wrap">'
+            f'<p class="gk">{e(g.get("head") or "이 제안의 목표")}</p>'
+            f'<p class="gbody">{t(g.get("body"))}</p>'
+            f'<ol class="gpts">{"".join(cards)}</ol>'
+            f'{sources_block(g.get("sources"), "목표 출처")}'
+            f'{phrases_block(meta)}</div></section>')
+
+
+def decisions_block(d):
+    """지금까지 정한 것: 부문 · 질문 · 결정 · 누가 표와, 아직 남은 질문·확인해 주실 것."""
+    rows = d.get("decisions") or []
+    if not rows:
+        return ""
+    trs, prev, cnt = [], None, {}
+    for r in rows:
+        cat, by = str(r.get("cat") or ""), str(r.get("by") or "")
+        cnt[by] = cnt.get(by, 0) + 1
+        gs = ' class="gs"' if prev is not None and cat != prev else ""
+        prev = cat
+        trs.append(f'<tr{gs}><td class="dc">{e(cat)}</td><td class="dq">{e(r.get("q"))}</td>'
+                   f'<td class="dp">{t(r.get("pick"))}</td>'
+                   f'<td class="db"><span class="by {BY_CLS.get(by, "by-r")}">{e(by)}</span></td></tr>')
+    tally = " · ".join(f"{e(k)} {v}" for k, v in cnt.items())
+    left = []
+    for c in d.get("categories") or []:
+        for q in c.get("questions") or []:
+            if is_open(q):
+                qn, head = q_head(q)
+                op = str(q).rsplit("참모 의견:", 1)[1].strip().split(" ")[0].rstrip(".")
+                left.append(f'<li><a href="#cat-{e(c.get("n"))}"><b>{e(c.get("mark"))} {e(qn)}</b> {e(head)}</a>'
+                            + (f' <span class="lop">참모 의견 {e(op)}</span>' if op else "") + "</li>")
+    conf = "".join(f'<li><a href="{e(x.get("href") or "#")}">{e(x.get("text"))}</a></li>'
+                   for x in (d.get("meta") or {}).get("confirm") or [] if x.get("text"))
+    box = (f'<h3>남은 질문 {len(left)}개</h3><ul>{"".join(left)}</ul>' if left else "<h3>남은 질문 없음</h3>")
+    box += f'<h3>확인해 주실 것</h3><ul>{conf}</ul>' if conf else ""
+    return f'''<section class="band" id="decisions"><div class="wrap">
+<h2>지금까지 정한 것</h2>
+<p class="dsum">{len(rows)}줄 · {tally}. '참모(위임)'은 제안자가 맡겨 참모가 정한 것, '규정'은 지금 규정을 그대로 따른 것입니다.</p>
+<div class="left">{box}</div>
+<div class="scroll"><table class="dec"><thead><tr><th>부문</th><th>질문</th><th>결정</th><th>누가</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
+</div></section>'''
 
 
 def thumb(o, used):
@@ -339,7 +442,6 @@ def build():
 
     sections = []
     for c in cats:
-        qs = "".join(question_li(q) for q in c.get("questions") or [])
         cards = "".join(option_card(o, used) for o in c.get("options") or [])
         sections.append(f'''<section class="band cat" id="cat-{e(c.get("n"))}"><div class="wrap">
   <h2><span class="mk">{e(c.get("mark"))}</span>{e(c.get("name"))}</h2>
@@ -349,7 +451,7 @@ def build():
   <div class="opts">{cards}</div>
   {dropped_block(c)}
   {compare_block(c, used)}
-  <div class="qs"><h4>정해 주실 것</h4><ol class="ql">{qs}</ol></div>
+  {questions_block(c)}
   {sources_block(c.get("sources"), "이 부문 출처")}
 </div></section>''')
 
@@ -366,17 +468,27 @@ def build():
 
     nav = "".join(f'<a href="#cat-{e(c.get("n"))}">{e(c.get("mark"))} {e(c.get("name"))}</a>' for c in cats)
     today = date.today().strftime("%Y.%m.%d")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(meta.get("date") or "")):
+        today = str(meta["date"]).replace("-", ".")
+    combos_l = d.get("combos") or []
+    final = combos_l[0] if combos_l and combos_l[0].get("name") == "최종안" else None
+    combo_h = "최종안 조합" if final else "추천 조합"
+    recs = {o.get("id") for c in cats for o in c.get("options") or [] if o.get("recommended")}
+    rec_label = "최종안에 넣은 옵션" if final and recs == set(final.get("picks") or []) else "제가 추천하는 옵션"
+    h1 = meta.get("h1") or "부사관 정복 개선 옵션 — 토론용 보고"
+    ask = meta.get("ask") or (f"4개 부문마다 방향이 서로 다른 옵션을 {n_opts}개 모았습니다. 부문별로 마음에 드는 옵션(또는 섞을 조합)과 "
+                              "아래 '정해 주실 것'에 답해 주시면, 그 결정으로 제출 자료를 만들겠습니다.")
 
     page = f'''<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>부사관 정복 개선 옵션</title>
-<meta name="claude:search" content="육군 부사관 정복 디자인 공모전을 위한 토론용 개선 옵션 보고서. 정복 디자인, 상징 마크, 수장·계급 표시, 역사와 전통 네 부문마다 세 개에서 네 개의 옵션을 이미지, 장단점, 법령 검토, 추천도와 함께 비교한다. 3년 단위 소매 근속 수장, 여군 정복 부착 규칙, 정복 표지 자리 지도, 육군 휘장의 뜻을 다룬다. 먼저 확인한 사실과 결정할 질문, 추천 조합이 함께 있다. 시안집, 옵션 비교표, 디자인 브리핑 문서.">
+<title>{e(short_name(h1))}</title>
+<meta name="claude:search" content="육군 부사관 정복 개선 아이디어 공모를 위한 개선안 보고서(4라운드 결정 반영). 가장 큰 목표는 부사관 지원·선발 확대, 장교와의 차별화, 부사관의 정체성·역사·자부심이다. 정복 디자인, 상징 마크, 수장·계급 표시, 역사와 전통 정체성·상징성 네 부문의 옵션을 이미지, 장단점, 법령 검토와 함께 보인다. 흑색 부사관 정복과 암록 칼라·견장대, 팔각 기둥 가슴 핀, 양 소매 근속 수장과 3년마다 바꾸는 정근장, 미 육군식 여군 규칙, 부사관 정체성 지도·역사·상징·전통을 다룬다. 지금까지 정한 것, 먼저 확인한 사실, 최종안 조합이 함께 있다. 시안집, 결정 기록, 디자인 브리핑 문서.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE work: 제안자와 함께 고르는 결정용 브리핑, 차분하고 정확하게
    IDEA 피복 시안집: 원단 견본 카드에 사양표가 붙은 군 피복 시안 묶음
-   PICTURE 첫 화면의 옵션 지도: 부문 4줄 × 옵션 썸네일, 추천 옵션은 금색 테
+   PICTURE 첫 화면: 머리 띠 → 목표 띠(세 카드, 금 윗줄·암록 머리말) → 옵션 지도(부문 4줄 × 썸네일, 최종안 옵션은 금색 테)
    COLOUR 흰 바탕, 흑녹 머리 띠 #141C17, 암록 #2A5034(육군 공식 상징색) 작업색, 금 #B08A2E 강조
    TYPE Pretendard 하나로 굵기 대비, 제목 34~46px
    LAYOUT 랩톱: 머리 띠 아래 옵션 지도 전체 폭, 부문 절은 2열 카드 / 폰: 1열 */
@@ -394,6 +506,43 @@ header.top h1{{font-size:clamp(32px,4.4vw,46px);line-height:1.1;letter-spacing:-
 header.top .ask{{font-size:17px;max-width:62ch;margin:0;color:#C9D1C8}}
 header.top .meta{{margin-top:14px;font-size:14px;color:#9DA89F}}
 .map{{background:var(--head);padding:4px max(5vw,16px) 36px}}
+.mlab{{margin:0;padding:18px 0 8px;color:#C9D1C8;font-size:14px;font-weight:700}}
+.goal{{background:light-dark(#EEF3EF,#1A271F);border-bottom:1px solid var(--line);padding:clamp(24px,3.4vw,44px) max(5vw,16px)}}
+.gk{{margin:0 0 6px;font-size:14px;font-weight:800;letter-spacing:.04em;color:var(--gold)}}
+.gbody{{margin:0;font-size:clamp(19px,2.1vw,23px);line-height:1.55;font-weight:650;max-width:60ch;text-wrap:pretty}}
+.gpts{{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.gpts li{{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:14px 16px 16px;display:grid;gap:6px;align-content:start}}
+.gh{{font-size:21px;font-weight:800;color:var(--am);line-height:1.2}}
+.gpts span{{font-size:15px}}
+.goal details.src{{margin-top:10px}}
+.phr{{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}}
+.phr h3{{font-size:16px;color:var(--am);margin:0 0 10px}}
+.chips{{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}}
+.chips li{{display:inline-flex;flex-direction:column;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 12px 7px;max-width:100%}}
+.chips li.mine{{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}}
+.chips .pt{{font-weight:700;font-size:15px;line-height:1.4}}
+.chips small{{font-size:12px;line-height:1.4;color:var(--mut)}}
+.pnote{{margin:10px 0 0;font-size:13px;color:var(--mut)}}
+.dsum{{margin:0 0 14px;color:var(--mut);font-size:15px}}
+.left{{background:var(--goldbg);border-radius:12px;padding:14px 18px;margin:0 0 18px;display:grid;gap:6px}}
+.left h3{{font-size:15px;color:var(--gold);margin:4px 0 0}}
+.left ul{{margin:0;padding-left:18px;display:grid;gap:4px}}
+.left a{{text-decoration:none;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent)}}
+.left b{{color:var(--gold);margin-right:4px}}
+.lop{{font-size:14px;color:var(--am);font-weight:700}}
+table.dec td.dc{{white-space:nowrap;font-weight:800;color:var(--gold);width:3.2em;font-size:17px;line-height:1.4}}
+table.dec td.dq{{font-weight:700;width:13em}}
+table.dec td.db{{white-space:nowrap;width:7.5em}}
+table.dec tr.gs td{{border-top:2px solid var(--line)}}
+.by{{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}}
+.by-p{{background:var(--goldbg);color:var(--gold)}}
+.by-s{{background:light-dark(#E2EFE6,#1F3326);color:var(--am)}}
+.by-r{{background:var(--panel);color:var(--mut);border:1px solid var(--line)}}
+.qdh{{margin:14px 0 6px;font-size:14px;font-weight:700;color:var(--mut)}}
+.qs.alldone{{background:var(--panel)}}
+.qs.alldone h4{{color:var(--am)}}
+.qdone li{{font-size:15px}}
+.qdone .qn{{color:var(--mut)}}
 .mrow{{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;align-items:stretch;padding:12px 0;border-top:1px solid #2C3830}}
 .mcat{{color:var(--headink);text-decoration:none;font-weight:800;font-size:18px;display:flex;gap:10px;align-items:center}}
 .mk{{color:#D7B45C;font-weight:800}}
@@ -530,16 +679,18 @@ td.cp b{{color:var(--gold)}}
 .gm ul{{margin:0;padding-left:18px}}
 details.gd summary{{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--am)}}
 footer{{font-size:13px;color:var(--mut)}}
-@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts{{grid-template-columns:1fr}}.opt.two{{grid-row:auto}}}}
-@media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}table.combo,table.combo tbody,table.combo tr,table.combo td{{display:block;width:auto}}table.combo thead{{display:none}}table.combo tr{{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--panel)}}table.combo td{{border:0;padding:4px 0;min-width:0}}table.combo td.cn{{font-size:16px}}table.combo td[data-l]::before{{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mut);margin:4px 0 2px}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}}}
+@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts,.gpts{{grid-template-columns:1fr}}.opt.two{{grid-row:auto}}}}
+@media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}table.combo,table.combo tbody,table.combo tr,table.combo td{{display:block;width:auto}}table.combo thead{{display:none}}table.combo tr{{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--panel)}}table.combo td{{border:0;padding:4px 0;min-width:0}}table.combo td.cn{{font-size:16px}}table.combo td[data-l]::before{{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mut);margin:4px 0 2px}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}table.dec,table.dec tbody,table.dec tr,table.dec td{{display:block;width:auto}}table.dec thead{{display:none}}table.dec tr{{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;background:var(--panel)}}table.dec tr.gs td{{border-top:0}}table.dec td{{border:0;padding:2px 0}}table.dec td.dc,table.dec td.dq{{display:inline;width:auto;margin-right:6px}}table.dec td.db{{width:auto}}.left{{padding:12px 14px}}}}
 </style></head><body>
 <header class="top"><div class="wrap">
-<h1>부사관 정복 개선 옵션 — 토론용 보고</h1>
-<p class="ask">4개 부문마다 방향이 서로 다른 옵션을 {n_opts}개 모았습니다. 부문별로 마음에 드는 옵션(또는 섞을 조합)과 아래 '정해 주실 것'에 답해 주시면, 그 결정으로 제출 자료를 만들겠습니다.</p>
-<p class="meta">{today} · 금색 테 = 제가 추천하는 옵션 · 사진은 AI 콘셉트 이미지, 도식은 직접 그린 벡터</p>
+<h1>{e(h1)}</h1>
+<p class="ask">{t(ask)}</p>
+<p class="meta">{today} · 금색 테 = {rec_label} · 사진은 AI 콘셉트 이미지, 도식은 직접 그린 벡터</p>
 </div></header>
-<div class="map"><div class="wrap">{omap}</div></div>
-<nav class="secs"><a href="#facts">먼저 확인한 사실</a>{nav}<a href="#combos">추천 조합</a><a href="#gemini">제미나이 검토</a></nav>
+{goal_block(meta)}
+<div class="map"><div class="wrap"><p class="mlab">옵션 지도 · 누르면 그 옵션으로 갑니다 · 금색 테 = {rec_label}</p>{omap}</div></div>
+<nav class="secs">{'<a href="#goal">목표</a>' if (meta.get("goal") or {}).get("body") else ""}{'<a href="#decisions">정한 것</a>' if d.get("decisions") else ""}<a href="#facts">먼저 확인한 사실</a>{nav}<a href="#combos">{combo_h}</a><a href="#gemini">제미나이 검토</a></nav>
+{decisions_block(d)}
 <section class="band" id="facts"><div class="wrap">
 <h2>먼저 확인한 사실</h2>
 {legend}
@@ -548,7 +699,7 @@ footer{{font-size:13px;color:var(--mut)}}
 </div></section>
 {"".join(sections)}
 <section class="band cat" id="combos"><div class="wrap">
-<h2>추천 조합</h2>
+<h2>{combo_h}</h2>
 <div class="scroll"><table class="combo"><thead><tr><th>조합</th><th>고른 옵션</th><th>이유</th></tr></thead><tbody>{combos}</tbody></table></div>
 </div></section>
 <section class="band cat" id="gemini"><div class="wrap">
