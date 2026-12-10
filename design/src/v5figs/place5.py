@@ -17,7 +17,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 
 재킷은 공용 jacket_front()를 읽기만 한다(cat3new.jacket_view로 창 자르기). 여군 W1 가슴 뚜껑은 jacket_front의 남군 뚜껑과 같은
 모양·높이·단추 자리로 이 파일에서 덧그린다(chest='flap'의 뚜껑은 단추가 위에 있어 20mm 핀이 뚜껑 윗선과 단추 사이에 들어가지 않음).
-소매 3S는 ③ 담당 svc3y.jacket_cuff_3s(uid, 15)(3S-가 통합형: 암록 띠 + 금 테 3mm + 잎 줄기 + 가운데 15년 근속 장식
+소매 3S는 ③ 담당 svc3y.jacket_cuff_3s(uid, 15)(3S-가 통합형: 암록 띠 + 금 테 2mm + 잎 줄기 + 가운데 15년 근속 장식
 = 금색 + 송이 2)를 읽어 쓴다. svc3y를 못 읽으면(작업 중 등) base1.sleeve_3s 자리표시로 그리고 stderr에 알린다.
 2B 핀은 cat2.wreath_pillar_mark(지름 20mm = 재킷 좌표 15)를 읽어 쓴다. 육군 휘장 크기는 확인 못 함이라 그림 값이다.
 계급장과 겹치는 모양(아래 V·가로 막대·마름모·맨 별·무궁화 꽃 하나)은 새로 그리지 않는다(육군 휘장의 별은 지금 휘장의 그림).

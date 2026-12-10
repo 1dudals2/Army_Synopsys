@@ -8,7 +8,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 바꿔 그릴 것(기둥·근속 장식·잎 관 마크·띠)은 이 파일로 옮겨 와 기둥 그리는 함수를 인자로 받게 고쳤다.
 
 기둥 변형(모두 (0,0) = 기둥 가운데, 전체 높이 1.3r = 지금 cat2.pillar와 같음):
-  V0 지금(참고)   cat2.pillar 그대로: 모서리 깎은 긴 팔각형(폭 0.36r) + 암록 세로 홈 2줄.
+  V0 예전(참고)   3라운드까지의 cat2.pillar(지금 cat2.pillar_v0): 모서리 깎은 긴 팔각형(폭 0.36r) + 암록 세로 홈 2줄.
   V1 주두·주초    평면 실루엣(그림 이름 '평면 기둥'): 머리 판(주두, 폭 0.54r) + 나팔꼴 목 + 홈 3줄 몸(위 0.38r → 아래 0.41r)
                   + 받침 2단(주초, 폭 0.54r · 0.68r: 머리 판보다 넓어 글자 'I'와 갈림).
   V2 팔각 면      팔각 기둥을 거의 정면에서 본 모양(내려다봄 DEPTH 0.10): 몸에 앞면 1 + 옆면 2(폭 1 : 0.71, 밝은 금 · 금 ·
@@ -18,7 +18,10 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
   V3 송이 받침    V2 기둥을 송이 줄 바로 위에 세움(받침 판이 송이에 닿음): 송이가 기둥의 발(받침)이 된다.
 송이 자리(arr): 'gap' 지금처럼 기둥 아래 2mm 띄움 · 'touch' 받침이 송이에 닿음 · 'knot' 송이를 잎 관 아래 매듭 자리로
                 (두 가지 줄기가 송이 쪽으로 이어짐, 송이 둘레에 좁은 여백 KNOT_GAP). 송이는 늘 금색, 늘 기둥 아래.
-추천: V2 + knot(그림에 '추천'). V3 + touch는 시험에서 '!'가 남아 그림에서 뺐다(BLIND_SETS B4로 다시 그릴 수 있음).
+추천: V2 + knot. V3 + touch는 시험에서 '!'가 남아 그림에서 뺐다(BLIND_SETS B4로 다시 그릴 수 있음).
+4라운드(2026-12-10): ② Q4에서 V2 + knot(다듬은 기둥 + 송이 매듭 자리)로 정함 → 그림 라벨 '추천'을 '결정'으로 바꿈(REC_LABEL),
+V0 줄 이름 '지금'을 '예전'으로(보고서에서 '지금'은 현행 군복을 뜻하므로).
+V2는 cat2.pillar(= pillar_v2)로, 송이 매듭 자리는 svc3y.knot으로 옮겼다. 이 파일은 시험 기록(같은 그림·같은 눈가림 판)으로 둔다.
 계급장과 겹치는 모양(아래 V·위 갈매기·가로 막대·마름모·맨 별·홀로 있는 무궁화)은 쓰지 않는다.
 """
 import math  # noqa: E402
@@ -247,16 +250,17 @@ def blind_sheet(variant, arr=None, d=None, gap=None):
 
 
 # ───────────────────────── 그림 2B_pillar_refine ─────────────────────────
-# 줄 = 변형(지금 + 다듬은 안 2), 열 = 쓰는 곳: 큰 마크(잎 관 + 기둥) · 근속 장식 3년(송이 1) · 18년(송이 3) · 작은 크기
-# (가슴 핀 1m 46px · 3년 장식 2m 37px · 소매 띠 보고서 크기 = 1E_women_us와 같은 띠 13px·장식 15px). 추천 줄은 암록 테 + '추천'.
+# 줄 = 변형(예전 + 다듬은 안 2), 열 = 쓰는 곳: 큰 마크(잎 관 + 기둥) · 근속 장식 3년(송이 1) · 18년(송이 3) · 작은 크기
+# (가슴 핀 1m 46px · 3년 장식 2m 37px · 소매 띠 보고서 크기 = 1E_women_us와 같은 띠 13px·장식 15px). 고른 줄은 암록 테 + REC_LABEL.
 # 다듬은 두 안은 모두 송이를 잎 관 매듭 자리로 옮김(눈가림 시험에서 '!'를 없앤 유일한 배치). V3(송이 받침)는 시험에서
 # '!'가 남아(5줄 중 3줄) 그림에서 뺐다(BLIND_SETS B4로 다시 그릴 수 있음). V2는 DEPTH 0.10(거의 정면), 송이 둘레 여백 KNOT_GAP.
 # V1 이름은 쉬운 말 '평면 기둥'(제미나이 검토: '주두·주초'는 낯선 건축 용어).
-FIG_ROWS = [("V0", "gap", "지금", "참고"),
+FIG_ROWS = [("V0", "gap", "예전", "참고"),
             ("V1", "knot", "평면 기둥", "홈 3줄"),
             ("V2", "knot", "팔각 면", "면 3개")]
 FIG_REC = "V2"
-PANEL_BG = "#F1F4F1"                   # 추천 줄 바탕(cat2 FAMILY_BG와 같은 옅은 회녹색)
+REC_LABEL = "결정"                     # 4라운드 ② Q4에서 정함(3라운드 그림은 '추천')
+PANEL_BG = "#F1F4F1"                   # 고른 줄 바탕(cat2 FAMILY_BG와 같은 옅은 회녹색)
 
 
 def fig_2B_pillar_refine(rows=None, rec=None):
@@ -279,7 +283,7 @@ def fig_2B_pillar_refine(rows=None, rec=None):
         g.append(text(32, cy - 8, name, 30, 800, AMROK if v == rec else INK, "start"))
         if v == rec:
             g.append(f'<rect x="32" y="{cy + 10}" width="80" height="40" rx="20" fill="{AMROK}"/>')
-            g.append(text(72, cy + 39, "추천", 26, 800, "#FFFFFF", "middle"))
+            g.append(text(72, cy + 39, REC_LABEL, 26, 800, "#FFFFFF", "middle"))
         else:
             g.append(text(32, cy + 34, sub, 26, 700, MUTED, "start"))
         # ① 큰 마크(검은 칸, 2B 그림과 같은 바탕)
