@@ -238,7 +238,7 @@ class Builder:
         return (f'<figure class="fig" style="width:{mm(box)}">'
                 f'<div class="imgwrap" data-key="{esc(key)}" data-photo="{int(is_photo(key, path))}" '
                 f'style="width:{mm(W)};height:{mm(H)}">'
-                f'<img src="{Path(path).as_uri()}" alt="{esc(cap or key)}" style="{style}"></div>'
+                f'<img src="{Path(path).as_uri()}" alt="{esc(plain(cap) if cap else '그림')}" style="{style}"></div>'
                 f'{cap_html}</figure>')
 
     _sizes = {}
@@ -605,10 +605,10 @@ def to_md(c):
     n = len(c.get("pages", []))
 
     def img_line(img):
-        key = img.get("key", "")
-        path = resolve_image(key)
+        # no image key or file name here: keys carry internal option codes (the build log's IMG
+        # lines say which file each picture used); the .md is a clean text export of the pages.
         cap = plain(img.get("caption", "")) if img.get("caption") else ""
-        return f"[그림 {key} -> {os.path.basename(path) if path else 'MISSING'}] {cap}".rstrip()
+        return f"[그림] {cap}".rstrip()
 
     def table_lines(t):
         cols = [plain(x).replace("\n", " / ") for x in t.get("cols", [])]
