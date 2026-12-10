@@ -22,6 +22,7 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 4라운드(2026-12-10): ② Q4에서 V2 + knot(다듬은 기둥 + 송이 매듭 자리)로 정함 → 그림 라벨 '추천'을 '결정'으로 바꿈(REC_LABEL),
 V0 줄 이름 '지금'을 '예전'으로(보고서에서 '지금'은 현행 군복을 뜻하므로).
 V2는 cat2.pillar(= pillar_v2)로, 송이 매듭 자리는 svc3y.knot으로 옮겼다. 이 파일은 시험 기록(같은 그림·같은 눈가림 판)으로 둔다.
+4라운드 최종 확인(2026-12-10): 아래 주석 글 '3년 장식'을 '3년 정근장'으로(③ Q7 이름 되살림). 그림 모양은 그대로.
 계급장과 겹치는 모양(아래 V·위 갈매기·가로 막대·마름모·맨 별·홀로 있는 무궁화)은 쓰지 않는다.
 """
 import math  # noqa: E402
@@ -251,7 +252,7 @@ def blind_sheet(variant, arr=None, d=None, gap=None):
 
 # ───────────────────────── 그림 2B_pillar_refine ─────────────────────────
 # 줄 = 변형(예전 + 다듬은 안 2), 열 = 쓰는 곳: 큰 마크(잎 관 + 기둥) · 근속 장식 3년(송이 1) · 18년(송이 3) · 작은 크기
-# (가슴 핀 1m 46px · 3년 장식 2m 37px · 소매 띠 보고서 크기 = 1E_women_us와 같은 띠 13px·장식 15px). 고른 줄은 암록 테 + REC_LABEL.
+# (가슴 핀 1m 46px · 3년 정근장 2m 37px · 소매 띠 보고서 크기 = 1E_women_us와 같은 띠 13px·장식 15px). 고른 줄은 암록 테 + REC_LABEL.
 # 다듬은 두 안은 모두 송이를 잎 관 매듭 자리로 옮김(눈가림 시험에서 '!'를 없앤 유일한 배치). V3(송이 받침)는 시험에서
 # '!'가 남아(5줄 중 3줄) 그림에서 뺐다(BLIND_SETS B4로 다시 그릴 수 있음). V2는 DEPTH 0.10(거의 정면), 송이 둘레 여백 KNOT_GAP.
 # V1 이름은 쉬운 말 '평면 기둥'(제미나이 검토: '주두·주초'는 낯선 건축 용어).
@@ -295,13 +296,13 @@ def fig_2B_pillar_refine(rows=None, rec=None):
             x = cols[j]
             g.append(f'<rect x="{x}" y="{y}" width="{TW}" height="{TH}" rx="14" fill="{DEEP}"/>')
             g.append(f'<g transform="translate({x + TW / 2},{cy})">{ornament2(yv, TH - 22, v, arr)}</g>')
-        # ④ 작은 크기: 핀 1m(46) · 3년 장식 2m(37) · 소매 띠 보고서 크기(띠 13 · 장식 15)
+        # ④ 작은 크기: 핀 1m(46) · 3년 정근장 2m(37) · 소매 띠 보고서 크기(띠 13 · 장식 15)
         x = cols[3]
         g.append(f'<rect x="{x}" y="{y}" width="{TW}" height="{TH}" rx="14" fill="{DEEP}"/>')
         g.append(f'<g transform="translate({x + 44},{cy})">{mark2(BLIND_PX["pin1m"] / WP_SPAN, v)}</g>')
         g.append(f'<g transform="translate({x + 109},{cy})">{ornament2(3, BLIND_PX["orn2m"], v, arr)}</g>')
         g.append(band2(x + 146, x + 208, cy, 13, 12, v, D=15, arr=arr))
-    g.append(text(600, 734, "작은 크기: 가슴 핀 1m · 3년 장식 2m · 소매 띠(보고서 크기)", 26, 700, MUTED, "middle"))
+    g.append(text(600, 734, "작은 크기: 가슴 핀 1m · 3년 정근장 2m · 소매 띠(보고서 크기)", 26, 700, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 # 눈가림 시험 판: (기둥, 송이 자리, 내려다봄 d, 송이 여백 gap). B0~B5 = 1차(DEPTH 0.22, 여백 없음), B6 = 고친 뒤 최종안.
