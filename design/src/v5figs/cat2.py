@@ -6,15 +6,18 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 options.json '상징 마크'의 검토된 본문·사양대로 다시 그림(2026-12-09):
   2A 검(끝장식 둥근 끝) + 금색 고리(갈매기 없음), 가슴 핀 20mm(오른쪽 뚜껑 가운데 = 2B와 같은 자리, 3라운드 검토에서 옮김).
      주의 상자 '갈매기 3 = 상사 계급장 → 뺌'.
-  2B 잎 관(좌우 각 4잎) + 팔각 기둥. 팔각 기둥(정함)과 곧은 가지(지난 초안, 작은 판) 비교, 가슴 핀(오른쪽 뚜껑 가운데),
-     안감·행사용 50×55mm, 아래 가족 띠(2B 마크 · ③ 정근장 15년(svc3y.ornament, 가운데 = 같은 기둥) · 근속기장 개념도(가운데 횃불)).
-     가족 띠 글 '③ 정근장'은 4라운드 ③ Q7(정근장 이름 되살림)에 맞췄다(전에는 '③ 근속 장식').
+  2B 잎 관(좌우 각 4잎) + 팔각 기둥. 윗줄 셋: 팔각 기둥 큰 판(바깥 핀 20mm) · 가슴 핀 자리(결정한 부사관 정복 1A 재킷,
+     오른쪽 뚜껑 가운데) · 행사·증서용 50×55mm. 아래 가족 띠(2B 마크 · ③ 정근장 15년(svc3y.ornament, 가운데 = 같은 기둥)
+     · 근속기장 개념도(가운데 횃불)). 가족 띠 글 '③ 정근장'은 4라운드 ③ Q7(정근장 이름 되살림)에 맞췄다(전에는 '③ 근속 장식').
      4라운드(2026-12-10): 기둥 = 다듬은 기둥(pillar_v2: 팔각 면 앞 1 + 옆 2, 홈 없음, ② Q4 결정). 2B 마크는 금 하나(암록 에나멜
      없음 — 시안 4개 눈가림 비교에서 '금 하나'가 가장 세련·또렷, 정근장과 덜 헷갈림), 잎 관 가지 굵기 0.055r(20mm에서 약 0.5mm).
+     4라운드 그림 맞춤: 곧은 가지(지난 초안) 칸을 뺐다(② Q1은 오래전에 팔각 기둥으로 정함). 재킷은 ① 결정대로 1A(흑색 + 암록 위
+     칼라 면 + 암록 견장대(금 테) + 금 계급장 + 와인색 넥타이, base1.nco_1a)로 그린다. 오른쪽 표지 글을 '안감·행사용'에서
+     '행사·증서용'으로 바꿨다(4라운드 그림 맞춤 지시, 크기 50×55mm 그대로).
   2C 암록 바탕 + 금 줄 2개 색 코드. 정모 모테 칸을 빼고 흑색·흑녹 바탕 비교 판, 피하는 색 칩(공군·해병대).
      견장 슬라이드 칸은 1B 그림의 1단계 슬라이드 확대(cat1.closeup_slide)와 같은 모양(흑녹 견장대 끝 + 끼운 암록 슬라이드).
   2D 네 책무 방패(가운데 = 2B 기둥). 칸 이름 대신 리본 글만. 오른쪽은 2×2 비교(20mm = 60px · 60mm = 180px), 열 아래 결론.
-모든 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 이름표는 3E·4A 그림과 같은 자리(svc3e.TAG3),
+2A 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 2B 재킷: 1A(위). 이름표는 3E·4A 그림과 같은 자리(svc3e.TAG3),
 가슴 핀은 2A·2B 모두 오른쪽 가슴 뚜껑 가운데 P1(뚜껑 윗선과 단추 사이, 주머니 가운데 세로축 x 400), 지름 20mm(재킷 좌표 15px).
 이름표 위(PIN)는 대통령표창 수장을 다는 자리(군 관행)라 쓰지 않는다(3라운드).
 칼라 휘장은 그리지 않음(병과장 자리 확인 못 함, C13).
@@ -409,6 +412,29 @@ def pin_callout_elbow(JX, JY, tos, scale, lab_y, pin=PIN_P1, vx=344, gap=5.0):
     return "".join(g), (px, py)
 
 
+def pin_callout_side(J, scale, lab_y, vx, pin=PIN_P1, halo=BLACK, gap=5.0):
+    """2B 재킷(cat3new.jacket_view, J = 재킷 좌표 → 화면)용 설명선: 위 글자(아래 끝 y = lab_y)에서 재킷 왼쪽 바깥(재킷 x = vx,
+    소매 바깥 선보다 왼쪽 흰 바탕)으로 곧게 내려와 핀 높이에서 오른쪽으로 꺾어 핀 왼쪽 끝 바로 앞까지 오는 선 + 작은 화살촉.
+    1A 견장대(암록 + 금 테 + 계급장) 위를 지나지 않게 재킷 밖으로 돈다. 흰 바탕에서는 회색 선, 소매 바깥 선(SP → SL_CO)부터는
+    몸판색 테 + 흰 선(pin_callout_elbow와 같은 방식)."""
+    px, py = J(*pin)
+    x_v = J(vx, pin[1])[0]
+    tip = px - PIN_D / 2 * scale - gap                 # 화살촉 끝: 핀 왼쪽 끝에서 gap만큼 왼쪽
+    ah, aw = 12, 7
+    p_lab, corner, p_end = (x_v, lab_y), (x_v, py), (tip - ah + 1, py)
+    cut = seg_cross(corner, p_end, J(*SP), J(*SL_CO))    # 가로 선이 소매 바깥 선과 만나는 곳 = 재킷에 들어가는 점
+    assert cut, "설명선이 소매 바깥 선과 만나지 않음(vx가 소매 안쪽)"
+    head = f"M{tip - ah:.1f},{py - aw:.1f} L{tip - ah:.1f},{py + aw:.1f} L{tip:.1f},{py:.1f} Z"
+    d_on = f"M{cut[0]:.1f},{cut[1]:.1f} L{p_end[0]:.1f},{p_end[1]:.1f}"
+    g = [f'<path d="M{p_lab[0]:.1f},{p_lab[1]:.1f} L{corner[0]:.1f},{corner[1]:.1f} L{cut[0]:.1f},{cut[1]:.1f}" '
+         f'stroke="{MUTED}" stroke-width="2.2" fill="none" stroke-linejoin="round"/>',
+         f'<path d="{d_on}" stroke="{halo}" stroke-width="6.6" fill="none"/>',
+         f'<path d="{head}" fill="{halo}" stroke="{halo}" stroke-width="4" stroke-linejoin="round"/>',
+         f'<path d="{d_on}" stroke="#FFFFFF" stroke-width="2.6" fill="none"/>',
+         f'<path d="{head}" fill="#FFFFFF"/>']
+    return "".join(g), (px, py)
+
+
 # ───────────────────────── 2A 중추 마크(검) ─────────────────────────
 def fig_2A():
     defs = gold_grad() + TWILL
@@ -478,7 +504,8 @@ def medal(r=64):
 
 
 def lining_label(x, y, w=200, h=220, uid="lab"):
-    """안감·행사용 라벨 50×55mm(200×220px): 암록 바탕(가는 직조 결) + 금 테 3px + 가운데 2B 마크(금사)."""
+    """행사·증서용 표지 50×55mm(200×220px): 암록 바탕(가는 직조 결) + 금 테 3px + 가운데 2B 마크(금사).
+    (함수 이름은 예전 '안감·행사용 라벨' 때 것 그대로. 4라운드에 그림 글만 '행사·증서용'으로 바꿈)"""
     weave = "".join(f'<line x1="{x + 4}" y1="{yy}" x2="{x + w - 4}" y2="{yy}" stroke="#244A2E" stroke-width="1"/>'
                     for yy in range(y + 5, y + h - 3, 4))
     return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{AMROK}"/>{weave}'
@@ -487,49 +514,46 @@ def lining_label(x, y, w=200, h=220, uid="lab"):
 
 
 def fig_2B():
+    from base1 import nco_1a               # 읽기만(결정한 부사관 정복 1A 모습). base1이 svc3y → cat2를 불러 쓰므로 함수 안에서
+    from cat3new import jacket_view        # 읽기만(창 자르기 + 목 뒤 칼라 띠 색 + 재킷 좌표 덧그림)
     defs = gold_grad() + silver_grad() + TWILL
     g = []
     TOP = 66
-    # ① 팔각 기둥(정함, 크게) · 곧은 가지(지난 초안, 작게). 가)/나) 고르기 글은 뺐다(가운데 상징은 팔각 기둥으로 정함)
+    # 윗줄 셋(4라운드): ① 팔각 기둥 큰 판 · ② 가슴 핀 자리(1A 재킷) · ③ 행사·증서용 표지. 세 칸 아래 끝을 386에 맞추고,
+    # 칸 글(두 줄)도 같은 기준선(ly)에 둔다. 곧은 가지(지난 초안) 칸은 뺐다(② Q1은 팔각 기둥으로 정함).
     bx, bs = 24, 320
     g.append(tile(bx, TOP, bs, bs))
     rb = (bs - 40) / WP_SPAN
     g.append(f'<g transform="translate({bx + bs / 2},{TOP + bs / 2 + 2})">{wreath_pillar_mark(rb)}</g>')
-    sx_, ss = bx + bs + 16, 150                    # 나) 칸 = 가) 칸의 47%(같은 여백 비율로 줄인 것)
-    sy_ = TOP + bs - ss
-    g.append(tile(sx_, sy_, ss, ss, BLACK, 12))
-    rs = rb * ss / bs
-    g.append(f'<g transform="translate({sx_ + ss / 2},{sy_ + ss / 2 + 2 * ss / bs})">{wreath_branch4_mark(rs)}</g>')
     ly = TOP + bs + 40
     g.append(lines(bx + bs / 2, ly, [("팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
-    g.append(lines(sx_ + ss / 2, ly, [("곧은 가지", 28, 800, INK), ("(지난 초안)", 26, 700, MUTED)], gap=36))
 
-    # ② 가슴 핀(오른쪽 뚜껑 가운데, P1): 지금 흑녹 재킷. 이름표 위는 대통령표창 수장 자리라 옮겼다(3라운드).
-    #    윗줄 셋(가·나 판, 재킷, 안감 라벨)의 아래 끝을 386에 맞춘다(독립 검토): 자르기 위 끝은 칼라 꼭대기(재킷 y 약 96)
-    #    바로 위 90, 아래 끝은 뚜껑 단추·뾰족한 끝(384)이 보이는 400 → 배율 320/310, 재킷 아래 끝 = 66 + 310 × 1.032 = 386.
-    #    가로는 예전 재킷 칸(JX0 ~ 안감 라벨 앞 20px) 가운데에 둔다.
-    rp = PIN_D / WP_SPAN
-    crop = (320, 90, 680, 400)
-    JX0 = sx_ + ss + 20
-    JW0 = 1176 - 200 - 20 - JX0
-    JY = TOP
-    sc = (TOP + bs - JY) / (crop[3] - crop[1])
-    JX = JX0 + (JW0 - (crop[2] - crop[0]) * sc) / 2
-    d, body, (jw, jh), tos = today_jacket("b2j", crop, sc, wreath_pillar_mark(rp), pin=PIN_P1)
-    defs += d
-    g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
-    bxs, bys = JX + tos(PIN_P1[0], 368)[0], JY + tos(PIN_P1[0], 368)[1]
-    g.append(f'<circle cx="{bxs:.1f}" cy="{bys:.1f}" r="{8.1 * sc:.1f}" fill="#000" opacity=".35"/>')   # 금 단추를 흐리게(핀이 먼저 보이게)
-    lab_y = TOP - 18
-    co, (px, py) = pin_callout_elbow(JX, JY, tos, sc, lab_y + 10)
-    g.append(co)
-    g.append(text(JX, lab_y, "가슴 핀(오른쪽 뚜껑)", 28, 800, INK, "start"))
-    g.append(text(JX + 278, lab_y, "이름표 위 = 표창 수장 자리", 26, 700, MUTED, "start"))
-
-    # ③ 안감·행사용 라벨 50×55mm(200×220px): 아래 끝을 가·나 판과 맞추고 글도 가·나 글과 같은 기준선(ly)에
+    # ③ 행사·증서용 표지 50×55mm(200×220px): 아래 끝을 큰 판과 맞추고 글도 같은 기준선(ly)에
     lx, lw, lh = 1176 - 200, 200, 220
     g.append(lining_label(lx, TOP + bs - lh, lw, lh))
-    g.append(lines(lx + lw / 2, ly, [("안감·행사용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
+    g.append(lines(lx + lw / 2, ly, [("행사·증서용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
+
+    # ② 가슴 핀(오른쪽 뚜껑 가운데, P1): 결정한 부사관 정복 1A 재킷(흑색 + 암록 위 칼라 면 + 암록 견장대(금 테) + 금 계급장
+    #    + 와인색 넥타이). 자르기: 위 = 칼라 꼭대기(재킷 y 약 96) 바로 위 90, 아래 = 뚜껑 단추·뾰족한 끝(384)이 보이는 400 →
+    #    높이를 큰 판과 같게(배율 320/310). 가로는 양 어깨 견장대 끝과 소매 바깥 선(핀 높이에서 x 272)까지 보이게 262~738,
+    #    큰 판과 표지 사이 가운데에 둔다. 이름표 위는 대통령표창 수장 자리라 핀은 뚜껑 가운데(3라운드).
+    rp = PIN_D / WP_SPAN
+    crop = (262, 90, 738, 400)
+    sc = bs / (crop[3] - crop[1])
+    jw = (crop[2] - crop[0]) * sc
+    JX, JY = (bx + bs + lx) / 2 - jw / 2, TOP
+    k1a, o1a = nco_1a("b2j")
+    over = (name_tag_svg(*TAG) + f'<circle cx="{PIN_P1[0]}" cy="368" r="8.1" fill="#000" opacity=".35"/>'   # 금 단추를 흐리게
+            + f'<g transform="translate({PIN_P1[0]},{PIN_P1[1]})">{wreath_pillar_mark(rp)}</g>' + o1a)
+    d, body, J = jacket_view("b2j", crop, sc, (JX, JY), overlay=over, **k1a)
+    defs += d
+    g.append(body)
+    lab_y = TOP - 18
+    vx = 256                                           # 설명선 세로 부분(재킷 x): 소매 바깥 선(핀 높이 x 272) 왼쪽 흰 바탕
+    co, (px, py) = pin_callout_side(J, sc, lab_y + 10, vx)
+    g.append(co)
+    g.append(text(J(vx, 0)[0] - 10, lab_y, "가슴 핀(오른쪽 뚜껑)", 28, 800, INK, "start"))
+    g.append(lines(JX + jw / 2, ly, [("부사관 정복(1A)", 28, 800, INK), ("흑색 · 암록 칼라", 26, 700, MUTED)], gap=36))
 
     # ④ 같은 잎 관 가족: 2B 마크 · ③ 정근장 15년(svc3y: 금색 + 송이 2, 가운데 같은 기둥) · 근속기장 개념도
     #    ③ 장식은 3S 소매 그림(3S_*·5B·1E·1_officer_vs_nco)과 같은 부품. svc3y가 cat2.pillar를 읽으므로 함수 안에서 가져온다.

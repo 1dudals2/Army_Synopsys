@@ -3,20 +3,23 @@ from gen_options_v5 import _sleeve_quad  # noqa: E402  (밑줄 이름은 * 로 �
 from cat3new import jacket_view  # noqa: E402  (읽기만: 목 뒤 칼라 띠 색을 바꾸는 back_collar 지원)
 from svc3y import jacket_cuff_3s, defs_3y  # noqa: E402  (읽기만: ③ 3S 근속 수장 — 3S·5B·1E·4A 그림과 같은 도안·자리)
 
-"""① 정복 디자인 — 장교·부사관 비교 그림(1_officer_vs_nco). 캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상.
+"""① 정복 디자인 — 장교·부사관 비교 그림(1_officer_vs_nco)과 결정한 부사관 정복(1A)을 그리는 도우미 nco_1a().
+캔버스 1200×750, 흰 바탕, 그림 안 제목 없음, 글자 26px 이상.
 
   python3 design/src/v5figs/base1.py [key ...]   → design/v5/<key>.svg
 
-같은 자세의 남군 정복 앞판 셋(화면 왼쪽 = 착용자 오른쪽):
+같은 자세의 남군 정복 앞판 둘(화면 왼쪽 = 착용자 오른쪽). 4라운드에 1C 칸을 빼고 두 칸을 크게 그린다:
   ① 장교 · 지금: 흑녹 #1E2823, 위관 금 수장 1줄(지금 수장 자리), 견장대는 바탕색 + 은색 계급장(개념: 다이아몬드 3 = 대위).
-  ② 부사관 · 1A: 흑색 #15171A, 위 칼라 암록 #2A5034 면(바깥 가장자리 금 테), 견장대 암록 면 + 금 테 + 금색 계급장(상사),
-     소매는 ③ 3S 근속 수장(암록 띠 + 위아래 금 테 2mm + 잎 줄기 + 가운데 15년 근속 장식 = 금색 + 송이 2, 지금 수장 자리).
-  ③ 부사관 · 1C: 바탕은 장교와 같게 그림(부제 "흑녹"; 1C 2단계의 검은빛 흑녹은 장교에게도 같이 쓰므로, 비교에서는 같은 바탕.
-     흑녹과 검은빛 흑녹은 화면 근사 ΔE00 2.2라 그림에서 거의 같음), 위 칼라 바깥 금 파이핑, 견장대 암록 + 금 테, 소매 3S.
-공용 부품(gen_options_v5·cat3new)은 읽기만 한다. 견장대는 칼라 금 테(파이핑) 위를 덮어야 하므로, 부사관 두 상의는
+  ② 부사관 · 1A(4라운드 결정, 부사관 정복만 바꿈): 흑색 #15171A, 위 칼라 암록 #2A5034 면(목 뒤 띠까지, 바깥 가장자리 금 테),
+     견장대 암록 면 + 금 테 + 금색 계급장(예: 상사), 소매는 ③ 3S 근속 수장(암록 띠 + 위아래 금 테 2mm + 잎 줄기 + 가운데
+     15년 정근장 = 금색 + 송이 2, 지금 수장 자리). 장교 정복은 지금 흑녹 그대로다.
+  소매 설명선은 두 칸이 마주 보게 바깥 소매에서 내린다(장교 = 화면 왼쪽 소매, 부사관 = 화면 오른쪽 소매. 3S는 양 소매).
+nco_1a(uid): 결정한 1A의 jacket_view 인자와 덧그림(칼라 금 테 + 암록 견장대 + 금 계급장, 넥타이 와인색). 5B·1E(place5),
+  3S_sleeve_view(svc3y), 2B_wreath_mark(cat2)가 이것을 읽어 같은 모습으로 그린다(그쪽에서 함수 안에서 불러온다).
+공용 부품(gen_options_v5·cat3new)은 읽기만 한다. 견장대는 칼라 금 테(파이핑) 위를 덮어야 하므로, 1A 상의는
 jacket_front()의 견장대를 바탕색으로 그리게 두고 같은 자리·같은 모양의 암록 견장대를 덧그린다(jacket_front와 같은 계산).
-넥타이는 세 벌 모두 와인색(법령 선택지 '흑색 또는 와인색' 가운데 하나, ① Q7 참모 의견). 흑색 상의 + 흑색 넥타이의 상복 인상을 피한다.
-3S 근속 수장은 ③ 담당 svc3y.jacket_cuff_3s(uid, 15)를 읽어 그린다(3S·5B·1E·4A 그림과 같은 도안·같은 자리, 3라운드 검토에서 바꿈).
+넥타이는 두 벌 모두 와인색(법령 선택지 '흑색 또는 와인색' 가운데 하나, ① Q7 와인색 기본). 흑색 상의 + 흑색 넥타이의 상복 인상을 피한다.
+3S 근속 수장은 ③ 담당 svc3y.jacket_cuff_3s(uid, 15)를 읽어 그린다(3S·5B·1E·4A 그림과 같은 도안·같은 자리).
 아래 sleeve_3s()·ornament()는 옛 자리표시다. place5가 svc3y를 못 읽을 때만 쓰므로 지우지 않는다.
 """
 
@@ -32,10 +35,12 @@ SVC_YEARS = 15                         # 소매 근속 장식 예시: 15년 = �
 OUTDIR = os.path.join(os.path.dirname(__file__), "..", "..", "v5")
 REPO = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 
-S = 0.66                               # 재킷 배율
-WIN = (226, 86, 774, 690)              # 재킷 좌표 창: 목 뒤 칼라 ~ 소매 끝(668) 아래. 몸판 아랫단은 자른다
-TOP = 104                              # 창 위 끝의 화면 y
-CX = (200, 600, 1000)                  # 세 패널 가운데 x
+S = 0.70                               # 재킷 배율(4라운드: 세 칸 0.66 → 두 칸 0.70)
+WIN = (226, 86, 774, 750)              # 재킷 좌표 창: 목 뒤 칼라 ~ 넷째 단추(720) 아래. 아랫단은 자른다
+                                       # (아래 띠 '금색 단추 4개'와 맞게 앞단추 넷이 다 보이게 — 4라운드 제미나이 검토)
+TOP = 100                              # 창 위 끝의 화면 y
+CX = (320, 880)                        # 두 칸 가운데 x(바탕색 비교가 쉽게 두 벌을 조금 가깝게)
+LAB_Y = 608                            # 소매 설명 글 기준선
 
 
 def officer_rank(n=3, s=0.55):
@@ -110,27 +115,31 @@ def collar_edge(color, sw=4.0):
     return "".join(g)
 
 
+def nco_1a(uid, rank=True):
+    """결정한 부사관 정복 1A(4라운드): 흑색 바탕 + 암록 위 칼라 면(목 뒤 띠까지) + 칼라 바깥 금 테 + 암록 견장대(금 테)
+    + 금색 계급장(예: 상사, rank=False면 없음) + 와인색 넥타이. 반환 (kw, over):
+    kw = cat3new.jacket_view 인자(back_collar 포함, cuff='none'), over = 재킷 좌표 덧그림(jacket_view overlay 끝에 붙임).
+    소매(3S)·가슴 표지·여군 W1 재단은 부르는 쪽이 더한다. 계급장은 url(#gGold)를 쓰므로 그림 defs에 gGold가 있어야 한다.
+    칼라 금 테는 견장대 밑으로 들어가야 하므로 견장대는 jacket_front가 바탕색으로 그리게 두고(strap='plain'),
+    같은 자리·모양의 암록 견장대를 덧그려 금 테의 겹친 부분을 덮는다."""
+    ln = mix(BLACK, "#FFFFFF", 0.30)
+    rk = rank_mark(3, False, .18) if rank else ""
+    over = collar_edge(GOLD_P) + "".join(strap_over(s, AMROK, GOLD_P, rk, ln, uid) for s in (-1, 1))
+    kw = dict(base=BLACK, cuff="none", strap="plain", tie=WINE, collar_fill=AMROK, back_collar=AMROK)
+    return kw, over
+
+
 def panel(i, kind):
-    """kind: 'officer' | '1A' | '1C'. 반환 (defs, body, J)."""
+    """kind: 'officer' | '1A'. 반환 (defs, body, J)."""
     uid = f"ov{i}"
     at = (CX[i] - (500 - WIN[0]) * S, TOP)
     if kind == "officer":
         d, b, J = jacket_view(uid, WIN, S, at, base=DEEP, cuff="mugung", strap="plain", tie=WINE,
                               strap_left=officer_rank(), strap_right=officer_rank())
         return d, b, J
-    base = BLACK if kind == "1A" else DEEP
-    ln = mix(base, "#FFFFFF", 0.30)
-    rk = rank_mark(3, False, .18)
     sd, sg = jacket_cuff_3s(uid, SVC_YEARS)            # ③ 3S 근속 수장(svc3y): 5B·1E·4A 그림과 같은 도안
-    # 칼라 금 테는 jacket_front()가 칼라를 그린 바로 뒤에 넣어야 견장대 밑으로 들어간다: 견장대는 바탕색으로 두고
-    # (jacket_front가 그림) 그 위에 같은 모양의 암록 견장대를 덧그려 금 테의 겹친 부분을 덮는다.
-    over = collar_edge(GOLD_P) + "".join(strap_over(s, AMROK, GOLD_P, rk, ln, uid) for s in (-1, 1)) + sg
-    kw = dict(base=base, cuff="none", strap="plain", tie=WINE)
-    if kind == "1A":
-        kw.update(collar_fill=AMROK)
-        d, b, J = jacket_view(uid, WIN, S, at, back_collar=AMROK, overlay=over, **kw)
-    else:
-        d, b, J = jacket_view(uid, WIN, S, at, overlay=over, **kw)
+    kw, over = nco_1a(uid)
+    d, b, J = jacket_view(uid, WIN, S, at, overlay=over + sg, **kw)
     return d + sd, b, J
 
 
@@ -154,27 +163,26 @@ def band_pt(side=-1, f=0.3):
 def fig_1_officer_vs_nco():
     defs = defs_3y()                                    # gGold + gSilver(근속 장식 부품이 쓰는 그라데이션)
     g = []
-    heads = [("장교 · 지금", "흑녹 · 은색 계급장", "금 수장 1줄(위관)"),
-             ("부사관 · 1A", "흑색 · 암록 칼라·견장대", "근속 수장(3S)"),
-             ("부사관 · 1C", "흑녹 · 암록 견장대·칼라 금 테", "근속 수장(3S)")]
-    for i, (kind, (title, sub, sleeve)) in enumerate(zip(("officer", "1A", "1C"), heads)):
+    heads = [("장교 · 지금", "흑녹 · 은색 계급장", "금 수장 1줄(위관)", -1),
+             ("부사관 · 1A", "흑색 · 암록 칼라와 견장대", "근속 수장(3S)", 1)]
+    for i, (kind, (title, sub, sleeve, side)) in enumerate(zip(("officer", "1A"), heads)):
         d, b, J = panel(i, kind)
         defs += d
         g.append(b)
-        g.append(text(CX[i], 46, title, 30, 800, INK, "middle"))
-        g.append(text(CX[i], 84, sub, 26, 700, MUTED, "middle"))
-        # 소매 설명: 화면 왼쪽 소매(착용자 오른쪽) 수장 띠의 바깥쪽 점 → 곧게 아래로 → 글(소매 바깥 선 아래에서 시작)
-        bx, by = J(*band_pt(-1, 0.15))                    # 점: 근속 장식과 겹치지 않는 띠 바깥쪽
-        tx, _ = J(*band_pt(-1))                           # 글 시작 x는 지난 판(f=0.3)과 같게 둔다
-        ly = 562
-        g.append(pointer(bx, by, bx, ly - 32))
-        g.append(text(tx - 24, ly, sleeve, 28, 800, INK, "start"))
+        g.append(text(CX[i], 42, title, 30, 800, INK, "middle"))
+        g.append(text(CX[i], 78, sub, 26, 700, MUTED, "middle"))
+        # 소매 설명: 바깥 소매(장교 = 화면 왼쪽, 부사관 = 화면 오른쪽) 수장 띠의 바깥쪽 점 → 곧게 아래로 → 글.
+        # 점은 근속 장식(띠 가운데)과 겹치지 않게 띠 바깥쪽(f=0.15). 글은 소매 바깥 선 쪽에서 바깥으로 맞춘다.
+        bx, by = J(*band_pt(side, 0.15))
+        tx, _ = J(*band_pt(side))
+        g.append(pointer(bx, by, bx, LAB_Y - 32))
+        g.append(text(tx + 24 * side, LAB_Y, sleeve, 28, 800, INK, "start" if side < 0 else "end"))
     # 아래 띠: 부사관이 다른 곳 / 그대로 두는 곳
-    by0, bh = 598, 134
+    by0, bh = 638, 100
     g.append(f'<rect x="15" y="{by0}" width="1170" height="{bh}" rx="16" fill="{BAND_BG}"/>')
-    sep = f'  <tspan fill="#9AA19C" font-weight="400">|</tspan>  '
-    g.append(text(600, by0 + 54, "부사관이 다른 곳: 칼라 · 견장대 · 소매 (1A는 바탕도)", 28, 800, INK, "middle"))
-    g.append(text(600, by0 + 100, f"그대로: 옷 모양{sep}금색 단추 4개{sep}어깨 계급장 자리", 26, 700, MUTED, "middle"))
+    sep = '  <tspan fill="#9AA19C" font-weight="400">|</tspan>  '
+    g.append(text(600, by0 + 42, f"부사관이 다른 곳: 바탕{sep}칼라{sep}견장대{sep}소매", 28, 800, INK, "middle"))
+    g.append(text(600, by0 + 80, f"그대로: 옷 모양{sep}금색 단추 4개{sep}어깨 계급장 자리", 26, 700, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 

@@ -35,6 +35,11 @@ API — 다른 그림에서 가져다 쓰는 함수(모두 SVG 문자열, 장식
 새틴 두 결 잎(잎 끝이 장식을 향함, 장식과 첫 잎 사이 4.5mm)으로, 메달 테에 비탈·반사광·그늘, 띠 위 그림자,
 21년부터 햇살 무늬, 30년 테 톱니, 1~2년차 자리 기둥 둘레 여백 넓힘(제미나이 눈가림 비교: 새 안이 더 낫다, 고칠 점 반영).
 새 그림 3S_how_swap(통합형 결정 · 띠 교체형 참고), 3S_variants는 통합형 '결정' · 나머지 '참고'로 다시 그림.
+4라운드 그림 맞춤(① 1A 결정 = 부사관 정복만 흑색): 3S 그림의 부사관 소매·띠 견본은 흑색 바탕으로 그린다(3S_variants·3S_ladder
+견본, 3S_history '제안' 칸, 3S_how_swap). 3S_sleeve_view의 부사관 남군·여군은 결정한 1A 모습(base1.nco_1a: 흑색 + 암록 위 칼라·
+견장대 + 금 계급장 + 와인색 넥타이)이고 여군은 W1(여성 맞춤 재단 + 남군과 같은 가슴 뚜껑, place5.women_w1). 장교 소매와
+3S_history의 옛·지금 소매는 흑녹 그대로다. tile()·sleeve_close()의 기본 바탕(흑녹)은 다른 그림(3E·4D 등)이 쓰므로 바꾸지 않고
+부를 때 바탕을 준다.
 """
 import os, sys  # noqa: E401
 import math
@@ -46,7 +51,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cat2 import pillar  # noqa: E402  (2B 팔각 기둥, 읽기만)
 from svcnew import wreath as svc_wreath, flower, silver_grad, SILVER, SILVER_D  # noqa: E402  (읽기만)
 from cat3new import jacket_view, note, text_w  # noqa: E402  (읽기만)
-from cat1 import women_ribbon_tie  # noqa: E402  (읽기만: 여군 리본형 넥타이)
 
 W, H = 1200, 750
 BLACK = COLORS["black"][1]          # 흑색 #15171A
@@ -407,7 +411,7 @@ def fig_3S_variants():
         g.append(text(cx, 50, title, 30, 800, INK if i == 0 else MUTED, "middle"))
         g.append(text(cx, 88, sub, 26, 700, MUTED, "middle"))
         clip, body, _ = sleeve_close(f"v{i}", cx - 100 * K, Y_SL, K,
-                                     lambda yc, bh, fn=fn: fn(-10, 210, yc, bh, 15, cx=100))
+                                     lambda yc, bh, fn=fn: fn(-10, 210, yc, bh, 15, cx=100), base=BLACK)
         defs += clip
         col = [body]
         # 3·12·21·30년 작은 견본(멀리서 보이는 색 단계)
@@ -417,7 +421,7 @@ def fig_3S_variants():
             tx = x0 + j * (TW + TG)
             tcx = tx + TW / 2
             yc = ty + TH - 8 - MB / 2 if fn is band_split else ty + TH / 2
-            c, b = tile(f"v{i}t{j}", tx, ty, TW, TH, fn(tx - 2, tx + TW + 2, yc, MB, yv, cx=tcx), rx=8)
+            c, b = tile(f"v{i}t{j}", tx, ty, TW, TH, fn(tx - 2, tx + TW + 2, yc, MB, yv, cx=tcx), rx=8, fill=BLACK)
             defs += c
             col.append(b)
         g.append("".join(col) if i == 0 else f'<g opacity=".55">{"".join(col)}</g>')
@@ -442,7 +446,8 @@ def fig_3S_ladder():
             g.append(text(x + gw / 2, hy, TIER_NAME[t], 28, 800, INK, "middle"))
             for k, yv in enumerate(yrs):
                 tx = x + k * (TW + GAP)
-                c, b = tile(f"L{yv}", tx, ty, TW, TH, band_3s(tx - 2, tx + TW + 2, ty + TH / 2, BH, yv, cx=tx + TW / 2))
+                c, b = tile(f"L{yv}", tx, ty, TW, TH, band_3s(tx - 2, tx + TW + 2, ty + TH / 2, BH, yv, cx=tx + TW / 2),
+                            fill=BLACK)
                 defs += c
                 g.append(b)
                 g.append(text(tx + TW / 2, ty + TH + 42, f"{yv}년", 28, 800, INK, "middle"))
@@ -451,7 +456,7 @@ def fig_3S_ladder():
     g2 = x_start + 3 * (TW + GAP) - GAP + GGAP           # 둘째 묶음(12년·30년 칸) 왼쪽 끝
     tx = g2 + 2 * (TW + GAP)                              # 18년 칸 아래
     ty = 384 + 26
-    c, b = tile("L0", tx, ty, TW, TH, band_3s(tx - 2, tx + TW + 2, ty + TH / 2, BH, None, cx=tx + TW / 2))
+    c, b = tile("L0", tx, ty, TW, TH, band_3s(tx - 2, tx + TW + 2, ty + TH / 2, BH, None, cx=tx + TW / 2), fill=BLACK)
     defs += c
     g.append(b)
     g.append(text(tx + TW / 2, ty + TH + 42, "1~2년 · 띠만", 28, 800, MUTED, "middle"))
@@ -463,12 +468,13 @@ def fig_3S_ladder():
 
 # ───────────────────────── 그림 3: 남군·여군·장교 소매 ─────────────────────────
 def fig_3S_sleeve_view():
+    from base1 import nco_1a          # 읽기만(결정한 1A 모습). base1이 이 모듈을 불러 쓰므로 함수 안에서 불러온다
+    from place5 import women_w1       # 읽기만(여군 W1 재단·가슴 뚜껑). place5도 이 모듈을 불러 쓴다
     defs = defs_3y()
     g = []
     S, WIN, TOP = 0.66, (226, 86, 774, 690), 80
     CX = (200, 600, 1000)
     rank_o = officer_board_content("dia", 3, .55)       # 위관(대위) 은색 다이아몬드 3개
-    rank_n = rank_mark(3, False, .18)                    # 부사관 계급장(예: 상사)
     yb = TOP + (583 - WIN[1]) * S                        # 수장 띠 높이(재킷 y≈583)의 화면 y
     g.append(f'<path d="M8,{yb:.1f} L1192,{yb:.1f}" stroke="{BRK}" stroke-width="2" stroke-dasharray="8 7"/>')
     heads = ("장교 · 위관 (지금)", "부사관 · 남군", "부사관 · 여군")
@@ -477,13 +483,13 @@ def fig_3S_sleeve_view():
         at = (CX[i] - (500 - WIN[0]) * S, TOP)
         if i == 0:
             d, b, J = jacket_view(uid, WIN, S, at, base=DEEP, cuff="mugung", strap_left=rank_o, strap_right=rank_o)
-        else:
+        else:                                            # 부사관: 결정한 1A(흑색 + 암록 위 칼라·견장대 + 금 계급장), 여군은 W1
             cd, cg = jacket_cuff_3s(uid, 15)
-            kw = dict(base=DEEP, cuff="none", strap_left=rank_n, strap_right=rank_n)
-            over = cg
+            kw, o1a = nco_1a(uid)
+            over = cg + o1a
             if i == 2:
                 kw.update(chest="none", lower="slant", seams=True)
-                over = women_ribbon_tie() + cg
+                over = women_w1(uid, base=BLACK, marks=False) + over
             d, b, J = jacket_view(uid, WIN, S, at, overlay=over, **kw)
             d += cd
         defs += d
@@ -504,7 +510,7 @@ def fig_3S_sleeve_view():
         else:
             inner = band_3s(ix - 4, ix + iw + 4, iy + ih / 2, 54, 15, cx=CX[i])
             lab = "근속 수장 (15년 예)"
-        c, bb = tile(f"svi{i}", ix, iy, iw, ih, inner, rx=12)
+        c, bb = tile(f"svi{i}", ix, iy, iw, ih, inner, rx=12, fill=DEEP if i == 0 else BLACK)
         defs += c
         g.append(bb)
         g.append(text(CX[i], iy + ih + 40, lab, 28, 800, INK, "middle"))
@@ -547,7 +553,8 @@ def fig_3S_history():
         cx = CXS[i]
         g.append(text(cx, 50, heads[i][0], 30, 800, INK, "middle"))
         g.append(text(cx, 88, heads[i][1], 26, 700, MUTED, "middle"))
-        clip, body, (yc, bh) = sleeve_close(f"h{i}", cx - 100 * K, Y_SL, K, contents[i])
+        clip, body, (yc, bh) = sleeve_close(f"h{i}", cx - 100 * K, Y_SL, K, contents[i],
+                                            base=BLACK if i == 2 else DEEP)   # 옛·지금 = 흑녹, 제안 = 1A 흑색
         defs += clip
         g.append(body)
         ybs.append(Y_SL + yc * K)

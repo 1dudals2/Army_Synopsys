@@ -1,0 +1,40 @@
+# photo_1A_male — 4라운드 AI 콘셉트 사진(남군 1A 결정안), 1024x1536
+1단계(v1A): --ref 기존 사진 T4_T2_nocuff(img/1_nocuff_collar.jpg의 원본) · ref_1A_jacket · ref_band15 · ref_pin2B
+2단계(v2, 채택): --ref 1단계 결과 · ref_band15 · ref_1A_jacket — 띠 폭(28mm)과 정근장(32mm)을 벡터 비율로 줄임
+버린 시도: v1B(벡터 참조만) — 앞 단추 3개, 견장대 단추가 칼라에 붙음, 정근장이 소매 가장자리로 밀림.
+v1A는 제미나이 통과였지만 띠가 설계 폭의 약 2.5배여서 2단계로 고침.
+
+참조 그림(글자 없는 벡터, 저장소 그림 모듈을 읽기만 해서 그림 — 스크래치 make_refs.py):
+  ref_1A_jacket = 1A 부사관 상의 정면(흑색 + 암록 위 칼라·견장대 + 금 테, 금색 계급장, 와인 넥타이, 양 소매 3S 띠 + 15년 정근장, 오른쪽 뚜껑 2B 핀): cat3new.jacket_view + base1.collar_edge·strap_over + svc3y.jacket_cuff_3s(15) + place5.pin_2b
+  ref_W1_jacket = 같은 표지의 여군 W1 상의: 위 + place5.women_waist·flaps_like_men, jacket_front(chest='none', lower='slant', seams=True)
+  ref_band15 = 흑색 원단 위 3S 띠 확대(svc3y.band_3s, 15년)
+  ref_medal_3·12·15·21·30 = 정근장 확대(svc3y.ornament) · ref_medals_row = 정근장 넷 + 2B 핀(지름 32mm : 20mm)
+  ref_pin2B = 2B 핀 확대(cat2.wreath_pillar_mark)
+도구: tools/openai_image.py(gpt-image-2, quality high, --ref 여러 장 = 편집 모드, --via monorouter). 키는 환경변수.
+
+===== 1단계 프롬프트(v1A) =====
+Edit image 1, a real ghost-mannequin product photo of a black military service dress jacket with a dark army green upper collar and dark army green shoulder straps. Keep its photographic look exactly: the same jacket cut, notched lapels, pockets, black wool fabric, framing, camera angle, soft studio lighting, light-gray backdrop, pale light-gray shirt and wine-red necktie. Images 2, 3 and 4 are design drawings that show what to add: image 2 is the front-view design of the finished jacket (placement of every part), image 3 is an enlarged detail of the sleeve band with its round metal medallion, image 4 is an enlarged detail of the small round chest pin.
+
+Make only these changes:
+1. Buttons: every gold button (four down the front, the pocket flap buttons and the small shoulder-strap buttons) becomes a plain smooth domed brushed-gold button with a simple rim only - no emblem, no eagle, no star, no crest.
+2. Upper collar: keep it dark army green (close to hex #2A5034) and add a thin 3 mm matte gold edge along its outer edge. The lapels stay black.
+3. Shoulder straps: keep them dark army green (#2A5034), edged all around with a thin 3 mm matte gold border, and add one small gold metal rank badge on each strap near its outer end (simple and small, no readable marks).
+4. Chest pin: on the wearer's right chest pocket flap (on the left side of the photo) add one small round gold pin about 20 mm across, centred on the flap between its top edge and its button: an open wreath of small leaves around a tiny upright octagonal pillar, all in brushed gold (image 4). Nothing else on the chest: no name tag, no ribbons, no medals, no other badges.
+5. Sleeves: on BOTH sleeves add exactly ONE band around the sleeve, its lower edge about 7 cm above the sleeve hem. The band is 28 mm wide, dark army green (#2A5034) with a thin 2 mm matte gold edge along its top and bottom, and fine gold-thread embroidery of a slim wavy vine with small paired leaves whose tips point toward the centre (image 3). At the centre of each band, on the outer front face of the sleeve, add one round metal medallion about 32 mm across (a little taller than the band): a raised polished gold rim, a black enamel field, a gold wreath of small leaves, a small gold octagonal pillar standing upright in the middle and two tiny gold five-petal flowers at the bottom where the wreath ends meet. Nothing else on the sleeves: no second band, no extra gold rows or braid, no chevrons, no bars, no stripes.
+
+Keep it a real catalogue photo: ghost-mannequin technique (no person, no skin, no visible mannequin, no hanger), crisp focus, visible fine fabric weave, realistic stitching, true-to-life colour, the jacket body deep black (close to hex #15171A). No text, no lettering, no numbers, no logos, no watermark, no rank insignia with readable marks, no name tag.
+
+Always: gold buttons are plain domed metal buttons with a simple embossed rim only - no eagle, no national emblem, no crest. No readable text or numbers anywhere.
+
+===== 2단계 프롬프트(v2, 채택) =====
+Edit image 1, a ghost-mannequin product photo of a black military service dress jacket. Keep everything exactly as it is - the jacket cut, black wool fabric, dark army green upper collar and shoulder straps with their thin gold edges and small gold badges, the four plain gold front buttons, the pockets and their buttons, the small round gold pin on the left chest flap of the photo, the pale light-gray shirt, the wine-red necktie, the framing, camera angle, lighting and light-gray backdrop. Image 2 is the design drawing of the sleeve band and its medallion; image 3 is the design drawing of the whole jacket, which shows the correct narrow proportion of the sleeve band.
+
+Make only these changes, on BOTH sleeves:
+1. The dark army green sleeve band becomes much narrower: 28 mm wide, only slightly wider than the diameter of one front button (about a fifth of the width of the sleeve), keeping its thin gold edge along the top and bottom and its fine gold-thread vine embroidery. Its lower edge stays where it is now, about 7 cm above the sleeve hem, so a clear area of plain black sleeve (about two and a half band widths) remains between the band and the hem.
+2. The round metal medallion at the centre of each band becomes smaller: about 32 mm across, only slightly larger than a front button and only a little taller than the band, still centred on the band on the front of the sleeve: raised polished gold rim, black enamel field, gold leaf wreath, small upright gold octagonal pillar, two tiny gold five-petal flowers at the bottom.
+3. In the vine embroidery, the paired leaves point their tips toward the medallion on both sides.
+There is still exactly ONE band on each sleeve: no second band, no extra gold rows or braid, no chevrons, no bars, no stripes.
+
+Keep it a real catalogue photo: ghost-mannequin technique (no person, no skin, no visible mannequin, no hanger), crisp focus, visible fine fabric weave, realistic stitching, true-to-life colour, the jacket body deep black (close to hex #15171A). No text, no lettering, no numbers, no logos, no watermark, no rank insignia with readable marks, no name tag.
+
+Always: gold buttons are plain domed metal buttons with a simple embossed rim only - no eagle, no national emblem, no crest. No readable text or numbers anywhere.

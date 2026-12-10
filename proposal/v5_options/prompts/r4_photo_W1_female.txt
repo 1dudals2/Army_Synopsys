@@ -1,0 +1,43 @@
+# photo_W1_female — 4라운드 AI 콘셉트 사진(여군 W1, 하의 바지), 1024x1536
+1단계(v1): --ref 채택한 남군 사진(photo_1A_male v2 원본) · ref_W1_jacket · ref_band15 · ref_pin2B
+2단계(v2, 채택): --ref 1단계 결과 · 남군 사진 · ref_W1_jacket — 핀을 뚜껑 위(가운데)로, 앞 단추 4개로
+버린 이유(1단계): 2B 핀이 뚜껑 위 가슴(이름표 자리)에 붙음, 앞 단추 3개.
+
+참조 그림(글자 없는 벡터, 저장소 그림 모듈을 읽기만 해서 그림 — 스크래치 make_refs.py):
+  ref_1A_jacket = 1A 부사관 상의 정면(흑색 + 암록 위 칼라·견장대 + 금 테, 금색 계급장, 와인 넥타이, 양 소매 3S 띠 + 15년 정근장, 오른쪽 뚜껑 2B 핀): cat3new.jacket_view + base1.collar_edge·strap_over + svc3y.jacket_cuff_3s(15) + place5.pin_2b
+  ref_W1_jacket = 같은 표지의 여군 W1 상의: 위 + place5.women_waist·flaps_like_men, jacket_front(chest='none', lower='slant', seams=True)
+  ref_band15 = 흑색 원단 위 3S 띠 확대(svc3y.band_3s, 15년)
+  ref_medal_3·12·15·21·30 = 정근장 확대(svc3y.ornament) · ref_medals_row = 정근장 넷 + 2B 핀(지름 32mm : 20mm)
+  ref_pin2B = 2B 핀 확대(cat2.wreath_pillar_mark)
+도구: tools/openai_image.py(gpt-image-2, quality high, --ref 여러 장 = 편집 모드, --via monorouter). 키는 환경변수.
+
+===== 1단계 프롬프트(v1) =====
+Make a photorealistic studio product photograph of the women's version of the uniform shown in the references. Image 1 is the approved product photo of the men's jacket: use exactly the same black wool fabric, dark army green collar and shoulder straps with thin gold edges, plain gold buttons, sleeve bands with their round medallions, small gold chest pin, shirt, necktie, lighting and photographic style. Image 2 is the front-view design drawing of the women's jacket: follow its tailoring and the placement of every part. Image 3 is an enlarged detail drawing of the sleeve band with its medallion. Image 4 is an enlarged detail drawing of the chest pin.
+
+The women's jacket: tailored for a woman - shaped, fitted waist, two vertical princess seams running down the front from the shoulder area to the hem, slightly flared over the hips, slightly narrower shoulders. Single-breasted with four plain domed gold buttons down the front, notched lapels like the men's. Body, sleeves and lapels: deep matte black worsted wool, fine twill, close to hex #15171A (true black, not green, not navy).
+Upper collar: dark army green wool close to hex #2A5034 with a thin 3 mm matte gold edge along its outer edge; the lapels stay black.
+Shoulder straps: dark army green (#2A5034) edged all around with a thin 3 mm matte gold border, a small plain gold button near the collar and one small gold metal rank badge on each strap (simple and small, no readable marks).
+Chest: two pointed button-down chest pocket flaps at the same height and size as on the men's jacket - flaps only, no patch pocket body below them - each with a plain gold button. The wearer's right flap (on the left side of the photo) carries one small round gold pin about 20 mm across, centred on the flap between its top edge and its button: an open wreath of small leaves around a tiny upright octagonal pillar, all in brushed gold (image 4). No name tag, no ribbons, no medals, no other badges.
+Lower front: two slanted welt pockets at the hips, without flaps or buttons.
+Sleeves: exactly as on the men's jacket - on BOTH sleeves exactly ONE band around the sleeve, its lower edge about 7 cm above the sleeve hem: 28 mm wide, dark army green (#2A5034), thin 2 mm matte gold edge along its top and bottom, fine gold-thread embroidery of a slim wavy vine with small paired leaves pointing toward the centre, and at the centre of each band, on the outer front face of the sleeve, one round metal medallion about 32 mm across (a raised polished gold rim, a black enamel field, a gold leaf wreath, a small gold octagonal pillar standing upright, two tiny gold five-petal flowers at the bottom). Nothing else on the sleeves: no second band, no extra gold rows or braid, no chevrons, no bars, no stripes.
+Under the jacket: a pale light-gray dress shirt (close to hex #D3D6D2) and the same deep wine-red four-in-hand necktie as the men's (close to hex #722F37), not a bow or ribbon tie.
+Lower garment: matching women's slacks in the same black wool (#15171A), straight leg, crisp front crease, no side stripe, full length to the ankle.
+
+Framing: straight-on front view, centred, the full outfit in frame from the collar to the hem of the slacks with generous margin, both sleeves hanging naturally so the sleeve bands and medallions face the camera.
+
+Photography style (keep): professional e-commerce product photo using the ghost-mannequin (invisible mannequin) technique - the jacket and slacks float together with natural 3D volume as if worn by an invisible woman standing straight; no person, no skin, no visible mannequin, no stand, no hanger, no shoes, no props. Seamless matte light neutral-gray studio backdrop (about #EAEAEA), soft even diffused light, faint contact shadow, neutral white balance, true-to-life colour, crisp focus with visible fine fabric weave and realistic stitching. Real catalogue photo, not an illustration, not CGI. No text, no lettering, no numbers, no logos, no watermark, no rank insignia with readable marks, no name tag.
+
+Always: gold buttons are plain domed metal buttons with a simple embossed rim only - no eagle, no national emblem, no crest. No readable text or numbers anywhere.
+
+===== 2단계 프롬프트(v2, 채택) =====
+Edit image 1, a ghost-mannequin product photo of a women's black military service dress uniform (jacket and slacks). Keep everything else exactly as it is - the women's tailoring with fitted waist and princess seams, the slanted hip pockets, the black wool fabric, the dark army green upper collar and shoulder straps with thin gold edges and small gold badges, the sleeve bands with their round medallions, the pale light-gray shirt, the wine-red necktie, the black slacks, the framing, lighting and light-gray backdrop. Image 2 is the approved photo of the men's jacket and image 3 is the design drawing of the women's jacket: use them for the chest flaps, the pin position and the buttons.
+
+Make only these changes:
+1. Chest pin: move the small round gold pin down so that it sits ON the wearer's right chest pocket flap (on the left side of the photo), centred on the flap fabric halfway between the flap's top edge and the flap's button - exactly like the pin on the men's jacket in image 2. There must be nothing on the chest above the flaps.
+2. Chest flaps: make both chest pocket flaps the same size and shape as on the men's jacket - about 11 cm wide, with a pointed lower edge and a plain gold button near the point - at the same height as now. Flaps only, no patch pocket body below them.
+3. Front buttons: four plain domed gold buttons down the front, evenly spaced, as in image 3 - keep the three that are there and add a fourth one below them, a few centimetres above the jacket hem, with its buttonhole.
+Everything else stays the same: exactly ONE band on each sleeve with its medallion centred, no extra gold rows, no chevrons, no bars, no stripes on the sleeves.
+
+Keep it a real catalogue photo: ghost-mannequin technique (no person, no skin, no visible mannequin, no hanger, no shoes), crisp focus, visible fine fabric weave, realistic stitching, true-to-life colour, the uniform deep black (close to hex #15171A). No text, no lettering, no numbers, no logos, no watermark, no rank insignia with readable marks, no name tag.
+
+Always: gold buttons are plain domed metal buttons with a simple embossed rim only - no eagle, no national emblem, no crest. No readable text or numbers anywhere.

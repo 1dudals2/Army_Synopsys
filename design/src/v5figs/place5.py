@@ -9,11 +9,14 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
               공개 자료에서 자리 문구를 찾은 것은 금 점, 위키 서술뿐인 것은 점선 고리와 '?'(태극기는 언론 문구 '좌측 주머니').
               같은 자리를 나눠 쓰는 것(2·10, 11·12)은 한 줄에 함께 적는다. 7·8·9는 공개 자리 문구를 못 찾아(위키 서술도 없음, 노트 27 '자리 모름') 재킷에 점을 두지 않는다.
               여군 상의는 가슴 주머니가 없어 이름표(법령 그림의 같은 높이)만 그리고 나머지는 '?'.
-5B_place_new  제안 자리(남군·여군 W1). 새로: 3S 근속 수장(양 소매, 지금 수장 자리). 옮김(글자색 = 범례 '옮김' 금갈색): 2B 가슴 핀(오른쪽 뚜껑 가운데 P1).
-              그대로: 육군 휘장(오른쪽 윗주머니 가운데)·나머지 표지(회색 점). 옮김: 2B 원안 자리(이름표 위 = 표창 수장 자리) → P1.
-              3E를 고를 때의 자리(왼쪽 주머니 가운데, E1)는 작은 점선 고리.
-1E_women_us   남군 상의와 여군 W1 상의(여성 재단 그대로 + 남군과 같은 가슴 뚜껑 + 같은 넥타이). 같은 뚜껑 윗선 기준선,
+5B_place_new  제안 자리(남군·여군 W1, 결정한 부사관 정복 1A). 새로: 3S 근속 수장(양 소매, 지금 수장 자리).
+              옮김(글자색 = 범례 '옮김' 금갈색, 굽은 화살표 금색): 2B 가슴 핀(오른쪽 뚜껑 가운데 P1, 2B 원안 자리 = 이름표 위
+              = 표창 수장 자리에서). 그대로(회색 제목): 표창 수장(회색 점)·육군 휘장(오른쪽 윗주머니 가운데)·왼쪽 가슴(약장과
+              태극기를 세로 묶음선으로 함께 가리킴). 바뀌는 둘(근속 수장·2B 핀)만 색 글자로 띄운다(4라운드 제미나이 검토).
+1E_women_us   남군 상의와 여군 W1 상의(여성 재단 그대로 + 남군과 같은 가슴 뚜껑 + 같은 넥타이), 둘 다 1A. 같은 뚜껑 윗선 기준선,
               같은 자리(이름표·약장·2B 핀·육군 휘장·근속 수장), 다른 것(재단·아래 주머니·하의 선택).
+5B·1E 재킷은 4라운드에 결정한 부사관 정복 1A(흑색 바탕 + 암록 위 칼라 면 + 암록 견장대(금 테) + 금 계급장 + 와인색 넥타이)로
+그린다. 1A 모습은 base1.nco_1a()를 읽어 1_officer_vs_nco와 똑같이 그린다. 5A(지금 정복)는 흑녹 그대로다.
 
 재킷은 공용 jacket_front()를 읽기만 한다(cat3new.jacket_view로 창 자르기). 여군 W1 가슴 뚜껑은 jacket_front의 남군 뚜껑과 같은
 모양·높이·단추 자리로 이 파일에서 덧그린다(chest='flap'의 뚜껑은 단추가 위에 있어 20mm 핀이 뚜껑 윗선과 단추 사이에 들어가지 않음).
@@ -29,7 +32,7 @@ from cat3new import jacket_view  # noqa: E402  (읽기만: 목 뒤 칼라 띠 �
 from cat1 import name_tag, ribbons, women_ribbon_tie  # noqa: E402  (읽기만: 1E 그림과 같은 이름표·약장·여군 리본 넥타이)
 from cat2 import PIN_D, WP_SPAN, wreath_pillar_mark  # noqa: E402  (읽기만: 2B 마크 = 잎 관 + 팔각 기둥)
 
-from base1 import sleeve_3s  # noqa: E402  (읽기만: base1의 옛 3S 자리표시 띠 — svc3y를 못 읽을 때만. 1_officer_vs_nco는 이제 svc3y를 씀)
+from base1 import BLACK, nco_1a, sleeve_3s  # noqa: E402  (읽기만: 1A 모습(nco_1a) · 옛 3S 자리표시 띠(svc3y를 못 읽을 때만))
 try:                                                   # ③ 담당의 3S 근속 수장(양 소매 덧그림)
     from svc3y import jacket_cuff_3s, defs_3y  # noqa: E402
     HAVE_SVC3Y = True
@@ -65,7 +68,6 @@ P_CMD = (600, 394)                     # 6 지휘관 휘장: 왼쪽 주머니 �
 P_ARMY = (400, 416)                    # 11·12 육군 휘장·30년 휘장: '상의 우측 윗주머니 중앙부'(1979)
 P_PIN = (400, 350.25)                  # 2B 핀 P1: 오른쪽 뚜껑 가운데(뚜껑 윗선 340과 단추 윗끝 360.5의 가운데)
 P_PIN_OLD = (400, 310.5)               # 2B 원안: 이름표 윗변 위 10mm(cat2.PIN) = 표창 수장 자리
-P_3E = (600, 416)                      # 3E를 고를 때(E1): 왼쪽 주머니 가운데
 FLAP_X0 = (362, 562)                   # jacket_front 가슴 주머니 x0(화면 왼쪽·오른쪽)
 
 assert P_PIN[1] - PIN_D / 2 > 340 + 1 and P_PIN[1] + PIN_D / 2 < 368 - 7.5 - 1, "2B 핀이 뚜껑 윗선·단추에 닿음"
@@ -258,11 +260,11 @@ def men_marks():
             + flag_badge(*P_FLAG) + f'<g transform="translate({P_ARMY[0]},{P_ARMY[1]})">{army_badge()}</g>')
 
 
-def zoom_frame(x, y, w, h, uid, body):
-    """확대 창: 둥근 모서리로 자르고 회색 테."""
+def zoom_frame(x, y, w, h, uid, body, fill=DEEP):
+    """확대 창: 둥근 모서리로 자르고 회색 테. fill = 창 바탕(소매와 몸판 사이 틈에 보이는 색, 재킷 바탕색과 같게)."""
     cid = f"{uid}Z"
     return (f'<clipPath id="{cid}"><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="16"/></clipPath>',
-            f'<g clip-path="url(#{cid})"><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{DEEP}"/>{body}</g>'
+            f'<g clip-path="url(#{cid})"><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}"/>{body}</g>'
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="16" fill="none" stroke="{LINE}" stroke-width="2"/>')
 
 
@@ -368,14 +370,17 @@ def men_new(uid, flag=True):
     return dim_men_button(400) + marks_new(flag)
 
 
-def women_w1(uid, flag=True):
-    """여군 W1 덧그림: 허리 맞춤 옆선 + 남군과 같은 가슴 뚜껑(단추 포함, 오른쪽 단추 흐리게) + 공통 표지."""
-    return women_waist() + flaps_like_men(DEEP, uid, dim=0.35) + marks_new(flag)
+def women_w1(uid, flag=True, base=DEEP, marks=True):
+    """여군 W1 덧그림: 허리 맞춤 옆선 + 남군과 같은 가슴 뚜껑(단추 포함, 표지가 있으면 오른쪽 단추 흐리게) + 공통 표지.
+    base = 재킷 바탕색(1A는 흑색). marks=False면 표지 없이 재단·뚜껑만(3S_sleeve_view)."""
+    if not marks:
+        return women_waist(base) + flaps_like_men(base, uid)
+    return women_waist(base) + flaps_like_men(base, uid, dim=0.35) + marks_new(flag)
 
 
-def tag(x, y, s, fill, fg="#FFFFFF", size=26, dashed=False):
-    """작은 꼬리표(화면 좌표, y = 글 기준선, x = 왼쪽 끝). 반환 (svg, 오른쪽 끝 x)."""
-    w = tw(s, size) + 24
+def tag(x, y, s, fill, fg="#FFFFFF", size=26, dashed=False, w=None):
+    """작은 꼬리표(화면 좌표, y = 글 기준선, x = 왼쪽 끝). w = 꼬리표 폭(없으면 글 폭 + 24). 반환 (svg, 오른쪽 끝 x)."""
+    w = w or tw(s, size) + 24
     cy = y - size * .36
     st = (f'fill="#FFFFFF" stroke="{fill}" stroke-width="2.4" stroke-dasharray="6 4"' if dashed else f'fill="{fill}"')
     return (f'<rect x="{x:.1f}" y="{cy - 19:.1f}" width="{w:.1f}" height="38" rx="10" {st}/>'
@@ -407,10 +412,11 @@ def keep_dot(x, y):
 def fig_5B_place_new():
     defs = defs_3y()
     g = []
-    # ── 위: 남군 가슴 확대(제안) ──
-    zd, zb, Z = jacket_view("z5b", ZWIN, ZS, (ZX, ZY), overlay=men_new("z5b"), base=DEEP, cuff="none", strap="plain")
+    # ── 위: 남군 가슴 확대(제안, 1A) ──
+    kz, oz = nco_1a("z5b")
+    zd, zb, Z = jacket_view("z5b", ZWIN, ZS, (ZX, ZY), overlay=men_new("z5b") + oz, **kz)
     zw, zh = (ZWIN[2] - ZWIN[0]) * ZS, (ZWIN[3] - ZWIN[1]) * ZS
-    fd, fb = zoom_frame(ZX, ZY, zw, zh, "z5b", zb)
+    fd, fb = zoom_frame(ZX, ZY, zw, zh, "z5b", zb, BLACK)
     defs += zd + fd
     g.append(fb)
     g.append(text(ZX + zw / 2, 44, "남군 제안 · 가슴", 30, 800, INK, "middle"))
@@ -423,40 +429,40 @@ def fig_5B_place_new():
     k0, k1 = math.radians(200), math.radians(160)
     p0 = (ox + r * math.cos(k0), oy - r * math.sin(k0))
     p1 = (px + (r + 3) * math.cos(k1), py - (r + 3) * math.sin(k1))
-    g.append(arrow_curve(p0, (ZX + 22, (oy + py) / 2), p1))
+    g.append(arrow_curve(p0, (ZX + 22, (oy + py) / 2), p1, GOLD_P))   # 범례 '옮김'(금색)과 같은 색 계열(4라운드 제미나이 검토)
     # 왼쪽 글(착용자 오른쪽 가슴)
     LX = ZX - 16
     g.append(leader([(ax, ay), (LX + 10, 96 - 9)]))
     g.append(keep_dot(ax, ay))
-    g.append(text(LX, 96, "표창 수장 그대로", 26, 800, INK, "end"))
+    g.append(text(LX, 96, "표창 수장 그대로", 26, 800, MUTED, "end"))   # '그대로' 셋은 회색 제목(바뀌는 둘만 색 글자)
     g.append(text(LX, 128, "(2B 원안 자리)", 26, 700, MUTED, "end"))
     g.append(leader([(px - r * .77, py + r * .64), (LX + 10, 204 - 9)]))
     g.append(text(LX, 204, "2B 핀 새 자리", 26, 800, GOLD_D, "end"))   # 범례 '옮김'과 같은 색(3라운드 검토: 지난 판은 '새로' 색)
     g.append(text(LX, 236, "오른쪽 뚜껑 가운데", 26, 700, MUTED, "end"))
     bxl, byl = Z(P_ARMY[0] - 11, P_ARMY[1])
     g.append(leader([(bxl, byl), (LX + 10, 296 - 9)]))
-    g.append(text(LX, 296, "육군 휘장 그대로", 26, 800, INK, "end"))
-    g.append(text(LX, 328, "30년 휘장 규칙 그대로", 26, 700, MUTED, "end"))
-    # 오른쪽 글(착용자 왼쪽 가슴)
+    g.append(text(LX, 296, "육군 휘장 그대로", 26, 800, MUTED, "end"))
+    g.append(text(LX, 328, "30년 휘장 규칙도 같음", 26, 700, MUTED, "end"))
+    # 오른쪽 글(착용자 왼쪽 가슴): 왼쪽 글 셋의 가운데 줄('2B 핀 새 자리')과 같은 높이에 두어 좌우 무게를 맞춘다.
+    # 설명선은 약장과 태극기를 함께 묶는 세로 묶음선(약장 위끝 ~ 태극기 아래끝, 태극기 오른쪽 끝에서 4.5 바깥)의 가운데에서 낸다
+    # (4라운드 제미나이 검토: 태극기만 가리키면 약장은 빠진 것처럼 보임)
     RX = ZX + zw + 16
-    rx_, ry_ = Z(RIB[2] + 5, (RIB[1] + RIB[3]) / 2)
-    g.append(leader([(rx_, ry_), (RX - 10, 136 - 9)]))
-    g.append(keep_dot(rx_, ry_))
-    g.append(text(RX, 136, "왼쪽 가슴 그대로", 26, 800, INK))
-    g.append(text(RX, 168, "약장·태극기 등", 26, 700, MUTED))
-    ex, ey = Z(*P_3E)
-    g.append(leader([(ex + 11, ey), (RX - 10, 286 - 9)]))
-    g.append(f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="{r * .8:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.4" '
-             f'stroke-dasharray="4 3.5"/>')
-    g.append(text(RX, 286, "3E 대안 자리", 26, 700, MUTED))
-    g.append(text(RX, 318, "(3E를 고를 때만)", 26, 700, MUTED))
+    xb = P_FLAG[0] + 9.5 + 4.5
+    (b0x, b0y), (b1x, b1y) = Z(xb, RIB[1]), Z(xb, P_FLAG[1] + 6.5)
+    tk = 4 * ZS
+    g.append(leader([(b0x - tk, b0y), (b0x, b0y), (b1x, b1y), (b1x - tk, b1y)]))
+    g.append(leader([(b0x, (b0y + b1y) / 2), (RX - 10, 204 - 9)]))
+    g.append(text(RX, 204, "왼쪽 가슴 그대로", 26, 800, MUTED))
+    g.append(text(RX, 236, "약장·태극기 등", 26, 700, MUTED))
 
     # ── 아래: 작은 전체 앞면 둘(남군·여군 W1) ──
     sdm, sgm = band_3s("m5b")
     sdw, sgw = band_3s("w5b")
-    md, mb, J = jacket_view("m5b", WIN, SS, (MX, MY), overlay=men_new("m5b") + sgm, base=DEEP, cuff="none", strap="plain")
-    wd, wb, K = jacket_view("w5b", WIN, SS, (WX, WY), overlay=women_w1("w5b") + sgw, base=DEEP, cuff="none", strap="plain",
-                            chest="none", lower="slant", seams=True)
+    km, om = nco_1a("m5b")
+    kw, ow = nco_1a("w5b")
+    md, mb, J = jacket_view("m5b", WIN, SS, (MX, MY), overlay=men_new("m5b") + sgm + om, **km)
+    wd, wb, K = jacket_view("w5b", WIN, SS, (WX, WY), overlay=women_w1("w5b", base=BLACK) + sgw + ow,
+                            chest="none", lower="slant", seams=True, **kw)
     defs += md + wd + sdm + sdw
     g += [mb, wb]
     (qx, qy), (rx2, ry2) = J(ZWIN[0], ZWIN[1]), J(ZWIN[2], ZWIN[3])
@@ -470,7 +476,7 @@ def fig_5B_place_new():
     hw = ir / isc
     sdi, sgi = band_3s("i5b")
     idf, ibd, _ = jacket_view("i5b", (bcx - hw, bcy - hw, bcx + hw, bcy + hw), isc, (icx - ir, icy - ir),
-                              overlay=sgi, base=DEEP, cuff="none", strap="plain")
+                              overlay=sgi, base=BLACK, cuff="none", strap="plain")
     defs += idf + sdi + f'<clipPath id="i5bC"><circle cx="{icx}" cy="{icy}" r="{ir}"/></clipPath>'
     cx, cy = J(*cuff_pt(-1, .12))
     ex_, ey_ = icx + ir * .62, icy + ir * .78
@@ -484,16 +490,17 @@ def fig_5B_place_new():
     bx0, by0, bw, bh = 770, 404, 415, 330
     g.append(f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh}" rx="16" fill="{BAND_BG}"/>')
     tx = bx0 + 22
-    rows = [("새로", NEW_C, "#FFFFFF", False, "근속 수장(양 소매)"),
-            ("옮김", GOLD_D, "#FFFFFF", False, "2B 핀 → 오른쪽 뚜껑"),
-            ("그대로", KEEP_C, "#FFFFFF", False, "육군 휘장·나머지"),
-            ("대안", Q_GRAY, INK, True, "3E는 왼쪽 주머니")]
-    for k, (lab, fill, fg, dashed, body) in enumerate(rows):
-        y = by0 + 58 + k * 60
-        t, xe = tag(tx, y, lab, fill, fg, dashed=dashed)
+    rows = [("새로", NEW_C, "근속 수장(양 소매)"),
+            ("옮김", GOLD_D, "2B 핀 → 오른쪽 뚜껑"),
+            ("그대로", KEEP_C, "육군 휘장·나머지")]
+    cw = max(tw(lab, 26) for lab, _, _ in rows) + 24                # 꼬리표 셋은 같은 폭(가장 넓은 '그대로'), 설명 글은 한 줄로
+    for k, (lab, fill, body) in enumerate(rows):
+        y = by0 + 66 + k * 72
+        t, xe = tag(tx, y, lab, fill, w=cw)
         g.append(t)
-        g.append(text(xe + 12, y, body, 26, 800 if not dashed else 700, INK if not dashed else MUTED))
-    g.append(text(tx, by0 + bh - 26, "여군 W1도 같은 자리", 26, 800, INK))
+        g.append(text(xe + 12, y, body, 26, 800, INK))
+    g.append(f'<path d="M{tx},{by0 + 252} L{bx0 + bw - 22},{by0 + 252}" stroke="#DCDCD6" stroke-width="1.6"/>')   # 범례 / 적용 안내 구분
+    g.append(text(tx, by0 + bh - 36, "여군 W1도 같은 자리", 26, 800, INK))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -509,9 +516,11 @@ def fig_1E_women_us():
     g = []
     sdm, sgm = band_3s("m1e")
     sdw, sgw = band_3s("w1e")
-    md, mb, J = jacket_view("m1e", WIN_E, SJ, (EMX, EY), overlay=men_new("m1e") + sgm, base=DEEP, cuff="none", strap="plain")
-    wd, wb, K = jacket_view("w1e", WIN_E, SJ, (EWX, EY), overlay=women_w1("w1e") + sgw, base=DEEP, cuff="none", strap="plain",
-                            chest="none", lower="slant", seams=True)
+    km, om = nco_1a("m1e")
+    kw, ow = nco_1a("w1e")
+    md, mb, J = jacket_view("m1e", WIN_E, SJ, (EMX, EY), overlay=men_new("m1e") + sgm + om, **km)
+    wd, wb, K = jacket_view("w1e", WIN_E, SJ, (EWX, EY), overlay=women_w1("w1e", base=BLACK) + sgw + ow,
+                            chest="none", lower="slant", seams=True, **kw)
     defs += md + wd + sdm + sdw
     g += [mb, wb]
     g.append(text(J(500, 0)[0], 52, "남군", 30, 800, INK, "middle"))

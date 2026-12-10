@@ -1,0 +1,33 @@
+# photo_3S_sleeve — 4라운드 AI 콘셉트 사진(소매 근속 수장 접사, 15년), 1536x1024
+채택(v1): --ref ref_band15 · ref_medal_15
+버린 시도(v2, v1을 편집): 정근장이 띠보다 작아짐(설계는 32mm로 28mm 띠보다 조금 큼).
+
+참조 그림(글자 없는 벡터, 저장소 그림 모듈을 읽기만 해서 그림 — 스크래치 make_refs.py):
+  ref_1A_jacket = 1A 부사관 상의 정면(흑색 + 암록 위 칼라·견장대 + 금 테, 금색 계급장, 와인 넥타이, 양 소매 3S 띠 + 15년 정근장, 오른쪽 뚜껑 2B 핀): cat3new.jacket_view + base1.collar_edge·strap_over + svc3y.jacket_cuff_3s(15) + place5.pin_2b
+  ref_W1_jacket = 같은 표지의 여군 W1 상의: 위 + place5.women_waist·flaps_like_men, jacket_front(chest='none', lower='slant', seams=True)
+  ref_band15 = 흑색 원단 위 3S 띠 확대(svc3y.band_3s, 15년)
+  ref_medal_3·12·15·21·30 = 정근장 확대(svc3y.ornament) · ref_medals_row = 정근장 넷 + 2B 핀(지름 32mm : 20mm)
+  ref_pin2B = 2B 핀 확대(cat2.wreath_pillar_mark)
+도구: tools/openai_image.py(gpt-image-2, quality high, --ref 여러 장 = 편집 모드, --via monorouter). 키는 환경변수.
+
+===== 프롬프트(v1, 채택) =====
+Make a photorealistic macro product photograph (landscape) of a sleeve detail designed in the reference drawings. Image 1 is an enlarged design drawing of the sleeve band with its round metal medallion, on the black jacket fabric. Image 2 is an enlarged design drawing of the medallion alone. Follow the design closely but show real materials, not a drawing.
+
+Subject: the lower part of the right sleeve of a men's military service dress jacket in deep matte black worsted wool (close to hex #15171A, fine twill). The forearm part of the sleeve hangs vertically and fills most of the frame, seen from the outer side; the sleeve hem is visible near the bottom of the frame, and the sleeve edges curve away at the left and right with a softly blurred light-gray studio backdrop beyond them.
+Exactly ONE band goes around the sleeve, horizontal across the frame, its lower edge about 7 cm above the sleeve hem. The band is 28 mm wide, dark army green wool (close to hex #2A5034) with a thin 2 mm matte gold edge along its top and bottom (fine gold thread), and gold-thread satin-stitch embroidery of a slim wavy vine with small paired leaves whose tips point toward the centre; each leaf shows two thread directions (a lighter half and a central vein).
+At the centre of the band sits one round metal medallion about 32 mm across, slightly taller than the band, clipped onto the band so it stands a little proud and casts a soft shadow on it: a raised polished gold rim with a small bevel on its inner side, a smooth black enamel field, a gold wreath of small leaves around the inside, a small upright gold octagonal pillar in the middle (flat front face and two angled side faces, square base steps and capital), and at the bottom, where the two ends of the wreath meet, exactly two tiny gold five-petal flowers side by side.
+Nothing else on the sleeve: no second band, no extra gold rows or braid, no chevrons, no bars, no stripes, no buttons on the band.
+
+Photography: macro lens, straight-on, the band and medallion in razor-sharp focus with gentle fall-off toward the sleeve edges; soft diffused studio light from the upper left giving a crisp highlight on the gold rim and pillar; visible wool weave, visible individual gold embroidery threads and stitching; neutral white balance, true-to-life colour. Real catalogue photo, not an illustration, not CGI. No text, no lettering, no numbers, no logos, no watermark.
+
+Always: no readable text or numbers anywhere.
+
+===== 버린 편집 프롬프트(v2) =====
+Edit image 1, a macro product photo of a sleeve band on a black wool military jacket sleeve. Keep everything exactly as it is - the black wool sleeve and its weave, the hem, the backdrop, the lighting, the framing, the dark army green band with its thin gold edges, and the round metal medallion with its gold rim, black enamel field, gold leaf wreath, gold octagonal pillar and two tiny gold flowers. Image 2 is the design drawing of the band.
+
+Make only these changes:
+1. The embroidered vine: the paired gold leaves must point their tips INWARD, toward the medallion in the centre - on the left of the medallion the leaf tips point to the right, and on the right of the medallion the leaf tips point to the left, as in image 2 - so the two halves mirror each other. Keep the slim wavy stem, the leaf size and the satin-stitch thread texture.
+2. Make the medallion slightly smaller: only a little taller than the band (about one seventh taller than the band's width), still centred on the band.
+Nothing else on the sleeve: exactly ONE band, no extra gold rows or braid, no chevrons, no bars, no stripes.
+
+Keep it a real catalogue macro photo: razor-sharp band and medallion, visible wool weave and individual gold embroidery threads, true-to-life colour. No text, no lettering, no numbers, no logos, no watermark.
