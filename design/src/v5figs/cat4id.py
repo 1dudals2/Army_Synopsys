@@ -69,22 +69,19 @@ AT_M = (600 - (500 - WIN_M[0]) * S_M, TOP_M)
 LX, RX = 318, 882                           # 왼쪽 글 오른쪽 끝, 오른쪽 글 왼쪽 끝
 
 
-def pin_lens(cx, cy, R, uid, k=5.4, c0=(400, 352)):
-    """2B 핀 확대 원(화면 (cx, cy), 반지름 R): 흑색 옷감 + 가슴 뚜껑 윗선 + 2B 핀(재킷 좌표 c0 둘레를 k배)."""
+def pin_lens(cx, cy, R, uid, k=8.0, c0=(400, 351)):
+    """2B 핀 확대 원(화면 (cx, cy), 반지름 R): 흑색 옷감 + 가슴 뚜껑 윗선 + 2B 핀(재킷 좌표 c0 둘레를 k배).
+    뚜껑 단추는 원 아래 끝에 조금만 걸려 빼고 그린다(핀만 크게 보이는 부분 그림)."""
     def P(x, y):
         return cx + (x - c0[0]) * k, cy + (y - c0[1]) * k
     clip = f'<clipPath id="{uid}"><circle cx="{cx}" cy="{cy}" r="{R}"/></clipPath>'
     over = mix(BLACK, "#FFFFFF", .06)
     ln = mix(BLACK, "#FFFFFF", .30)
-    fx0, fy0 = P(357, 340)
-    fx1, fy1 = P(443, 384)
-    bx, by = P(400, 368)
+    _, fy0 = P(0, 340)
     px, py = P(*P_PIN)
     g = [f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="{BLACK}"/>', f'<g clip-path="url(#{uid})">',
-         f'<path d="M{fx0:.1f},{fy0:.1f} L{fx1:.1f},{fy0:.1f} L{fx1:.1f},{P(0, 368)[1]:.1f} L{bx:.1f},{fy1:.1f} '
-         f'L{fx0:.1f},{P(0, 368)[1]:.1f} Z" fill="{over}" stroke="{ln}" stroke-width="3"/>',
-         f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{7.5 * k:.1f}" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="2"/>',
-         f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{8.1 * k:.1f}" fill="#000" opacity=".35"/>',
+         f'<rect x="{cx - R - 2}" y="{fy0:.1f}" width="{2 * R + 4}" height="{cy + R - fy0 + 2:.1f}" fill="{over}"/>',
+         f'<path d="M{cx - R - 2},{fy0:.1f} L{cx + R + 2},{fy0:.1f}" stroke="{ln}" stroke-width="3"/>',
          f'<g transform="translate({px:.1f},{py:.1f})">{wreath_pillar_mark(PIN_D / WP_SPAN * k)}</g>',
          '</g>',
          f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="{LINE}" stroke-width="3"/>']
@@ -106,9 +103,9 @@ def fig_4M_identity_map():
     g.append(stack(LX, 80, "암록 칼라·견장대", "육군 상징색", "end"))
 
     # 왼쪽 가운데: 2B 핀 확대 원 + 두 줄
-    lcx, lcy, lr = 172, 318, 96
+    lcx, lcy, lr = 172, 300, 96
     px, py = J(*P_PIN)
-    rr = PIN_D / 2 * S_M + 5
+    rr = PIN_D / 2 * S_M + 3.5                # 핀 둘레 흰 원(이름표에 닿지 않게)
     ang = math.atan2(lcy - py, lcx - px)
     g.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rr:.1f}" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>')
     e0 = (px + rr * math.cos(ang), py + rr * math.sin(ang))
@@ -118,7 +115,7 @@ def fig_4M_identity_map():
     defs += c
     g.append(b)
     g.append(stack(lcx, lcy + lr + 46, "팔각 기둥", "군의 중추", "middle"))
-    g.append(stack(lcx, lcy + lr + 128, "무궁화 잎 관", "쌓인 시간", "middle"))
+    g.append(stack(lcx, lcy + lr + 126, "무궁화 잎 관", "쌓인 시간", "middle"))
 
     # 오른쪽 위: 금색 계급장(명예) → 화면 오른쪽 견장대 계급장
     gx, gy = J(633, 160)
@@ -137,27 +134,42 @@ def fig_4M_identity_map():
     g.append(f'<rect x="{RX - 6}" y="{yc - 46}" width="{xs[-1] - RX + 42:.0f}" height="92" rx="14" fill="{BLACK}"/>')
     for x, yr in zip(xs, (3, 12, 21, 30)):
         g.append(f'<g transform="translate({x},{yc})">{ornament(yr, D)}</g>')
-        g.append(text(x, yc + 84, f"{yr}", 26, 700, MUTED, "middle"))
-    g.append(stack(RX, 560, "색 4단계·송이", "깊어지는 전문성"))
+        g.append(text(x, yc + 84, f"{yr}년", 26, 700, MUTED, "middle"))
+    g.append(stack(RX, 560, "색 4단계", "깊어지는 전문성"))
 
     # 왼쪽 아래: 흑색 바탕(장교와 구별) → 몸판
-    bx, by = J(452, 520)
-    g.append(lead([(bx, by), (LX + 12, 640 - 10)]))
-    g.append(stack(LX, 628, "흑색 바탕", "장교와 구별", "end"))
+    bx, by = J(440, 770)                     # 몸판 아래(소매 끝보다 아래라 설명선이 소매를 지나지 않음)
+    g.append(lead([(bx, by), (LX + 12, by)]))
+    g.append(stack(LX, by - 8, "흑색 바탕", "장교와 구별", "end"))
 
-    g.append(text(600, 728, "뜻은 제안 의미 · 암록은 육군 공식 상징색 · '중추'는 부대관리훈령 낱말", 26, 700, MUTED, "middle"))
+    g.append(text(600, 728, "뜻은 제안 의미 · 암록은 육군 공식 상징색 · ‘중추’는 부대관리훈령 낱말", 26, 700, MUTED, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
 # ───────────────────────── 4H 소매에 되살린 부사관의 역사 ─────────────────────────
-K_H = 1.22
+K_H = 1.25
 XS_H = (165, 455, 745, 1035)
-AX_Y = 96
+AX_Y = 84
+SLH_H = 250                                 # 소매 확대 높이(sleeve_side 단위)
 
 
-def red_band(yc, bh):
-    """1897 하사 소매 홍색 일자 수장(모양·폭·자리는 짐작): 소매를 가로지르는 홍색 띠 하나."""
-    return f'<rect x="-10" y="{yc - bh * .3:.2f}" width="220" height="{bh * .6:.2f}" fill="#B3262B"/>'
+def red_band(yc, bh, cuff=SLH_H):
+    """1897 하사(정교) 소매 홍색 일자 수장. 백과 서술 '수구 쪽으로 5푼 규격 1조와 그 위로 2푼 규격 3조'를
+    cat4 4C와 같은 그림법으로 그린다(1px ≈ 0.6mm: 5푼 ≈ 15mm → 25, 2푼 ≈ 6mm → 10). 색·자리·사이는 짐작."""
+    rs = [(cuff - 72, 25)] + [(cuff - 90 - k * 18, 10) for k in range(3)]
+    return "".join(f'<rect x="-10" y="{y0}" width="220" height="{hh}" fill="#B3262B"/>' for y0, hh in rs)
+
+
+def old_bars(yc, n=3, mm=1.66):
+    """옛 육군 정근장(모양·색은 짐작, svc3y.old_stripes와 같은 치수의 가로 금 줄 n개 — 안쪽 점선 틀은 빼고 바깥 테로 짐작 표시)."""
+    wl, lt, gp = 50 * mm, 8 * mm, 2 * mm
+    tot = n * lt + (n - 1) * gp
+    y = yc - tot / 2
+    g = []
+    for _ in range(n):
+        g.append(f'<rect x="{100 - wl / 2:.2f}" y="{y:.2f}" width="{wl:.2f}" height="{lt:.2f}" fill="{GOLD_P}" stroke="{GOLD_D}" stroke-width=".6"/>')
+        y += lt + gp
+    return "".join(g)
 
 
 def fig_4H_history():
@@ -165,9 +177,9 @@ def fig_4H_history():
     g = []
     yrs = ("1897", "1962~2017", "2017~지금", "제안")
     lines1 = ("하사 홍색 줄", "정근표식·정근장", "정근장 삭제", "정근장 되살림")
-    lines2 = ("계급 표시", "1983년부터 3년에 한 줄", "소매가 위관과 같음", "")
+    lines2 = ("계급 표시", "", "소매가 위관과 같음", "")
     contents = [red_band,
-                lambda yc, bh: old_stripes(100, yc),
+                lambda yc, bh: old_bars(yc),
                 lambda yc, bh: band_mugung(-10, 210, yc, bh, "url(#gGold)", GOLD_D, .5),
                 lambda yc, bh: band_3s(-10, 210, yc, bh, 9, cx=100)]
     bases = (OLD_BG, DEEP, DEEP, BLACK)
@@ -175,20 +187,25 @@ def fig_4H_history():
     g.append(f'<path d="M{XS_H[0]},{AX_Y} L{XS_H[2]},{AX_Y}" stroke="{LINE}" stroke-width="4" stroke-linecap="round"/>')
     g.append(f'<path d="M{XS_H[2]},{AX_Y} L{XS_H[3]},{AX_Y}" stroke="{LINE}" stroke-width="4" stroke-dasharray="10 8"/>')
     top = AX_Y + 34
+    bot = top + (SLH_H + 8) * K_H
     for i, cx in enumerate(XS_H):
         g.append(f'<circle cx="{cx}" cy="{AX_Y}" r="10" fill="{AMROK if i == 3 else "#FFFFFF"}" stroke="{AMROK if i == 3 else MUTED}" stroke-width="3"/>')
         g.append(text(cx, AX_Y - 26, yrs[i], 30, 800, AMROK if i == 3 else INK, "middle"))
-        clip, body, (yc, bh) = sleeve_close(f"h4{i}", cx - 100 * K_H, top, K_H, contents[i], base=bases[i])
+        clip, body, (yc, bh) = sleeve_close(f"h4{i}", cx - 100 * K_H, top, K_H, contents[i], base=bases[i], h=SLH_H)
         defs += clip
         g.append(body)
-        bot = top + (SL_H + 8) * K_H
         if i < 2:                                   # 모양 모름: 점선 테
             g.append(f'<rect x="{cx - 100 * K_H - 12:.1f}" y="{top - 12:.1f}" width="{200 * K_H + 24:.1f}" '
                      f'height="{bot - top + 20:.1f}" rx="14" fill="none" stroke="{DASH}" stroke-width="2.4" stroke-dasharray="8 6"/>')
-        g.append(text(cx, bot + 58, lines1[i], 28, 800, AMROK if i == 3 else INK, "middle"))
+        g.append(text(cx, bot + 54, lines1[i], 28, 800, AMROK if i == 3 else INK, "middle"))
         if lines2[i]:
-            g.append(text(cx, bot + 96, lines2[i], 26, 700, MUTED, "middle"))
-    g.append(note((XS_H[0] + XS_H[1]) / 2, 712, "점선 = 모양은 짐작"))
+            g.append(text(cx, bot + 90, lines2[i], 26, 700, MUTED, "middle"))
+    g.append(note((XS_H[0] + XS_H[1]) / 2, bot + 148, "점선 = 모양은 짐작"))
+    # 아래 띠: 1983년 군인복제령 원문 한 줄
+    by0, bh = 636, 84
+    g.append(f'<rect x="24" y="{by0}" width="1152" height="{bh}" rx="16" fill="{BAND_BG}"/>')
+    g.append(text(600, by0 + 53, "“정근장은 3년에 한줄씩 평형으로 부착한다” <tspan fill=\"#5E655F\" font-weight=\"700\" font-size=\"26\">1983년 군인복제령</tspan>",
+                  28, 800, INK, "middle"))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -208,10 +225,10 @@ def fig_4S_pillar_meaning():
     items = [  # (가리키는 점, 글 쪽, 윗줄, 아랫줄)
         ((cx + .27 * r, cy - .585 * r), 1, "머리 판", "부대를 떠받침"),
         ((cx + .20 * r, cy - .12 * r), 1, "팔각 기둥", "군의 중추"),
-        ((cx + .34 * r, cy + .565 * r), 1, "받침 2단", "쌓아 온 경험"),
+        ((cx + .34 * r, cy + .565 * r), 1, "받침 2단", "경험과 노하우"),
         ((cx - .53 * r - 14, cy - .85 * r + 4), -1, "위가 열린 관", "이어 가는 전통"),
-        ((cx - .975 * r, cy - .05 * r), -1, "무궁화 잎 관", "쌓인 시간"),
-        ((cx - .17 * r, cy + .30 * r), -1, "팔각 면", "구석구석 살핌"),
+        ((cx - .19 * r, cy - .10 * r), -1, "팔각 면", "구석구석 살핌"),
+        ((cx - .848 * r, cy + .53 * r), -1, "무궁화 잎 관", "쌓인 시간"),
     ]
     under, top_dots, labels = [], [], []
     for (px, py), side, a, b in items:

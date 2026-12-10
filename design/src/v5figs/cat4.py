@@ -277,6 +277,65 @@ def fig_4A_milestones():
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
+# ───────────────────────── 4T 3년마다 정근장을 끼워 주는 날(4라운드, 4A를 바꿔 씀) ─────────────────────────
+# 왼쪽 = 끼워 주는 사람(선배 부사관 · 주임원사 등, 소매 30년 '완성' 정근장 — 예시), 가운데 = 새 정근장(3년 첫 정근장, 은색 + 송이 1,
+# 비스듬히 든 모습 + 뒷면 핀), 오른쪽 = 받는 사람(3년이 찬 부사관, 소매 띠 가운데 장식 자리 + 흰 점선 원). 굽은 화살표 = 끼워 줌.
+# 아래 띠 = 30년 동안 정근장 10개(3·6·…·30년) + 진급 계급장은 지금처럼 가족이 달아 줌(언론 보도 관행). 소매는 1A 흑색.
+# 4A_milestones(정복 생애 다섯 칸)와 4B·4C·4D는 그대로 둔다(이 함수는 그 그림들과 따로 그린다).
+T_K, T_H = 1.3, 230                               # 소매 확대 배율, 높이(sleeve_side 단위)
+T_TOP = 128                                       # 소매 위 끝(화면 y)
+T_XS = (210, 990)                                 # 선배 · 받는 사람 소매 가운데 x
+
+
+def fig_4T_ceremony():
+    from svc3y import (sleeve_close, band_3s, lifted_medal, ornament, defs_3y,  # 읽기만(③ 3S 부품)
+                       STEPS, RING, ORN_MM, BAND_MM)
+    from cat3new import note                       # 읽기만(옅은 회색 알약 메모)
+    defs = defs_3y()
+    g = []
+    xs, xr = T_XS
+    k = T_K
+    # 소매 둘: 왼쪽 30년 완성, 오른쪽 장식 자리(1~2년차와 같음) + 흰 점선 원(새 정근장이 앉을 자리)
+    cl, bl, (yc, bh) = sleeve_close("t4s", xs - 100 * k, T_TOP, k, lambda yc, bh: band_3s(-10, 210, yc, bh, 30, cx=100),
+                                    base=BLACK, h=T_H)
+    cr, br, _ = sleeve_close("t4j", xr - 100 * k, T_TOP, k, lambda yc, bh: band_3s(-10, 210, yc, bh, None, cx=100),
+                             base=BLACK, h=T_H)
+    defs += cl + cr
+    g += [bl, br]
+    byc = T_TOP + yc * k                           # 띠 가운데(화면 y)
+    D = bh * k * ORN_MM / BAND_MM                  # 소매 위 정근장 지름(화면)
+    g.append(f'<circle cx="{xr}" cy="{byc:.1f}" r="{D / 2:.1f}" fill="none" stroke="#FFFFFF" stroke-opacity=".85" '
+             f'stroke-width="2.4" stroke-dasharray="5 4"/>')
+    # 가운데: 새 정근장(3년) + 끼워 줌 화살표
+    mx, my, MD = 600, 262, 112
+    g.append(f'<g transform="translate({mx},{my})">{lifted_medal(3, MD)}</g>')
+    a0 = (xs + 100 * k + 14, T_TOP + 64)            # 선배 소매 옆(띠보다 위) → 새 정근장(건넴)
+    g.append(curved_arrow(a0[0], a0[1], (a0[0] + mx - MD / 2) / 2, a0[1] - 24, mx - MD / 2 - 14, my - 14))
+    e = math.radians(225)                          # 받는 사람 점선 원의 왼쪽 위(원 둘레에서 조금 밖)
+    tx, ty = xr + (D / 2 + 6) * math.cos(e), byc - (D / 2 + 6) * math.sin(-e)
+    g.append(curved_arrow(mx + MD / 2 + 14, my - 14, (mx + MD / 2 + tx) / 2, my - 74, tx, ty))
+    # 글: 위 = 누가 · 무엇을, 아래 소매 밑 = 무엇
+    g.append(text(xs, 58, "선배 부사관", 30, 800, INK, "middle") + text(xs, 96, "주임원사 등", 26, 700, MUTED, "middle"))
+    g.append(text(mx, 58, "정근장을 끼워 줌", 30, 800, AMROK, "middle") + text(mx, 96, "3년이 차는 날", 26, 700, MUTED, "middle"))
+    g.append(text(xr, 58, "3년이 찬 부사관", 30, 800, INK, "middle") + text(xr, 96, "가족이 함께", 26, 700, MUTED, "middle"))
+    # 아래 띠: 30년 동안 정근장 10개 + 진급 계급장은 지금처럼
+    by0, bh_ = 470, 252
+    g.append(f'<rect x="24" y="{by0}" width="1152" height="{bh_}" rx="18" fill="#F4F6F3"/>')
+    d10, gp = 58, 22
+    tot = len(STEPS) * d10 + (len(STEPS) - 1) * gp
+    x0 = 600 - tot / 2
+    ry = by0 + 70
+    g.append(f'<rect x="{x0 - 18:.1f}" y="{ry - d10 / 2 - 14:.1f}" width="{tot + 36:.1f}" height="{d10 + 28}" rx="{(d10 + 28) / 2}" fill="{BLACK}"/>')
+    for i, yv in enumerate(STEPS):
+        cxm = x0 + d10 / 2 + i * (d10 + gp)
+        g.append(f'<g transform="translate({cxm:.1f},{ry})">{ornament(yv, d10 / (1 + RING) if yv == 30 else d10)}</g>')
+    g.append(text(x0 + d10 / 2, ry + d10 / 2 + 46, "3년", 26, 700, MUTED, "middle"))
+    g.append(text(x0 + tot - d10 / 2, ry + d10 / 2 + 46, "30년", 26, 700, MUTED, "middle"))
+    g.append(text(600, ry + d10 / 2 + 46, "30년 동안 정근장 날 10번", 28, 800, INK, "middle"))
+    g.append(note(600, by0 + bh_ - 34, "진급 계급장은 지금처럼 가족이 달아 줌"))
+    return svg(W, H, "".join(g), defs, bg=PAPER)
+
+
 # ───────────────────────── 4B 안감 기록 라벨 ─────────────────────────
 # 라벨 90×65mm(제안값, options.json 4B). 근속 칸은 ③ 추천안 3S(3년마다 근속 장식)에 맞춰 3·6·…·30년 10칸으로 둔다
 # (바로 앞 시안은 3E 근속 휘장 10·20·30년 3칸). 글: 대한민국 육군 부사관 / 부대전통 계승자(부대관리훈령 제16조 책무) /
@@ -664,6 +723,7 @@ FIGS = {
     "4B_heritage_label": fig_4B_heritage_label,
     "4C_lineage_cuff": fig_4C_lineage_cuff,
     "4D_wear_day": fig_4D_wear_day,
+    "4T_ceremony": fig_4T_ceremony,              # 4라운드: 4A(정복 생애)를 '3년마다 정근장을 끼워 주는 날'로 바꿔 씀
 }
 
 if __name__ == "__main__":
