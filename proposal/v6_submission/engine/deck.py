@@ -36,6 +36,7 @@ Notes:
     switched off through UNO, so '2009년' or '제13조' are never split or spaced.
 """
 import argparse
+import datetime
 import fcntl
 import json
 import os
@@ -584,9 +585,15 @@ def plan_images(imgs, bx, by, bw, bh, gap=0.3, prefer=None):
     return best
 
 
+def img_alt(im):
+    """alt text / text-export line for an image: its 'alt', else its caption, else plain '그림'.
+    File names are never used (they carry internal option codes)."""
+    return (im.get("alt") or im.get("caption") or "").strip()
+
+
 def put_image(slide, path, crop, x, y, w, h, alt=None):
     pic = slide.shapes.add_picture(path, Inches(x), Inches(y), Inches(w), Inches(h))
-    pic._element.nvPicPr.cNvPr.set("descr", alt or os.path.splitext(os.path.basename(path))[0])
+    pic._element.nvPicPr.cNvPr.set("descr", alt or "그림")
     l, t, r, b = crop
     if (l, t, r, b) != (0, 0, 1, 1):
         pic.crop_left, pic.crop_top = l, t
@@ -605,7 +612,7 @@ def draw_images(slide, placed, valign="top", box=None):
         top = min(p[3] for p in placed)
         dy = max(0.0, (bh - (bottom - top)) / 2) + (by - top)
     for im, (path, asp, crop), x, y, w, h in placed:
-        put_image(slide, path, crop, x, y + dy, w, h, alt=im.get("caption") or im.get("alt"))
+        put_image(slide, path, crop, x, y + dy, w, h, alt=img_alt(im))
         cap = im.get("caption")
         if cap:
             ch = caption_height(cap, w, check=True)
@@ -1221,8 +1228,7 @@ def _panel_picture(slide, canvas, imgs, px, py, pw, ph):
     canvas.save(buf, "JPEG", quality=93)
     buf.seek(0)
     pic = slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
-    pic._element.nvPicPr.cNvPr.set("descr", " · ".join(os.path.splitext(os.path.basename(
-        resolve_image(im.get("key")) or ""))[0] for im in imgs))
+    pic._element.nvPicPr.cNvPr.set("descr", " · ".join(a for a in map(img_alt, imgs) if a) or "그림")
     return pic
 
 
@@ -1408,7 +1414,7 @@ def lint_text(deck):
         print("LINT: deck: '제안 의미' appears %d times (C5: say it once where meanings first appear)" % k,
               file=sys.stderr)
     stem = deck.get("file_stem", "")
-    if not re.match(r"^부사관정복개선_[①②③④][^_]+_일병○○○$", stem):
+    if not re.match(r"^부사관정복개선_[①②③④][^_]+_일병[^_]+$", stem):   # 일병○○○ or the real name
         print("LINT: deck: file_stem %r does not follow 부사관정복개선_①정복디자인_일병○○○" % stem, file=sys.stderr)
     for i, sd in enumerate(deck.get("slides", []), 1):
         texts = [sd.get(k, "") for k in ("title", "subtitle", "lead", "note")]
@@ -1424,7 +1430,7 @@ def lint_text(deck):
             texts += b.get("head", []) or []
             for r in b.get("rows", []) or []:
                 texts += r
-        texts += [im.get("caption", "") for im in sd.get("images", [])]
+        texts += [im.get(k, "") for im in sd.get("images", []) for k in ("caption", "alt")]
         for t in texts:
             for pat, why in LINT_PATTERNS:
                 m = re.search(pat, t or "")
@@ -1471,7 +1477,7 @@ def export_md(deck, path):
                 L += ["%d. **%s** %s" % (k + 1, it.get("head", ""), it.get("text", ""))
                       for k, it in enumerate(b.get("items", []))] + [""]
         for im in sd.get("images", []):
-            L.append(("- [그림 %s] %s" % (im.get("key", ""), im.get("caption", ""))).rstrip())
+            L.append(("- [그림] %s" % img_alt(im)).rstrip())
         if sd.get("images"):
             L.append("")
         if sd.get("proposer"):
@@ -1632,8 +1638,11 @@ def make_prs(deck):
     prs.slide_height = Inches(SH)
     cp = prs.core_properties
     cp.title = deck.get("title", "")
-    cp.author = "육군 일병 ○○○"
-    cp.last_modified_by = "육군 일병 ○○○"
+    who = next((sd["proposer"] for sd in deck.get("slides", []) if sd.get("proposer")), "육군 일병 ○○○")
+    cp.author = who
+    cp.last_modified_by = who
+    cp.created = cp.modified = datetime.datetime.now().replace(microsecond=0)
+    cp.revision = 1
     cp.subject = "부사관 정복 개선 아이디어 공모 %s %s" % (deck.get("category_no", ""), deck.get("category", ""))
     cp.keywords = ""
     cp.comments = ""
