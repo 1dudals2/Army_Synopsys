@@ -440,6 +440,8 @@ a.cref{{color:var(--am);font-weight:700;text-decoration:none;border-bottom:1px d
 .box ol{{margin:0;padding-left:22px;display:grid;gap:8px}}
 .box li::marker{{color:var(--am);font-weight:800}}
 .box li b{{margin-right:4px}}
+.opts.mas{{grid-auto-rows:4px;row-gap:0;align-items:start}}
+.opts.mas>.opt{{margin-bottom:22px}}
 .box ul{{margin:0;padding-left:20px;display:grid;gap:8px}}
 .box .bxf{{margin-top:16px}}
 .box.an{{border-left-color:var(--gold)}}
@@ -567,7 +569,27 @@ document.querySelectorAll('button.zoom').forEach(b=>b.addEventListener('click',(
 }}));
 document.getElementById('lbx').addEventListener('click',()=>lb.close());
 lb.addEventListener('click',ev=>{{if(ev.target===lb)lb.close()}});
-}}</script>
+}}
+// 옵션 카드 2열 쌓기: 카드마다 실제 높이만큼 줄을 차지해 키 큰 카드 옆에 빈 카드 공간이 생기지 않게 한다(1열이면 끔).
+(function(){{
+  const GAP=22,UNIT=4,grids=Array.from(document.querySelectorAll('.opts'));let busy=false;
+  function lay(){{
+    busy=false;
+    grids.forEach(g=>{{
+      const on=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length>1;
+      g.classList.toggle('mas',on);
+      for(const c of g.children){{
+        if(!on){{c.style.gridRow='';continue}}
+        c.style.gridRow='span '+Math.max(1,Math.ceil((c.getBoundingClientRect().height+GAP)/UNIT));
+      }}
+    }});
+  }}
+  function req(){{if(!busy){{busy=true;requestAnimationFrame(lay)}}}}
+  if('ResizeObserver' in window){{const ro=new ResizeObserver(req);grids.forEach(g=>{{for(const c of g.children)ro.observe(c)}})}}
+  addEventListener('resize',req);addEventListener('load',req);
+  lay();
+}})();
+</script>
 </body></html>'''
     site_img = os.path.join(SITE, "img")
     os.makedirs(site_img, exist_ok=True)
