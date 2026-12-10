@@ -260,12 +260,19 @@ def fig_4A_milestones():
             ax = x + CW + G / 2
             g.append(arrow_h(ax - 40, ax + 40, lab_y - 12, c=MUTED, sw=5, head=18))
         g.append(text(round(x + CW / 2, 1), round(lab_y, 1), lab, 34, 800, INK, "middle"))
+    # 첫 칸에만 부위 이름 꼬리표(어깨 · 소매): 위·아래 조각이 같은 재킷의 어깨와 소매임을 바로 읽게(제미나이 검토:
+    # 이름이 없으면 따로 떨어진 띠 두 개로 보일 수 있음). 흰 꼬리표라 옅은 바탕·검정 옷감 위 모두에서 읽힌다
+    for ty, s_ in ((WY + 8, "어깨"), (round(y2 + wa + 8, 1), "소매")):
+        tw_ = tw(s_, 26, 800) + 22
+        g.append(f'<rect x="{M + 8}" y="{ty}" width="{tw_:.1f}" height="38" rx="10" fill="#FFFFFF" fill-opacity=".94" '
+                 f'stroke="{LINE}" stroke-width="1.5"/>' + text(round(M + 8 + tw_ / 2, 1), round(ty + 28, 1), s_, 26, 800, INK, "middle"))
     # 아래 띠: 한 줄 설명 + 작은 주의. 계급장이 칸마다 바뀌어 처음에는 '진급 그림'으로 읽히므로(예전 검토), 두 표지가
-    # 바뀌는 때와 자리를 함께 적는다(어깨 계급장 = 진급 때, 소매 근속 장식 = 3년마다, 둘 다 가족이 달아 줌)
+    # 바뀌는 때와 자리를 함께 적는다(어깨 계급장 = 진급 때, 소매 근속 장식 = 3년마다). '가족이 갈아 끼워 줌'은 무엇을
+    # 가족이 하는지 애매하다는 검토(제미나이)가 있어 '둘 다'를 넣었다
     by0, bh = round(lab_y + 28, 1), 70
     g.append(f'<rect x="{M}" y="{by0}" width="{W - 2 * M}" height="{bh}" rx="16" fill="#F4F6F3"/>')
     base_y = round(by0 + bh / 2 + 10, 1)
-    g.append(text(M + 28, base_y, "어깨 계급장은 진급 때 · 소매 근속 장식은 3년마다 · 가족이 갈아 끼워 줌", 28, 700, INK))
+    g.append(text(M + 28, base_y, "어깨 계급장은 진급 때 · 소매 근속 장식은 3년마다 · 둘 다 가족이 달아 줌", 28, 700, INK))
     g.append(text(W - M - 28, base_y, "계급은 예시", 26, 700, "#3E4440", "end"))   # 보고서 크기에서 연해 보이지 않게(예전 검토)
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
@@ -564,7 +571,7 @@ def curved_arrow(sx0, sy0, cx_, cy_, tx_, ty_):
 
 
 def fig_4D_wear_day():
-    defs = gold_grad() + fade_def("w1Fade", c=CARD) + fade_def("w2Fade", up=True, c=CARD)
+    defs = gold_grad() + silver_grad() + fade_def("w1Fade", c=CARD) + fade_def("w2Fade", up=True, c=CARD)
     cw_, gap, ctop, ch_ = 368, 24, 24, 566
     xs = [24 + i * (cw_ + gap) for i in range(3)]
     mids = [x + cw_ / 2 for x in xs]
@@ -594,8 +601,9 @@ def fig_4D_wear_day():
     g.append(text(mids[0], note_y, "가족이 달아 줌", 28, 700, AMROK, "middle"))
 
     # ② 근속 장식 수여: ③ 추천안 3S. 소매(1A 흑색, svc3y.sleeve_close) 근속 수장(암록 띠 + 금 테 + 잎 줄기, 소매 끝에서 7cm)의
-    #    가운데 장식 자리(작은 기둥 자수 + 흰 점선 원 = 장식이 앉는 크기 32mm)로 새 근속 장식(12년 예: 금색 테·흑색 바탕·
-    #    송이 1, 확대)이 ①과 같은 금색 점선 화살표로 들어온다. 3년마다 바꿔 끼운다(4A). 소매 윗부분은 잘린 것이라 흐리게.
+    #    가운데 장식 자리(작은 기둥 자수 + 흰 점선 원 = 장식이 앉는 크기 32mm)로 첫 근속 장식(3년: 은색 테·흑색 바탕·
+    #    송이 1, 확대)이 ①과 같은 금색 점선 화살표로 들어온다. 빈자리에 들어오므로 첫 수여(3년)로 그렸다(첫 시안은 12년이라
+    #    빈자리와 어긋난다는 제미나이 검토). 그 뒤 3년마다 바꿔 끼운다(4A). 소매 윗부분은 잘린 것이라 흐리게.
     #    바로 앞 그림(3E 20년 가슴 휘장, '10·20·30년')은 ③에서 3S를 추천안으로 정해 바꿨다.
     from svc3y import BAND_MM, ORN_MM, band_3s, ornament, sleeve_close   # 읽기만
     k2 = 1.2                                         # 소매 확대(폭 200 단위 → 240px)
@@ -609,7 +617,7 @@ def fig_4D_wear_day():
     g.append(f'<circle cx="{scx:.1f}" cy="{scy:.1f}" r="{sr:.1f}" fill="none" stroke="#FFFFFF" stroke-opacity=".85" '
              f'stroke-width="2.4" stroke-dasharray="5 4"/>')
     ofx, ofy, od = xs[1] + cw_ - 76, ctop + 128, 84  # 새 장식(확대): 칸 오른쪽 위
-    g.append(f'<g transform="translate({ofx:.1f},{ofy:.1f})">{ornament(12, od)}</g>')
+    g.append(f'<g transform="translate({ofx:.1f},{ofy:.1f})">{ornament(3, od)}</g>')
     # 화살: 새 장식 왼쪽에서 왼쪽으로 나가 아래로 꺾여 점선 원 위 끝(띠 위 소매 옷감)에 닿는다. 원 오른쪽 위로 들이면
     # 화살촉이 띠의 금 테에 묻혀 보이지 않았다(첫 시안)
     g.append(curved_arrow(ofx - od / 2 - 8, ofy + 6, scx + 30, ofy + 10, scx, scy - sr - 4))
