@@ -140,6 +140,15 @@ def category_block(c):
         for i, it in enumerate(box.get("items") or [], 1):
             L.append(f"{i}. {it}")
         L.append("")
+        for im in box.get("figures") or []:
+            L += figure(im, "vector")
+    an = c.get("analysis")
+    if an and an.get("items"):
+        L.append(f"### {an.get('title', '분석')}")
+        L.append("")
+        for it in an["items"]:
+            L.append(f"- {it}")
+        L.append("")
     opts = c.get("options") or []
     if opts:
         L.append("### 옵션 한눈에")
@@ -178,9 +187,11 @@ def category_block(c):
 
 
 def all_images(d):
-    """(키, 종류, 자리, 캡션) — 옵션 그림과 비교 그림 모두, 처음 나온 자리 순서."""
+    """(키, 종류, 자리, 캡션) — 원칙 상자 그림·옵션 그림·비교 그림 모두, 처음 나온 자리 순서."""
     rows, seen = [], set()
     for c in d.get("categories") or []:
+        for im in (c.get("box") or {}).get("figures") or []:
+            rows.append((im["key"], im.get("kind") or "vector", f"{c['mark']} 원칙 상자", im.get("caption", "")))
         for o in c.get("options") or []:
             for im in o.get("images") or []:
                 rows.append((im["key"], im.get("kind") or "vector", f"{c['mark']} {o['id']}", im.get("caption", "")))

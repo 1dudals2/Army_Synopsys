@@ -37,11 +37,14 @@ FACES = {
     "gold": ("#F6E8B0", "#E2C46E", "url(#gGold)", "#9A7728", GOLD_D),
     "silver": ("#F1F3F5", "#D8DCE0", "url(#gSilver)", "#8C9299", SILVER_D),
     "flat": ("#E4C873", "#D4B45A", GOLD_P, "#A88733", GOLD_D),          # 자수(무광 금사, 그라데이션 없음)
+    "flat_silver": (SILVER_L, "#D3D7DB", SILVER, "#9AA0A6", SILVER_D),   # 자수(은사, 3S-다 1단계 band_tier용)
 }
 
 
 def _faces_of(fill):
-    if "Silver" in fill or fill == SILVER:
+    if fill == SILVER:
+        return FACES["flat_silver"]
+    if "Silver" in fill:
         return FACES["silver"]
     if fill == GOLD_P:
         return FACES["flat"]

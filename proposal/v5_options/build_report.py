@@ -8,7 +8,8 @@
 site/img에는 웹용 사본만 쓴다: 폭 1600px 이하(비율 유지), WebP(품질 88, method 6), 이름은 원본과 같은 stem.
 원본 img/는 건드리지 않는다. Pillow나 WebP 지원이 없으면 원본을 그대로 복사한다.
 
-부문 절 순서: 지금은·문제는 → 원칙 상자(box) → 옵션 카드 → 뺀 후보(dropped) → 함께 비교해 볼 그림 → 정해 주실 것 → 출처.
+부문 절 순서: 지금은·문제는 → 원칙 상자(box, 자리 지도 그림 포함) → 분석 상자(analysis) → 옵션 카드 → 뺀 후보(dropped)
+→ 함께 비교해 볼 그림 → 정해 주실 것 → 출처.
 """
 import html
 import json
@@ -225,13 +226,25 @@ def lead_label(s):
     return t(s)
 
 
-def box_block(c):
-    """부문 원칙 상자: c["box"] = {title, items[]}. 본문에서 '원칙 상자 2'처럼 번호로 부르므로 번호 목록."""
+def box_block(c, used):
+    """부문 원칙 상자: c["box"] = {title, items[], figures[]?}. 본문에서 '원칙 상자 2'처럼 번호로 부르므로 번호 목록.
+    figures(자리 지도 등)는 목록 아래에 비교 그림과 같은 틀로 크게 보인다."""
     b = c.get("box") or {}
     items = "".join(f"<li>{lead_label(x)}</li>" for x in b.get("items") or [])
     if not items:
         return ""
-    return f'<div class="box"><h4>{e(b.get("title") or "원칙")}</h4><ol>{items}</ol></div>'
+    figs = "".join(cf_figure(im, used) for im in b.get("figures") or [])
+    figs = f'<div class="cmpg bxf">{figs}</div>' if figs else ""
+    return f'<div class="box"><h4>{e(b.get("title") or "원칙")}</h4><ol>{items}</ol>{figs}</div>'
+
+
+def analysis_block(c):
+    """부문 분석 상자: c["analysis"] = {title, items[]}. 제안자 질문에 답하는 짧은 분석('뜻: …'처럼 머리말 굵게)."""
+    a = c.get("analysis") or {}
+    items = "".join(f"<li>{lead_label(x)}</li>" for x in a.get("items") or [])
+    if not items:
+        return ""
+    return f'<div class="box an"><h4>{e(a.get("title") or "분석")}</h4><ul>{items}</ul></div>'
 
 
 def dropped_block(c):
@@ -246,21 +259,24 @@ def dropped_block(c):
             f'<ul>{"".join(rows)}</ul></details>')
 
 
+def cf_figure(im, used):
+    """비교 그림·자리 지도 한 장: {key, caption, note?, kind?}. 그림이 없으면 빈 문자열."""
+    fn = find_img(im.get("key", ""))
+    if not fn:
+        return ""
+    used.add(fn)
+    cap, note = e(im.get("caption")), im.get("note") or ""
+    photo = im.get("kind", "photo") == "photo"
+    return (f'<figure class="cf"><button type="button" class="frame zoom" data-src="{web_src(fn)}" '
+            f'data-cap="{e(zcap(im.get("caption"), photo))}" aria-label="크게 보기: {cap}">'
+            f'<img src="{web_src(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
+            f'<figcaption><b>{cap}</b>{"<span>" + t(note) + "</span>" if note else ""}'
+            f'{zrow(fn, im.get("caption"), photo)}</figcaption></figure>')
+
+
 def compare_block(c, used):
     """부문 안 '함께 비교해 볼 사진' 줄: c["compare"] = [{key, caption, note?, kind?}]. 비율을 지키며 크게 보인다."""
-    figs = []
-    for im in c.get("compare") or []:
-        fn = find_img(im.get("key", ""))
-        if not fn:
-            continue
-        used.add(fn)
-        cap, note = e(im.get("caption")), im.get("note") or ""
-        photo = im.get("kind", "photo") == "photo"
-        figs.append(f'<figure class="cf"><button type="button" class="frame zoom" data-src="{web_src(fn)}" '
-                    f'data-cap="{e(zcap(im.get("caption"), photo))}" aria-label="크게 보기: {cap}">'
-                    f'<img src="{web_src(fn)}" alt="{cap}"{wh_attr(fn)} loading="lazy"></button>'
-                    f'<figcaption><b>{cap}</b>{"<span>" + t(note) + "</span>" if note else ""}'
-                    f'{zrow(fn, im.get("caption"), photo)}</figcaption></figure>')
+    figs = [f for f in (cf_figure(im, used) for im in c.get("compare") or []) if f]
     if not figs:
         return ""
     return f'<div class="cmp"><h4>함께 비교해 볼 그림</h4><div class="cmpg">{"".join(figs)}</div></div>'
@@ -328,7 +344,8 @@ def build():
         sections.append(f'''<section class="band cat" id="cat-{e(c.get("n"))}"><div class="wrap">
   <h2><span class="mk">{e(c.get("mark"))}</span>{e(c.get("name"))}</h2>
   <div class="np"><div><h4>지금은</h4><p>{t(c.get("now"))}</p></div><div><h4>문제는</h4><p>{t(c.get("problem"))}</p></div></div>
-  {box_block(c)}
+  {box_block(c, used)}
+  {analysis_block(c)}
   <div class="opts">{cards}</div>
   {dropped_block(c)}
   {compare_block(c, used)}
@@ -423,6 +440,11 @@ a.cref{{color:var(--am);font-weight:700;text-decoration:none;border-bottom:1px d
 .box ol{{margin:0;padding-left:22px;display:grid;gap:8px}}
 .box li::marker{{color:var(--am);font-weight:800}}
 .box li b{{margin-right:4px}}
+.box ul{{margin:0;padding-left:20px;display:grid;gap:8px}}
+.box .bxf{{margin-top:16px}}
+.box.an{{border-left-color:var(--gold)}}
+.box.an h4{{color:var(--gold)}}
+.box.an li::marker{{color:var(--gold)}}
 .opts{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}}
 .opt.two{{grid-row:span 2}}
 .opt{{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}}

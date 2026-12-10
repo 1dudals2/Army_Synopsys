@@ -1,4 +1,4 @@
-# 그림 2B_pillar_refine — 제미나이 그림 검토(보고 하는 검토, 2번)
+# 그림 2B_pillar_refine — 제미나이 그림 검토(그림을 알려 주고 받은 검토, 2번)
 
 눈가림 시험(reviews/v5/pillar_blind_*.md)과 달리, 여기서는 그림이 무엇인지 알려 주고 검토를 받았다. 호출: tools/gemini_review.py(gemini-4-neon), --max-tokens 6000 --thinking-budget 2000, 그림 = proposal/v5_options/img/2B_pillar_refine.png 한 장.
 
