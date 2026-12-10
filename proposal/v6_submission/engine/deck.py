@@ -401,60 +401,80 @@ def caption_height(text, width, pt=CAPTION_PT):
 
 
 def plan_images(imgs, bx, by, bw, bh, gap=0.3, prefer=None):
-    """Choose row / column / grid arrangement that gives the largest images.
-    Returns list of (img, info, x, y, w, h) with caption space below each."""
+    """Pick the arrangement that gives the largest, most even images:
+    row  = one justified row (equal heights, captions on one line),
+    col  = one stack (equal widths), grid = 2 columns (3+ images).
+    Returns [img, (path, aspect, crop), x, y, w, h] per image (caption goes below)."""
     infos = [(im, image_info(im)) for im in imgs]
     infos = [(im, inf) for im, inf in infos if inf]
     n = len(infos)
     if n == 0:
         return []
-    cap_any = any(im.get("caption") for im, _ in infos)
+    asps = [inf[1] for _, inf in infos]
+    caps = [im.get("caption") for im, _ in infos]
 
-    def fit(aspect, cw, ch, caption):
-        ch_img = ch - (caption_height(caption, cw) if caption else 0)
-        if ch_img <= 0.2:
-            return 0, 0
-        w = min(cw, ch_img * aspect)
-        return w, w / aspect
+    def cap_h(i, w):
+        return caption_height(caps[i], w) if caps[i] else 0.0
 
-    arrangements = []
-    if n == 1:
-        arrangements.append([(1, 1)])
-    cols_opts = {"row": (n, 1), "col": (1, n)}
+    def row():
+        h = bh
+        for _ in range(3):                       # caption height depends on width
+            ws = [a * h for a in asps]
+            ch = max(cap_h(i, w) for i, w in enumerate(ws))
+            h = min(bh - ch, (bw - gap * (n - 1)) / sum(asps))
+        if h <= 0.3:
+            return None
+        ws = [a * h for a in asps]
+        x = bx + (bw - sum(ws) - gap * (n - 1)) / 2
+        out = []
+        for (im, inf), w in zip(infos, ws):
+            out.append([im, inf, x, by, w, h])
+            x += w + gap
+        return out
+
+    def col():
+        w = bw
+        for _ in range(3):
+            chs = sum(cap_h(i, w) for i in range(n))
+            w = min(bw, (bh - chs - gap * (n - 1)) / sum(1.0 / a for a in asps))
+        if w <= 0.3:
+            return None
+        out, y = [], by
+        for i, (im, inf) in enumerate(infos):
+            h = w / asps[i]
+            out.append([im, inf, bx + (bw - w) / 2, y, w, h])
+            y += h + cap_h(i, w) + gap
+        return out
+
+    def grid():
+        c, r = 2, (n + 1) // 2
+        cw, chh = (bw - gap) / c, (bh - gap * (r - 1)) / r
+        out = []
+        for i, (im, inf) in enumerate(infos):
+            ci, ri = i % c, i // c
+            w = min(cw, max(0.01, chh - cap_h(i, cw)) * asps[i])
+            h = w / asps[i]
+            out.append([im, inf, bx + ci * (cw + gap) + (cw - w) / 2, by + ri * (chh + gap), w, h])
+        return out
+
+    cands = {"row": row, "col": col}
     if n >= 3:
-        cols_opts["grid"] = (2, (n + 1) // 2)
-    for nm, (c, r) in cols_opts.items():
-        if prefer and nm != prefer and n > 1:
+        cands["grid"] = grid
+    if prefer in cands and n > 1:
+        cands = {prefer: cands[prefer]}
+    best, best_score = None, -1.0
+    for name, fn in cands.items():
+        res = fn()
+        if not res:
             continue
-        arrangements.append([(c, r)])
-    best, best_score = None, -1
-    for ((c, r),) in arrangements:
-        cw = (bw - gap * (c - 1)) / c
-        ch = (bh - gap * (r - 1)) / r
-        sizes = []
-        for im, (p, asp, cr) in infos:
-            w, h = fit(asp, cw, ch, im.get("caption"))
-            sizes.append((w, h))
-        if any(w <= 0 for w, _ in sizes):
-            continue
-        area = sum(w * h for w, h in sizes)
-        score = area * (min(w * h for w, h in sizes) / max(w * h for w, h in sizes)) ** 0.3
+        areas = [p[4] * p[5] for p in res]
+        score = sum(areas) * (min(areas) / max(areas)) ** 0.3
         if score > best_score:
-            best, best_score = (c, r, cw, ch, sizes), score
+            best, best_score = res, score
     if best is None:
         warn("images do not fit box %.2fx%.2f" % (bw, bh))
         return []
-    c, r, cw, ch, sizes = best
-    out = []
-    # row heights: use tallest item per row so captions line up
-    for idx, ((im, (p, asp, cr)), (w, h)) in enumerate(zip(infos, sizes)):
-        ci, ri = idx % c, idx // c
-        cx = bx + ci * (cw + gap)
-        cy = by + ri * (ch + gap)
-        x = cx + (cw - w) / 2
-        out.append([im, (p, asp, cr), x, cy, w, h])
-    # shrink the group vertically: total used height, top-aligned
-    return out
+    return best
 
 
 def put_image(slide, path, crop, x, y, w, h):
@@ -507,9 +527,13 @@ def _para_dicts(text, size, color=INK, after=None, bullet=False, strong_color=No
     return d
 
 
+MAX_TEXT_W = 11.0   # running text never wider than this (in), cards/tables may be
+
+
 class Para(Block):
     def draw(self, slide, x, y, width, lvl):
         size = LADDER["body"][lvl]
+        width = min(width, MAX_TEXT_W)
         texts = self.d["text"] if isinstance(self.d["text"], list) else [self.d["text"]]
         paras, h = [], 0.0
         for i, t in enumerate(texts):
@@ -527,6 +551,7 @@ class Bullets(Block):
 
     def draw(self, slide, x, y, width, lvl):
         size = LADDER["body"][lvl]
+        width = min(width, MAX_TEXT_W)
         items = self.d.get("items", [])
         paras, h = [], 0.0
         for i, t in enumerate(items):
@@ -684,6 +709,7 @@ class Quote(Block):
         th = M.n_lines(runs, size, tw) * line_h(size, 1.38)
         by = self.d.get("by", "")
         bh = (0.12 + line_h(13, 1.35)) if by else 0
+        y += 0.14                                   # room for the gold quote mark
         if slide is not None:
             textbox(slide, x - 0.02, y - 0.1, qw, 0.8, [dict(runs=[("\u201C", "serif")], size=50, color=GOLD,
                                                              ratio=1.0)], wrap=False)
@@ -692,7 +718,7 @@ class Quote(Block):
             if by:
                 textbox(slide, x + qw, y + th + 0.12, tw, line_h(13, 1.35) + 0.04,
                         [dict(runs=[("— " + by, "regular")], size=13, color=INK2, ratio=1.35)])
-        return th + bh
+        return 0.14 + th + bh
 
 
 class Goals(Block):
@@ -800,7 +826,9 @@ def top_bar(slide, deck, stage):
             [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "semibold")],
                   size=12.5, color=GREEN, ratio=1.25, colors={"bold": GOLD})], anchor="ctr")
     stages = ["현황·문제", "개선 제안", "기대효과"]
-    if stage and stage not in stages:
+    if not stage:
+        return
+    if stage not in stages:
         stages = [stage]
     # right aligned pills
     pw, gap = 1.12, 0.08
@@ -938,7 +966,7 @@ def cover_panel(slide, imgs, px, py, pw, ph):
         for i in range(n - 1):
             right_margin = (1 - boxes[i][2]) * ws[i]
             left_margin = boxes[i + 1][0] * ws[i + 1]
-            ov.append(max(0.0, right_margin + left_margin - 0.22))
+            ov.append(max(0.0, right_margin + left_margin - 0.32))   # 0.32 in between garments
         return ws, ov, sum(ws) - sum(ov)
     h = ph - 2 * my
     while h > 1.0:
@@ -947,6 +975,23 @@ def cover_panel(slide, imgs, px, py, pw, ph):
             break
         h -= 0.05
     DPI = 200
+    pad = int(0.2 * DPI)
+
+    def ring_median(p, box):
+        """backdrop colour just around the garment (photos are lighter in the middle)"""
+        sm = p.resize((max(16, p.width // 6), max(16, p.height // 6)))
+        sw_, sh_ = sm.size
+        cl, ct, cr, cb = box
+        e = 0.06
+        px_ = [sm.getpixel((x_, y_)) for y_ in range(sh_) for x_ in range(sw_)
+               if (cl - 2 * e) * sw_ <= x_ <= (cr + 2 * e) * sw_ and (ct - 2 * e) * sh_ <= y_ <= (cb + 2 * e) * sh_
+               and not ((cl - e / 2) * sw_ <= x_ <= (cr + e / 2) * sw_ and (ct - e / 2) * sh_ <= y_ <= (cb + e / 2) * sh_)]
+        if not px_:
+            return bg
+        return tuple(sorted(c[k] for c in px_)[len(px_) // 2] for k in range(3))
+
+    rings = [ring_median(p, b) for p, b in zip(loaded, boxes)]
+    bg = tuple(int(round(sum(r[k] for r in rings) / len(rings))) for k in range(3))
     canvas = Image.new("RGB", (int(round(pw * DPI)), int(round(ph * DPI))), bg)
     x = (pw - tot) / 2
     # vertical: centre the union of garment boxes, not the photo frames
@@ -957,10 +1002,21 @@ def cover_panel(slide, imgs, px, py, pw, ph):
     for i, (p, w) in enumerate(zip(loaded, ws)):
         tw, th = int(round(w * DPI)), int(round(h * DPI))
         rp = p.resize((tw, th), Image.LANCZOS)
-        f = max(4, int(min(tw, th) * 0.06))
+        # match this photo's backdrop to the panel colour (a few levels at most)
+        off = [bg[k] - rings[i][k] for k in range(3)]
+        if any(off):
+            rp = Image.merge("RGB", [band.point(lambda v, o=o: max(0, min(255, v + o)))
+                                     for band, o in zip(rp.split(), off)])
+        # keep the garment (+ a little backdrop and its floor shadow), fade the rest
+        f = max(4, int(min(tw, th) * 0.05))
+        cl, ct, cr, cb = boxes[i]
+        x0 = max(f, int(cl * tw) - pad)
+        y0 = max(f, int(ct * th) - pad)
+        x1 = min(tw - f, int(cr * tw) + pad)
+        y1 = min(th - f, int(cb * th) + pad)
         mask = Image.new("L", (tw, th), 0)
-        ImageDraw.Draw(mask).rectangle([f, f, tw - f, th - f], fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(f / 2.2))
+        ImageDraw.Draw(mask).rectangle([x0, y0, x1, y1], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(pad / 2.0))
         canvas.paste(rp, (int(round(x * DPI)), int(round(y * DPI))), mask)
         if i < n - 1:
             x += w - ov[i]
@@ -1095,16 +1151,6 @@ def build_content(prs, deck, sd, n, total):
                 warn("%s: two-images layout got %d images" % (where, n_img))
         else:
             placed = plan_images(imgs, MX, iy, CW, ih, gap=0.4, prefer="row")
-            # centre the row horizontally
-            if placed:
-                left = min(p[2] for p in placed)
-                right = max(p[2] + p[4] for p in placed)
-                # tighten: re-pack images next to each other with fixed gap
-                total_w = sum(p[4] for p in placed) + 0.4 * (len(placed) - 1)
-                x0 = MX + (CW - total_w) / 2
-                for p in placed:
-                    p[2] = x0
-                    x0 += p[4] + 0.4
             draw_images(s, placed)
     else:
         warn("%s: unknown layout %r" % (where, layout))
