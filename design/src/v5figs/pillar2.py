@@ -23,42 +23,43 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 """
 import math  # noqa: E402
 
-from cat2 import pillar as pillar_v0, WP_SPAN  # noqa: E402  (읽기만: 지금 기둥)
-from svcnew import wreath as svc_wreath, flower, silver_grad, SILVER, SILVER_L, SILVER_D  # noqa: E402  (읽기만)
-from svc3y import (BAND_MM, EDGE_MM, ORN_MM, RIM, RIM3, RK, LEAVES, START, FL_R, RING,  # noqa: E402  (읽기만)
-                   tier_of, metal, vine, GOLD_P)
+from cat2 import (pillar_v0, pillar_v2, WP_SPAN, FACES, _faces_of, OCT_A, DEPTH,  # noqa: E402,F401  (읽기만: 예전 기둥 ·
+                  ABACUS, ECHINUS, SHAFT, STEP2, STEP1, _oct_block)            # 다듬은 기둥 — 4라운드에 cat2.pillar로 옮김)
+from svcnew import wreath as svc_wreath, flower, silver_grad, SILVER, SILVER_L, SILVER_D  # noqa: E402,F401  (읽기만)
+from svc3y import tier_of, metal, flower_halo, GOLD_P  # noqa: E402  (읽기만)
+
+# 눈가림 시험(2026-12-10) 때의 근속 장식·띠 값(3라운드 svc3y). 4라운드에 svc3y를 다듬어(송이 매듭 자리 0.93r, 잎 줄기 등)
+# 값이 바뀌었으므로, 이 파일의 그림(2B_pillar_refine)과 눈가림 판(B0~B6)이 시험 때와 같게 나오도록 여기 고정해 둔다.
+BAND_MM, EDGE_MM, ORN_MM = 28, 2, 32
+RIM, RIM3, RK, RING = .07, .12, .76, .14
+LEAVES, START, FL_R = 5, 214, .24
+VINE_L, VINE_W, VINE_STEP, VINE_ANG, VINE_STEM = .27, .105, .56, 40, .03
+
+
+def vine(xa, xb, yc, h, fill=GOLD_P, stroke=GOLD_D):
+    """3라운드 svc3y.vine 사본(시험 기록용): 곧은 줄기 + 바깥을 향한 무궁화 잎 짝."""
+    d = 1 if xb > xa else -1
+    g = [f'<path d="M{xa:.2f},{yc:.2f} L{xb:.2f},{yc:.2f}" stroke="{fill}" stroke-width="{h * VINE_STEM:.2f}" fill="none"/>']
+    L, Wd = h * VINE_L, h * VINE_W
+    x = xa + d * h * .16
+    while (xb - x) * d > h * .1:
+        for s in (-1, 1):
+            ang = (0 if d > 0 else 180) + s * d * (-VINE_ANG)
+            g.append(f'<g transform="translate({x:.2f},{yc:.2f}) rotate({ang:.1f})"><path d="{mugung_leaf(L, Wd, 3)}" '
+                     f'fill="{fill}" stroke="{stroke}" stroke-width="{max(.25, h * .012):.2f}"/></g>')
+        x += d * h * VINE_STEP
+    return "".join(g)
 
 W, H = 1200, 750
 BLACK, DEEP, AMROK = "#15171A", "#1E2823", "#2A5034"
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "v5")
 
-# 면 색(빛은 왼쪽 위에서): (윗면, 왼쪽 옆면, 앞면, 오른쪽 옆면, 외곽선)
-FACES = {
-    "gold": ("#F6E8B0", "#E2C46E", "url(#gGold)", "#9A7728", GOLD_D),
-    "silver": ("#F1F3F5", "#D8DCE0", "url(#gSilver)", "#8C9299", SILVER_D),
-    "flat": ("#E4C873", "#D4B45A", GOLD_P, "#A88733", GOLD_D),          # 자수(무광 금사, 그라데이션 없음)
-    "flat_silver": (SILVER_L, "#D3D7DB", SILVER, "#9AA0A6", SILVER_D),   # 자수(은사, 3S-다 1단계 band_tier용)
-}
-
-
-def _faces_of(fill):
-    if fill == SILVER:
-        return FACES["flat_silver"]
-    if "Silver" in fill:
-        return FACES["silver"]
-    if fill == GOLD_P:
-        return FACES["flat"]
-    return FACES["gold"]
+# 면 색 FACES·_faces_of는 cat2.py로 옮겼다(4라운드: 다듬은 기둥이 2B 기둥이 됨).
 
 
 # ───────────────────────── 기둥 비례(r 배수) ─────────────────────────
-# 위에서 아래로: 머리 판(주두) · 나팔꼴 목 · 몸 · 받침 2단(주초). 받침을 머리 판보다 넓게 두어 위아래가 같은 글자 'I'(세리프)와
-# 갈리게 했다(비례 시험 sil.py: 위아래가 같은 폭이면 37~46px에서 'I'로 읽힘). 몸은 지금(0.36r)보다 조금 굵게(0.38~0.42r).
-ABACUS = (-.65, -.555, .54, .54)      # (위 y, 아래 y, 위 폭, 아래 폭)  머리 판 높이 0.095r
-ECHINUS = (-.555, -.49, .48, .38)     # 나팔꼴 목 0.065r
-SHAFT = (-.49, .44, .38, .41)         # 몸 0.93r(전체의 72%), 아래로 조금 굵어짐
-STEP2 = (.44, .53, .54, .54)          # 받침 위 단(머리 판과 같은 폭)
-STEP1 = (.53, .65, .68, .68)          # 받침 아래 단(가장 넓음: 위아래 폭이 달라 글자 'I'와 갈림)
+# 머리 판(ABACUS) · 나팔꼴 목(ECHINUS) · 몸(SHAFT) · 받침 2단(STEP2·STEP1) 값은 cat2.py에 있다(V1·V2가 함께 씀).
+# 받침을 머리 판보다 넓게 두어 위아래가 같은 글자 'I'(세리프)와 갈리게 했다(비례 시험 sil.py: 위아래가 같은 폭이면 37~46px에서 'I'로 읽힘).
 
 
 # ───────────────────────── V1 주두·주초(평면 실루엣) ─────────────────────────
@@ -80,46 +81,8 @@ def pillar_v1(r, fill="url(#gGold)", stroke=GOLD_D, k=1.0, flute=None):
 
 
 # ───────────────────────── V2 팔각 면(조금 위에서 본 팔각 기둥) ─────────────────────────
-OCT_A = math.tan(math.radians(22.5)) / 2       # 앞면 반폭 / 폭(마주 보는 면 사이) = 0.2071
-DEPTH = .10                                    # 내려다보는 정도(윗면 깊이 → 화면 y 비율). 거의 정면
+# pillar_v2·_oct_block·OCT_A·DEPTH는 cat2.py로 옮겼다(4라운드: ② Q4 가) 결정 → cat2.pillar = pillar_v2).
 DEPTH_T1 = .22                                 # 1차 눈가림 시험(B2·B3·B4) 때 값: '받침대'처럼 보인다는 검토로 낮춤
-
-
-def _oct_block(y_top, y_bot, w_top, w_bot, faces, d, sw, top=True):
-    """팔각기둥 토막(앞면이 정면): 보이는 옆면 3개(왼쪽·앞·오른쪽) + (top이면) 윗면. y = 토막 축의 위·아래,
-    w = 마주 보는 면 사이 폭, d = 내려다보는 정도. 반환 SVG."""
-    tf, lf, ff, rf, st = faces
-
-    def ring(y, w):
-        a, h = OCT_A * w, w / 2
-        # 평면(x, z) 꼭짓점 → 화면 (x, y + z·d). z>0 = 보는 쪽
-        return [(a, y + h * d), (h, y + a * d), (h, y - a * d), (a, y - h * d),
-                (-a, y - h * d), (-h, y - a * d), (-h, y + a * d), (-a, y + h * d)]
-    T, B = ring(y_top, w_top), ring(y_bot, w_bot)
-    g = []
-    for (i, j, c) in ((6, 7, lf), (7, 0, ff), (0, 1, rf)):
-        pts = [T[i], T[j], B[j], B[i]]
-        g.append(f'<path d="{path(pts)}" fill="{c}" stroke="{st}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>')
-    if top:
-        g.append(f'<path d="{path(T)}" fill="{tf}" stroke="{st}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>')
-    return "".join(g)
-
-
-def pillar_v2(r, fill="url(#gGold)", stroke=GOLD_D, k=1.0, d=DEPTH):
-    """팔각 기둥(조금 위에서 봄): 받침 2단 + 몸(앞면 1 + 옆면 2) + 나팔꼴 목 + 팔각 머리 판(윗면 보임). 전체 높이 1.3r
-    (머리 판 윗면 먼 끝 -0.65r ~ 맨 아래 받침 앞면 아래 끝 +0.65r). 면 밝기: 윗면 > 왼쪽 > 앞 > 오른쪽. 홈 없음."""
-    r *= k
-    faces = _faces_of(fill)
-    sw = max(.3, r * .012)
-    top_shift = ABACUS[2] / 2 * d                 # 머리 판 윗면이 위로 보이는 몫
-    bot_shift = STEP1[3] / 2 * d                  # 맨 아래 앞면이 아래로 내려오는 몫
-    span = (STEP1[1] - ABACUS[0])
-    sc = span / (span + top_shift + bot_shift)    # 깊이로 늘어난 몫을 빼서 전체 화면 높이를 1.3r에 맞춤
-    off = -.65 + top_shift - ABACUS[0] * sc       # 머리 판 축 위 끝을 화면 -0.65r + top_shift에
-    g = []
-    for (y0, y1, a, b), tv in ((STEP1, 1), (STEP2, 1), (SHAFT, 0), (ECHINUS, 0), (ABACUS, 1)):
-        g.append(_oct_block((y0 * sc + off) * r, (y1 * sc + off) * r, a * r, b * r, faces, d * sc, sw, top=tv))
-    return "".join(g)
 
 
 # ───────────────────────── V3 무궁화 주춧돌(송이가 기둥의 발) ─────────────────────────
@@ -160,17 +123,7 @@ def draw_pillar(variant, r, fill, stroke, k=1.0, d=None, mark=False):
     return fn(r, fill, stroke, k=k)
 
 
-def flower_halo(cx, cy, rf, color, gap):
-    """송이 둘레 여백: flower()와 같은 꽃잎을 바탕색으로 gap만큼 두껍게(송이보다 먼저 그림)."""
-    petals = []
-    for i in range(5):
-        deg = -90 + 72 * i
-        a = math.radians(deg)
-        px, py = cx + rf * .5 * math.cos(a), cy + rf * .5 * math.sin(a)
-        petals.append(f'<ellipse cx="{px:.2f}" cy="{py:.2f}" rx="{rf * .52:.2f}" ry="{rf * .4:.2f}" '
-                      f'transform="rotate({deg} {px:.2f} {py:.2f})"/>')
-    return (f'<g fill="{color}" stroke="{color}" stroke-width="{max(.3, rf * .09) + 2 * gap:.2f}" '
-            f'stroke-linejoin="round">{"".join(petals)}</g>')
+# flower_halo는 svc3y.py로 옮겼다(4라운드: 근속 장식이 송이 매듭 자리를 씀).
 
 
 # ───────────────────────── 근속 장식(메달): svc3y.ornament 사본 + 기둥 함수·송이 자리 인자 ─────────────────────────

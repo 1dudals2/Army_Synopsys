@@ -22,7 +22,7 @@ import math  # noqa: E402
 
 from gen_options_v5 import _chev  # noqa: E402  (밑줄 이름은 * 로 안 들어옴. duty_shield 기본값 = 예전 그림용)
 from gen_assets import mark_geometry, mark_group, shield_path  # noqa: E402
-from svcnew import DISC, FLOWER_R, FLOWERS, SILVER_D, WR_EXT, WR_MAX, flower, silver_grad  # noqa: E402  (읽기만)
+from svcnew import DISC, FLOWER_R, FLOWERS, SILVER, SILVER_L, SILVER_D, WR_EXT, WR_MAX, flower, silver_grad  # noqa: E402  (읽기만)
 from svcnew import branch as svc_branch, wreath as svc_wreath  # noqa: E402
 from svc3e import TAG3  # noqa: E402  (읽기만: 3E_service_badge 그림의 이름표 자리)
 from cat1 import closeup_slide, gold_button  # noqa: E402  (읽기만: 1B 그림의 '1단계 암록 슬라이드' 확대와 같은 모양)
@@ -70,9 +70,90 @@ WP_HALF_W, WP_TOP, WP_BOT = 1.150, 1.177, 1.135
 WP_SPAN = 2.31            # 지름(가로·세로 중 큰 쪽) = 2.31r → '지름 D'로 그리려면 r = D / 2.31
 
 
-def pillar(r, fill=GF, stroke=GS, groove=AMROK, k=1.0):
-    """2B 팔각 기둥: 폭 0.36r, 높이 1.3r, 네 모서리를 0.08r씩 깎은 팔각형(금, 외곽선 GOLD_D) +
-    세로 홈 2줄(암록, 폭 0.05r, 기둥 높이의 80%). (0,0) = 기둥 가운데. k = 배율(3E 휘장 안에서 줄일 때)."""
+# ── 다듬은 팔각 기둥(4라운드, ② Q4 가) 결정) ──
+# 팔각 기둥을 거의 정면에서 본 모양(내려다봄 DEPTH 0.10): 받침 2단(머리 판보다 넓음) · 몸(앞면 1 + 옆면 2, 홈 없음) ·
+# 나팔꼴 목 · 팔각 머리 판. 전체 높이 1.3r(예전 기둥과 같음), 몸 폭 0.38r → 0.41r(아래로 조금 굵어짐).
+# 면 밝기(빛은 왼쪽 위): 윗면 > 왼쪽 > 앞 > 오른쪽. 홈이 없어 면의 밝기 차이가 '팔각'을 보여 준다.
+# 눈가림 시험(pillar2.py, reviews/v5/pillar_*.md)에서 '막대'·'!'로 읽히던 예전 기둥을 '기둥'으로 읽게 한 안이다.
+# 예전 기둥(폭 0.36r + 암록 세로 홈 2줄)은 pillar_v0으로 남긴다(2B_pillar_refine의 '지금' 줄 · 눈가림 판 B0).
+GOLD_P = "#C9A13E"        # 무광 금(자수용, svc3y.GOLD_P와 같은 값)
+
+# 면 색(빛은 왼쪽 위): (윗면, 왼쪽 옆면, 앞면, 오른쪽 옆면, 외곽선). fill 값으로 고른다(_faces_of).
+FACES = {
+    "gold": ("#F6E8B0", "#E2C46E", "url(#gGold)", "#9A7728", GOLD_D),
+    "silver": ("#F1F3F5", "#D8DCE0", "url(#gSilver)", "#8C9299", SILVER_D),
+    "flat": ("#E4C873", "#D4B45A", GOLD_P, "#A88733", GOLD_D),          # 자수(무광 금사, 그라데이션 없음)
+    "flat_silver": (SILVER_L, "#D3D7DB", SILVER, "#9AA0A6", SILVER_D),   # 자수(은사)
+}
+
+
+def _faces_of(fill):
+    if fill == SILVER:
+        return FACES["flat_silver"]
+    if "Silver" in fill:
+        return FACES["silver"]
+    if fill == GOLD_P:
+        return FACES["flat"]
+    return FACES["gold"]
+
+
+# 기둥 비례(r 배수), 위에서 아래로: 머리 판 · 나팔꼴 목 · 몸 · 받침 2단. 받침 아래 단을 머리 판보다 넓게 두었다.
+ABACUS = (-.65, -.555, .54, .54)      # (위 y, 아래 y, 위 폭, 아래 폭)  머리 판 높이 0.095r
+ECHINUS = (-.555, -.49, .48, .38)     # 나팔꼴 목 0.065r
+SHAFT = (-.49, .44, .38, .41)         # 몸 0.93r(전체의 72%), 아래로 조금 굵어짐
+STEP2 = (.44, .53, .54, .54)          # 받침 위 단(머리 판과 같은 폭)
+STEP1 = (.53, .65, .68, .68)          # 받침 아래 단(가장 넓음)
+OCT_A = math.tan(math.radians(22.5)) / 2       # 앞면 반폭 / 폭(마주 보는 면 사이) = 0.2071
+DEPTH = .10                                    # 내려다보는 정도(윗면 깊이 → 화면 y 비율). 거의 정면
+
+
+def _oct_block(y_top, y_bot, w_top, w_bot, faces, d, sw, top=True):
+    """팔각기둥 토막(앞면이 정면): 보이는 옆면 3개(왼쪽·앞·오른쪽) + (top이면) 윗면. y = 토막 축의 위·아래,
+    w = 마주 보는 면 사이 폭, d = 내려다보는 정도. 반환 SVG."""
+    tf, lf, ff, rf, st = faces
+
+    def ring(y, w):
+        a, h = OCT_A * w, w / 2
+        # 평면(x, z) 꼭짓점 → 화면 (x, y + z·d). z>0 = 보는 쪽
+        return [(a, y + h * d), (h, y + a * d), (h, y - a * d), (a, y - h * d),
+                (-a, y - h * d), (-h, y - a * d), (-h, y + a * d), (-a, y + h * d)]
+    T, B = ring(y_top, w_top), ring(y_bot, w_bot)
+    g = []
+    for (i, j, c) in ((6, 7, lf), (7, 0, ff), (0, 1, rf)):
+        pts = [T[i], T[j], B[j], B[i]]
+        g.append(f'<path d="{path(pts)}" fill="{c}" stroke="{st}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>')
+    if top:
+        g.append(f'<path d="{path(T)}" fill="{tf}" stroke="{st}" stroke-width="{sw:.2f}" stroke-linejoin="round"/>')
+    return "".join(g)
+
+
+def pillar_v2(r, fill=GF, stroke=GS, k=1.0, d=DEPTH):
+    """다듬은 팔각 기둥(조금 위에서 봄): 받침 2단 + 몸(앞면 1 + 옆면 2) + 나팔꼴 목 + 팔각 머리 판(윗면 보임). 전체 높이 1.3r
+    (머리 판 윗면 먼 끝 -0.65r ~ 맨 아래 받침 앞면 아래 끝 +0.65r). 외곽선 색은 면 색 벌(FACES)을 따른다(stroke는 쓰지 않음)."""
+    r *= k
+    faces = _faces_of(fill)
+    sw = max(.3, r * .012)
+    top_shift = ABACUS[2] / 2 * d                 # 머리 판 윗면이 위로 보이는 몫
+    bot_shift = STEP1[3] / 2 * d                  # 맨 아래 앞면이 아래로 내려오는 몫
+    span = (STEP1[1] - ABACUS[0])
+    sc = span / (span + top_shift + bot_shift)    # 깊이로 늘어난 몫을 빼서 전체 화면 높이를 1.3r에 맞춤
+    off = -.65 + top_shift - ABACUS[0] * sc       # 머리 판 축 위 끝을 화면 -0.65r + top_shift에
+    g = []
+    for (y0, y1, a, b), tv in ((STEP1, 1), (STEP2, 1), (SHAFT, 0), (ECHINUS, 0), (ABACUS, 1)):
+        g.append(_oct_block((y0 * sc + off) * r, (y1 * sc + off) * r, a * r, b * r, faces, d * sc, sw, top=tv))
+    return "".join(g)
+
+
+def pillar(r, fill=GF, stroke=GS, groove=None, k=1.0):
+    """2B 팔각 기둥 = 다듬은 기둥(pillar_v2, DEPTH 0.10). 인자는 예전과 같고 groove는 쓰지 않는다(홈이 없어짐).
+    (0,0) = 기둥 가운데, 전체 높이 1.3r. 면 색은 fill로 고른다: 금·은 그라데이션(금속 핀·근속 장식), 무광 금·은(자수).
+    k = 배율(근속 장식 안에서 줄일 때). ② 2B 마크 · ③ 근속 장식(svc3y)·자리 기둥(svc3y.seat) · 2D 방패가 모두 이 함수를 쓴다."""
+    return pillar_v2(r, fill, stroke, k=k)
+
+
+def pillar_v0(r, fill=GF, stroke=GS, groove=AMROK, k=1.0):
+    """예전 2B 팔각 기둥(3라운드까지): 폭 0.36r, 높이 1.3r, 네 모서리를 0.08r씩 깎은 팔각형(금, 외곽선 GOLD_D) +
+    세로 홈 2줄(암록, 폭 0.05r, 기둥 높이의 80%). (0,0) = 기둥 가운데. 기록용(2B_pillar_refine '지금' 줄, 눈가림 판 B0)."""
     r = r * k
     w, h, c = 0.36 * r, 1.3 * r, 0.08 * r
     x0, x1, y0, y1 = -w / 2, w / 2, -h / 2, h / 2
@@ -84,9 +165,26 @@ def pillar(r, fill=GF, stroke=GS, groove=AMROK, k=1.0):
     return "".join(g)
 
 
+WP_BRANCH = .055         # 잎 관 가지 굵기(r 배수). laurel_number는 0.035r(20mm 핀에서 약 0.3mm)라 주조가 어렵고 2m에서 끊겨 보여
+                         # (4라운드 제미나이 검토) 같은 자리에 0.055r(약 0.5mm) 호를 먼저 깔아 굵게 한다(잎은 그 위에 그려짐).
+
+
+def wreath_branch_under(r, stroke=GS, w=WP_BRANCH):
+    """laurel_number(leaves=4)의 두 가지(왼쪽 258°→122°, 오른쪽 -78°→58°)와 같은 호를 굵게. 잎 관보다 먼저 그린다."""
+    g = []
+    for d0, d1, sweep in ((258, 122, 1), (-78, 58, 0)):
+        a0, a1 = math.radians(d0), math.radians(d1)
+        g.append(f'<path d="M{r * math.cos(a0):.2f},{-r * math.sin(a0):.2f} A{r:.2f},{r:.2f} 0 0 {sweep} '
+                 f'{r * math.cos(a1):.2f},{-r * math.sin(a1):.2f}" fill="none" stroke="{stroke}" stroke-width="{r * w:.2f}"/>')
+    return "".join(g)
+
+
 def wreath_pillar_mark(r, fill=GF, stroke=GS):
-    """2B 마크: 위가 열린 무궁화 잎 관(laurel_number, 좌우 각 4잎) + 가운데 팔각 기둥. (0,0) 기준, 지름 약 2.31r."""
-    return laurel_number("", r=r, fill=fill, stroke=stroke, leaves=4) + pillar(r, fill, stroke)
+    """2B 마크(가슴 핀): 위가 열린 무궁화 잎 관(laurel_number, 좌우 각 4잎, 가지 0.055r) + 가운데 다듬은 팔각 기둥.
+    금 하나로 만들고 암록 에나멜은 넣지 않는다(4라운드 결정: 잎 관 안 암록 바탕·암록 고리는 21~27년 정근장(금 테 + 암록 바탕)과
+    헷갈리고, 기둥 앞면 암록은 멀리서 기둥을 갈라 보이게 함 — 눈가림 비교 reviews 기록은 fragments/polish.json).
+    (0,0) 기준, 지름 약 2.31r."""
+    return wreath_branch_under(r, stroke) + laurel_number("", r=r, fill=fill, stroke=stroke, leaves=4) + pillar(r, fill, stroke)
 
 
 def wreath_branch4_mark(r, fill=GF, stroke=GS):
