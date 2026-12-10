@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+# 중간 빌드 산출물(최종본만 git add -f로 올림)
+gemini/out/
+mine/out/

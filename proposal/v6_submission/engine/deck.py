@@ -12,11 +12,26 @@ Fonts: Pretendard for latin and east-asian runs. Body never below 14 pt.
 Content schema (short):
   deck, category_no, category, file_stem, title, footer,
   slides: [ {kind: cover, title, subtitle, lead, proposer, images:[{key, crop?}]},
-            {kind: content, stage, title, lead?, layout, blocks:[...], images:[...], note?} ]
+            {kind: content, stage, title, lead?, layout, blocks:[...], images:[...], note?,
+             text_ratio?} ]
   layouts: text-left | text-top | image-large | two-images | text-only
-  blocks : para{text} | bullets{items} | callouts{items:[{label,text}]} |
-           table{head, rows, widths?} | quote{text, by} | goals{items:[{head,text}]}
-  inline : **굵게** marks bold text.
+           text_ratio = share of the content width for text (text-left 0.52, image-large 0.33)
+  blocks : para{text: str | [str, ...]} | bullets{items} | callouts{items:[{label,text}]} |
+           table{head, rows, widths?} | quote{text, by} | goals{title?, items:[{head,text}]}
+  images : {key, caption?, crop?: [l, t, r, b] fractions, alt?}; read from IMG_DIR at build time
+  inline : **굵게** marks bold text; a no-break space (U+00A0) keeps two words on one line.
+
+Notes:
+  * Images keep their aspect ratio; several images form one justified row, a stack or a grid,
+    whichever gives the largest even pictures. Captions sit under each image.
+  * Cover: studio photos on a light even backdrop are merged into one seamless full-height
+    panel on the right; other images are fitted into the right column.
+  * Text is measured with the real Pretendard outlines. Body text shrinks 16 -> 15 -> 14 pt
+    only; if it still does not fit, a WARNING names the slide. LINT lines flag internal codes,
+    source tags, AI-like or over-polite words and a few decided wording rules.
+  * The .pptx keeps normal wrapping (PowerPoint wraps Korean by word, eaLnBrk=0). The PDF is
+    made from a copy with our own line breaks, and LibreOffice's Asian/Latin auto-spacing is
+    switched off through UNO, so '2009년' or '제13조' are never split or spaced.
 """
 import argparse
 import fcntl
@@ -33,6 +48,7 @@ import io
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
@@ -185,6 +201,21 @@ def parse_inline(text, base="regular", strong="bold"):
     return out or [("", base)]
 
 
+def balanced_width(runs, pt, width):
+    """narrowest width that keeps the same number of lines -> even lines, no orphan word"""
+    n = M.n_lines(runs, pt, width)
+    if n <= 1:
+        return width
+    lo, hi = width * 0.45, width
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        if M.n_lines(runs, pt, mid) <= n:
+            hi = mid
+        else:
+            lo = mid
+    return min(width, hi + 0.04)
+
+
 def line_h(pt, ratio):
     return pt * ratio / 72.0
 
@@ -273,10 +304,18 @@ def _hard_wrap(runs, size, width):
     return out
 
 
-def textbox(slide, x, y, w, h, paras, anchor="t", name=None, wrap=True):
+def textbox(slide, x, y, w, h, paras, anchor="t", name=None, wrap=True, target=None):
     """paras: list of dict(runs=[(text, weight)], size, color, align, ratio,
-    before, after, bullet, mar_l, indent, colors={weight: color})"""
-    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    before, after, bullet, mar_l, indent, colors={weight: color}).
+    target: an existing shape (the slide's title placeholder) to fill instead of a new box."""
+    if target is not None:
+        tb = target
+        tb.left, tb.top, tb.width, tb.height = Inches(x), Inches(y), Inches(w), Inches(h)
+        tb.text_frame.clear()
+        for extra in tb.text_frame._txBody.findall(qn("a:p"))[1:]:
+            tb.text_frame._txBody.remove(extra)
+    else:
+        tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     if name:
         tb.name = name
     tf = tb.text_frame
@@ -289,6 +328,9 @@ def textbox(slide, x, y, w, h, paras, anchor="t", name=None, wrap=True):
     bp.set("wrap", "square")
     for i, pd in enumerate(paras):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        for ch in list(p._p):          # start clean (placeholder may hold an empty run)
+            if ch.tag != qn("a:pPr"):
+                p._p.remove(ch)
         size = pd["size"]
         ratio = pd.get("ratio", 1.45)
         _set_ppr(p, pd.get("align", "l"), size * ratio, pd.get("before", 0), pd.get("after", 0),
@@ -477,8 +519,9 @@ def plan_images(imgs, bx, by, bw, bh, gap=0.3, prefer=None):
     return best
 
 
-def put_image(slide, path, crop, x, y, w, h):
+def put_image(slide, path, crop, x, y, w, h, alt=None):
     pic = slide.shapes.add_picture(path, Inches(x), Inches(y), Inches(w), Inches(h))
+    pic._element.nvPicPr.cNvPr.set("descr", alt or os.path.splitext(os.path.basename(path))[0])
     l, t, r, b = crop
     if (l, t, r, b) != (0, 0, 1, 1):
         pic.crop_left, pic.crop_top = l, t
@@ -497,7 +540,7 @@ def draw_images(slide, placed, valign="top", box=None):
         top = min(p[3] for p in placed)
         dy = max(0.0, (bh - (bottom - top)) / 2) + (by - top)
     for im, (path, asp, crop), x, y, w, h in placed:
-        put_image(slide, path, crop, x, y + dy, w, h)
+        put_image(slide, path, crop, x, y + dy, w, h, alt=im.get("caption") or im.get("alt"))
         cap = im.get("caption")
         if cap:
             ch = caption_height(cap, w)
@@ -864,8 +907,9 @@ def title_block(slide, sd, width=CW):
     if n > 2:
         warn("title wraps to %d lines: %s" % (n, title))
     th = n * line_h(ts, 1.28)
-    textbox(slide, MX, TITLE_Y, width, th + 0.05,
-            [dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.28, spc=-0.02 * ts)])
+    tw = balanced_width([(title, "bold")], ts, width)
+    textbox(slide, MX, TITLE_Y, tw, th + 0.05, target=slide.shapes.title,
+            paras=[dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.28, spc=-0.02 * ts)])
     y = TITLE_Y + th + 0.14
     rect(slide, MX, y, 0.62, 0.04, fill=GOLD)
     y += 0.04
@@ -880,7 +924,8 @@ def title_block(slide, sd, width=CW):
         if nl > 2:
             warn("lead wraps to %d lines: %s" % (nl, lead[:40]))
         lh = nl * line_h(ls, 1.42)
-        textbox(slide, MX, y, width, lh + 0.05, [dict(runs=runs, size=ls, color=GREEN, ratio=1.42)])
+        textbox(slide, MX, y, balanced_width(runs, ls, width), lh + 0.05,
+                [dict(runs=runs, size=ls, color=GREEN, ratio=1.42)])
         y += lh
         return y + 0.34
     return y + 0.36
@@ -1027,8 +1072,18 @@ def cover_panel(slide, imgs, px, py, pw, ph):
     return True
 
 
+def new_slide(prs):
+    """'Title Only' layout: the title placeholder is kept (real slide title for the
+    outline view, screen readers and PDF bookmarks); every other placeholder is removed."""
+    s = prs.slides.add_slide(prs.slide_layouts[5])
+    for ph in list(s.placeholders):
+        if ph.placeholder_format.type not in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE):
+            ph._element.getparent().remove(ph._element)
+    return s
+
+
 def build_cover(prs, deck, sd, n, total):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
+    s = new_slide(prs)
     imgs = sd.get("images", [])
     has_img = bool(imgs)
     PANEL_X = 7.0
@@ -1045,14 +1100,16 @@ def build_cover(prs, deck, sd, n, total):
                   size=18, color=GREEN, ratio=1.3, colors={"bold": GREEN})])
     y += 0.78
     title = sd.get("title") or deck.get("title", "")
-    for ts in (36, 34, 32, 30):
-        nt = M.n_lines([(title, "bold")], ts, lw)
-        if nt <= 3:
-            break
+    sizes = (36, 34, 32)
+    ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= 2), None)
+    if ts is None:
+        ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= 3), 30)
+    nt = M.n_lines([(title, "bold")], ts, lw)
     if nt > 3:
         warn("cover title wraps to %d lines" % nt)
     th = nt * line_h(ts, 1.25)
-    textbox(s, x, y, lw, th + 0.06, [dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.25, spc=-0.025 * ts)])
+    textbox(s, x, y, balanced_width([(title, "bold")], ts, lw), th + 0.06, target=s.shapes.title,
+            paras=[dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.25, spc=-0.025 * ts)])
     y += th + 0.2
     sub = sd.get("subtitle")
     if sub:
@@ -1072,6 +1129,7 @@ def build_cover(prs, deck, sd, n, total):
         lw2 = lw - 0.3
         nl = M.n_lines(runs, 19, lw2)
         lh = nl * line_h(19, 1.45)
+        lw2 = balanced_width(runs, 19, lw2)
         ly = max(y + 0.45, py - 0.4 - lh - 0.1)
         if ly + lh > py - 0.25:
             warn("cover lead may collide with proposer line")
@@ -1087,7 +1145,7 @@ def build_cover(prs, deck, sd, n, total):
 
 
 def build_content(prs, deck, sd, n, total):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
+    s = new_slide(prs)
     top_bar(s, deck, sd.get("stage"))
     footer(s, deck, n, total)
     where = "slide %d (%s)" % (n, sd.get("title", "")[:24])
@@ -1107,7 +1165,7 @@ def build_content(prs, deck, sd, n, total):
         draw_stack(s, blocks, MX, body_top, CW, lvl)
 
     elif layout == "text-left":
-        tw = CW * 0.52
+        tw = CW * float(sd.get("text_ratio", 0.52))
         gap = 0.5
         bx = MX + tw + gap
         bw = SW - MX - bx
@@ -1120,8 +1178,8 @@ def build_content(prs, deck, sd, n, total):
         info = image_info(imgs[0]) if imgs else None
         asp = info[1] if info else 1.6
         cap_h = caption_height(imgs[0].get("caption"), 6) if imgs else 0
-        iw = min(CW * 0.64, (avail - cap_h) * asp)
         gap = 0.5
+        iw = min(CW * (1 - float(sd.get("text_ratio", 0.33))) - gap, (avail - cap_h) * asp)
         tw = CW - iw - gap
         if tw < 3.6:
             tw = 3.6
@@ -1140,18 +1198,10 @@ def build_content(prs, deck, sd, n, total):
         end = draw_stack(s, blocks, MX, body_top, CW, lvl) if blocks else body_top
         iy = end + (0.32 if blocks else 0)
         ih = body_bot - iy
-        if layout == "two-images":
-            n_img = len(imgs)
-            gap = 0.5
-            cw = (CW - gap * (n_img - 1)) / max(1, n_img)
-            for i, im in enumerate(imgs):
-                placed = plan_images([im], MX + i * (cw + gap), iy, cw, ih)
-                draw_images(s, placed)
-            if n_img != 2:
-                warn("%s: two-images layout got %d images" % (where, n_img))
-        else:
-            placed = plan_images(imgs, MX, iy, CW, ih, gap=0.4, prefer="row")
-            draw_images(s, placed)
+        if layout == "two-images" and len(imgs) != 2:
+            warn("%s: two-images layout got %d images" % (where, len(imgs)))
+        placed = plan_images(imgs, MX, iy, CW, ih, gap=0.5, prefer="row")
+        draw_images(s, placed)
     else:
         warn("%s: unknown layout %r" % (where, layout))
         lvl, h = fit_level(blocks, CW, avail, where)
@@ -1169,10 +1219,20 @@ LINT_PATTERNS = [
     (r"뚜껑이 없는 현행 여군", "C1: women's jacket has flaps"),
     (r"패러다임|혁신적|시너지|다각도|사료됩니다|주목할 만|결론적으로|요약하자면|매우 중요", "AI-like wording"),
     (r"감히|부족한 소견|외람|혜안|송구", "over-polite wording"),
+    (r"지원율이[^.]*(오릅|높아|증가)(?![^.]*단정)", "recruitment causality (C5)"),
+    (r"장교에게 밀리|장교의 그늘|장교 옷을 따라|장교보다 돋보", "belittles officers"),
 ]
 
 
 def lint_text(deck):
+    allt = json.dumps(deck, ensure_ascii=False)
+    k = allt.count("제안 의미")
+    if k != 1:
+        print("LINT: deck: '제안 의미' appears %d times (C5: say it once where meanings first appear)" % k,
+              file=sys.stderr)
+    stem = deck.get("file_stem", "")
+    if not re.match(r"^부사관정복개선_[①②③④][^_]+_일병○○○$", stem):
+        print("LINT: deck: file_stem %r does not follow 부사관정복개선_①정복디자인_일병○○○" % stem, file=sys.stderr)
     for i, sd in enumerate(deck.get("slides", []), 1):
         texts = [sd.get(k, "") for k in ("title", "subtitle", "lead", "note")]
         for b in sd.get("blocks", []):
@@ -1234,7 +1294,7 @@ def export_md(deck, path):
                 L += ["%d. **%s** %s" % (k + 1, it.get("head", ""), it.get("text", ""))
                       for k, it in enumerate(b.get("items", []))] + [""]
         for im in sd.get("images", []):
-            L.append("- [그림 %s] %s" % (im.get("key", ""), im.get("caption", "")))
+            L.append(("- [그림 %s] %s" % (im.get("key", ""), im.get("caption", ""))).rstrip())
         if sd.get("images"):
             L.append("")
         if sd.get("proposer"):
