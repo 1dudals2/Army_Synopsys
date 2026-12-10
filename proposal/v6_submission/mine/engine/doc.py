@@ -29,8 +29,9 @@ Content schema (short; see the README of the workflow for the full contract):
 
 Korean line breaking: word-based (word-break: keep-all; overflow-wrap: anywhere for long tokens).
 One-syllable words are tied to their neighbour with a no-break space (금 테 3mm, 한 단계, 보관 중),
-and '·' compounds (칼라·견장대) get word joiners so they do not split at the dot. The .md export has
-no such characters; use it (not pdftotext) for proofreading.
+and '·' compounds (칼라·견장대) get word joiners so they do not split at the dot. Dates
+('2026. 3. 26.') and short asides in brackets (up to 12 characters, e.g. '(뜻은 제안 의미입니다)')
+are kept on one line. The .md export has no such characters; use it (not pdftotext) for proofreading.
 
 Design: white page, text #1B1F1C, 암록 #2A5034, one gold #B8923A accent per page, grey #F3F4F2
 boxes, footnotes #6B716D. Pretendard from /root/.fonts. Body 11 pt, tables 10.5 pt (header 10),
@@ -38,7 +39,8 @@ footnotes 8 pt. Margins 15 mm, content width 180 mm. Each content page is exactl
 
 Checks printed after the build:
   IMG      which file each image key used (<key>_sub.png is preferred)
-  WARNING  page overflow (mm), horizontal overflow, missing images, figures narrower than 120 mm,
+  WARNING  page overflow (mm), horizontal overflow, missing images, drawn figures shown at less than
+           120 mm full-canvas width (a crop counts: width / crop fraction, so labels stay >= ~7.4 pt),
            PDF page count, fonts other than Pretendard in the PDF
   LINT     internal codes, source tags, AI-like / servile words, '!' or '?', fact guards,
            bold count, title length, quote not verbatim in options.json meta.phrases
@@ -127,11 +129,22 @@ def glue(s):
     return "".join(out)
 
 
+DATE_RE = re.compile(r"(?<!\d)(\d{4}\.) (\d{1,2}\.)(?: (\d{1,2}\.))?")
+SHORT_PAREN_RE = re.compile(r"\(([^()\n]{1,12})\)")
+
+
+def tie_units(s):
+    """Keep '2026. 3. 26.' and short asides like '(뜻은 제안 의미입니다)' on one line."""
+    s = DATE_RE.sub(lambda m: " ".join(g for g in m.groups() if g), s)
+    return SHORT_PAREN_RE.sub(lambda m: "(" + m.group(1).replace(" ", " ") + ")", s)
+
+
 def inline(s):
     """Escape text, keep one-syllable words with their neighbour, keep 칼라·견장대 together,
-    then **bold** -> <strong>, newline -> <br>."""
+    keep dates and short asides whole, then **bold** -> <strong>, newline -> <br>."""
     s = html.escape(str(s), quote=False)
     s = glue(s)
+    s = tie_units(s)
     s = DOT_RE.sub("\u2060\\1\u2060", s)          # word joiners: no break at '·' (emergency breaks still allowed)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     return s.replace("\n", "<br>")
@@ -210,10 +223,13 @@ class Builder:
         if W > box + 0.01:
             W = box
             H = W / aspect
-        if not is_photo(key, path) and W < MIN_FIG_W - 0.5:
-            label_pt = 26 / 1200 * W * 72 / 25.4
-            self.warn.append(f"WARNING page {page_no}: figure {key} is {W:.0f} mm wide (< {MIN_FIG_W:.0f} mm); "
-                             f"drawn labels ~{label_pt:.1f} pt")
+        # label size follows the scale of the whole drawing: a cropped figure shown W mm wide
+        # is drawn at W / (r - l) mm for the full 1200-px canvas
+        eff_w = W / (r - l)
+        if not is_photo(key, path) and eff_w < MIN_FIG_W - 0.5:
+            label_pt = 26 / 1200 * eff_w * 72 / 25.4
+            self.warn.append(f"WARNING page {page_no}: figure {key} is drawn at {eff_w:.0f} mm full-canvas width "
+                             f"(< {MIN_FIG_W:.0f} mm); drawn labels ~{label_pt:.1f} pt")
         style = ("position:absolute;"
                  f"width:{100 / (r - l):.4f}%;height:{100 / (b - t):.4f}%;"
                  f"left:{-100 * l / (r - l):.4f}%;top:{-100 * t / (b - t):.4f}%;")

@@ -24,8 +24,10 @@ Content schema (short):
 Notes:
   * Images keep their aspect ratio; several images form one justified row, a stack or a grid,
     whichever gives the largest even pictures. Captions sit under each image.
-  * Cover: studio photos on a light even backdrop are merged into one seamless full-height
-    panel on the right; other images are fitted into the right column.
+  * Cover: a full-height panel on the right in the studio backdrop colour on every deck.
+    Studio photos are merged into it seamlessly; other images (a close-up photo, a mark on
+    its own tile) sit on it as cards with rounded corners and a soft shadow.
+  * Straight single quotes are drawn as typographic ones (‘ ’), as in the figures.
   * Text is measured with the real Pretendard outlines. Body text shrinks 16 -> 15 -> 14 pt
     only; if it still does not fit, a WARNING names the slide. LINT lines flag internal codes,
     source tags, AI-like or over-polite words and a few decided wording rules.
@@ -211,11 +213,17 @@ def _glue_quoted(m):
     return q.replace(" ", NBSP) if len(q) - 2 <= QUOTE_GLUE_MAX else q
 
 
+def curly(text):
+    """typographic single quotes: '중추' -> ‘중추’ (the figures already use them)"""
+    return _QUOTED.sub(lambda m: "‘" + m.group(0)[1:-1] + "’", text or "")
+
+
 def glue(text, quotes=True):
-    """Line-breaking hints, applied only to what is drawn (the JSON and the .md keep plain
+    """Line-breaking hints, applied only to what is drawn (the JSON keeps plain
     spaces): a no-break space ties a one-syllable Korean word to its neighbour, and ties
     the last two words of every paragraph so no word ever stands alone on the last line,
     and (quotes=True) keeps a short quoted term ('3년에 한 줄씩') on one line.
+    Straight single quotes are drawn as typographic ones (‘ ’).
     Works the same in PowerPoint (which wraps the .pptx itself) and in our PDF line breaks."""
     if not text:
         return text
@@ -223,6 +231,7 @@ def glue(text, quotes=True):
     for line in text.split("\n"):
         if quotes:
             line = _QUOTED.sub(_glue_quoted, line)
+        line = curly(line)
         toks = line.split(" ")
         if len(toks) < 2:
             out.append(line)
@@ -488,11 +497,12 @@ def image_info(img):
     return path, cw / ch, (l, t, r, b)
 
 
-def caption_height(text, width, pt=CAPTION_PT):
+def caption_height(text, width, pt=CAPTION_PT, check=False):
+    """check=True only for a caption that is drawn (plan_images also measures layouts it drops)"""
     if not text:
         return 0.0
     n = M.n_lines(parse_inline(text), pt, width)
-    if n > 2:
+    if check and n > 2:
         warn("caption wraps to %d lines: %s" % (n, text[:40]))
     return 0.08 + n * line_h(pt, 1.35)
 
@@ -598,7 +608,7 @@ def draw_images(slide, placed, valign="top", box=None):
         put_image(slide, path, crop, x, y + dy, w, h, alt=im.get("caption") or im.get("alt"))
         cap = im.get("caption")
         if cap:
-            ch = caption_height(cap, w)
+            ch = caption_height(cap, w, check=True)
             textbox(slide, x, y + dy + h + 0.08, w, ch,
                     [dict(runs=parse_inline(cap, "regular", "semibold"), size=CAPTION_PT,
                           color=INK2, ratio=1.35, align="ctr")])
@@ -778,7 +788,7 @@ class Table(Block):
                 cx = x
                 for c, cell in enumerate(row):
                     if kind == "head":
-                        runs, col, colors = [(re.sub(r"\*\*", "", cell), "bold")], GREEN, {}
+                        runs, col, colors = [(glue(re.sub(r"\*\*", "", cell)), "bold")], GREEN, {}
                     else:
                         base = "semibold" if c == 0 else "regular"
                         runs = parse_inline(cell, base, "bold")
@@ -832,25 +842,26 @@ class Goals(Block):
         cy = y
         if title:
             if slide is not None:
-                textbox(slide, x, cy, width, 0.3, [dict(runs=[(title, "bold")], size=14, color=GOLD, ratio=1.3)])
+                textbox(slide, x, cy, width, 0.3, [dict(runs=[(glue(title), "bold")], size=14, color=GOLD, ratio=1.3)])
             cy += line_h(14, 1.3) + 0.12
         n = max(1, len(items))
         if width >= 9.0:
-            gap = 0.24
+            gap, numw = 0.24, 0.46
             cw = (width - gap * (n - 1)) / n
             tw = cw - 2 * self.PAD
-            hh = max(M.n_lines(parse_inline(it.get("head", ""), "bold"), hs, tw) for it in items) * line_h(hs, 1.35)
+            hh = max(M.n_lines(parse_inline(it.get("head", ""), "bold"), hs, tw - numw) for it in items) * line_h(hs, 1.35)
             th = max(M.n_lines(parse_inline(it.get("text", "")), ts, tw) for it in items) * line_h(ts, 1.45)
-            ch = self.PAD + 0.26 + 0.08 + hh + 0.1 + th + self.PAD
+            ch = self.PAD + hh + 0.12 + th + self.PAD
             if slide is not None:
                 for i, it in enumerate(items):
                     cx = x + i * (cw + gap)
                     rect(slide, cx, cy, cw, ch, line=RULE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.04)
-                    textbox(slide, cx + self.PAD, cy + self.PAD, tw, 0.28,
-                            [dict(runs=[("%02d" % (i + 1), "bold")], size=14, color=GOLD, ratio=1.3)])
-                    textbox(slide, cx + self.PAD, cy + self.PAD + 0.34, tw, hh + 0.04,
+                    # the number sits on the first head line (same baseline area, smaller gold figure)
+                    textbox(slide, cx + self.PAD, cy + self.PAD + (line_h(hs, 1.35) - line_h(14, 1.3)) / 2 + 0.01,
+                            numw, 0.28, [dict(runs=[("%02d" % (i + 1), "bold")], size=14, color=GOLD, ratio=1.3)])
+                    textbox(slide, cx + self.PAD + numw, cy + self.PAD, tw - numw, hh + 0.04,
                             [dict(runs=parse_inline(it.get("head", ""), "bold"), size=hs, color=GREEN, ratio=1.35)])
-                    textbox(slide, cx + self.PAD, cy + self.PAD + 0.34 + hh + 0.1, tw, th + 0.04,
+                    textbox(slide, cx + self.PAD, cy + self.PAD + hh + 0.12, tw, th + 0.04,
                             [dict(runs=parse_inline(it.get("text", "")), size=ts, color=INK, ratio=1.45)])
             return cy + ch - y
         # stacked rows
@@ -1032,11 +1043,47 @@ def _content_box(im, bg, tol=26):
     return min(xs) / sw, min(ys) / sh, (max(xs) + 1) / sw, (max(ys) + 1) / sh
 
 
+PANEL_BG = (230, 225, 223)     # studio backdrop of the photos; the cover panel colour when no photo sets it
+
+
+def _lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def _tile_radius(im):
+    """Corner radius (px) of an image that is itself a dark rounded tile cut from a light
+    page (light corners, dark edge midpoints), else 0. Such a card keeps its own corners."""
+    w, h = im.size
+    if _lum(im.getpixel((0, 0))) < 200 or _lum(im.getpixel((w // 2, 1))) > 120 \
+            or _lum(im.getpixel((1, h // 2))) > 120:
+        return 0
+    for k in range(min(w, h) // 4):
+        if _lum(im.getpixel((k, k))) < 120:
+            return int(round(k / (1 - 0.7071))) + 2      # the arc crosses the diagonal at r(1 - 1/sqrt2)
+    return 0
+
+
+def _paste_card(canvas, card, X, Y, Wd, Hd, dpi):
+    """a detail card on the cover panel: rounded corners and a soft shadow, no white mat"""
+    rp = card.resize((Wd, Hd), Image.LANCZOS)
+    r = max(int(0.07 * dpi), int(round(_tile_radius(card) * Wd / card.width)))
+    off, blur = int(0.04 * dpi), int(0.1 * dpi)
+    sh = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle([X, Y + off, X + Wd, Y + Hd + off], radius=r, fill=90)
+    sh = sh.filter(ImageFilter.GaussianBlur(blur))
+    canvas.paste(Image.new("RGB", canvas.size, (70, 64, 58)), (0, 0), sh)
+    mask = Image.new("L", (Wd, Hd), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, Wd - 1, Hd - 1], radius=r, fill=255)
+    canvas.paste(rp, (X, Y), mask)
+
+
 def cover_panel(slide, imgs, px, py, pw, ph):
-    """Studio photos on a light, even backdrop -> one seamless full-height panel
-    (photos feathered into the backdrop colour). Photos whose backdrop is not even
-    (a close-up that runs off the frame) become framed detail cards in a row along the
-    bottom of the panel, under the garments. Returns False if no photo is suitable."""
+    """The right-hand cover panel, drawn the same way on every deck: a full-height panel in
+    the studio backdrop colour. Studio photos on a light, even backdrop are merged into it
+    seamlessly (feathered into the backdrop colour). Any other image (a close-up photo that
+    runs off its frame, a drawn mark on its own tile) becomes a detail card with rounded
+    corners and a soft shadow: in a row along the bottom under the garments, or centred and
+    large when the cover has no studio photo. Returns False if the images do not suit."""
     if not imgs or any(im.get("caption") for im in imgs):
         return False
     loaded = []
@@ -1051,16 +1098,32 @@ def cover_panel(slide, imgs, px, py, pw, ph):
     edges = [_edge_color(p) for p in loaded]
 
     def light(e):
-        return e is not None and 185 <= 0.299 * e[0] + 0.587 * e[1] + 0.114 * e[2] <= 250
+        return e is not None and 185 <= _lum(e) <= 250
 
     main = [i for i, e in enumerate(edges) if light(e)]
     cards = [i for i in range(len(loaded)) if i not in main]
-    if not main or len(cards) > 2 or (cards and len(main) > 1):
+    if len(cards) > 2 or (cards and len(main) > 1):
         return False
     em = [edges[i] for i in main]
-    if max(max(abs(a[k] - b[k]) for k in range(3)) for a in em for b in em) > 20:
+    if em and max(max(abs(a[k] - b[k]) for k in range(3)) for a in em for b in em) > 20:
         return False
     cards_pil = [loaded[i] for i in cards]
+    DPI = 200
+    if not main:
+        # no studio photo: the card(s) alone, centred and large on the plain panel
+        canvas = Image.new("RGB", (int(round(pw * DPI)), int(round(ph * DPI))), PANEL_BG)
+        casp = [c.width / c.height for c in cards_pil]
+        gap, aw, ah = 0.3, pw - 2 * 0.75, ph - 2 * 1.35
+        ch = min(ah, (aw - gap * (len(casp) - 1)) / sum(casp))
+        cws = [a * ch for a in casp]
+        cx = (pw - sum(cws) - gap * (len(cws) - 1)) / 2
+        cy = (ph - ch) / 2 - 0.06
+        for c, w in zip(cards_pil, cws):
+            _paste_card(canvas, c, int(round(cx * DPI)), int(round(cy * DPI)),
+                        int(round(w * DPI)), int(round(ch * DPI)), DPI)
+            cx += w + gap
+        _panel_picture(slide, canvas, imgs, px, py, pw, ph)
+        return True
     loaded = [loaded[i] for i in main]
     edges = em
     bg = tuple(int(round(sum(e[k] for e in edges) / len(edges))) for k in range(3))
@@ -1097,7 +1160,6 @@ def cover_panel(slide, imgs, px, py, pw, ph):
         if tot <= pw - 2 * mx:
             break
         h -= 0.05
-    DPI = 200
     pad = int(0.2 * DPI)
 
     def ring_median(p, box):
@@ -1144,24 +1206,24 @@ def cover_panel(slide, imgs, px, py, pw, ph):
         if i < n - 1:
             x += w - ov[i]
     if cards_pil:
-        border = max(2, int(0.05 * DPI))
         cx = (pw - sum(card_ws) - card_gap * (len(card_ws) - 1)) / 2
         cy = ph - my - card_h
-        d = ImageDraw.Draw(canvas)
         for c, w in zip(cards_pil, card_ws):
-            X, Y = int(round(cx * DPI)), int(round(cy * DPI))
-            Wd, Hd = int(round(w * DPI)), int(round(card_h * DPI))
-            d.rectangle([X - border - 1, Y - border - 1, X + Wd + border, Y + Hd + border],
-                        fill=(255, 255, 255), outline=(214, 210, 206))
-            canvas.paste(c.resize((Wd, Hd), Image.LANCZOS), (X, Y))
+            _paste_card(canvas, c, int(round(cx * DPI)), int(round(cy * DPI)),
+                        int(round(w * DPI)), int(round(card_h * DPI)), DPI)
             cx += w + card_gap
+    _panel_picture(slide, canvas, imgs, px, py, pw, ph)
+    return True
+
+
+def _panel_picture(slide, canvas, imgs, px, py, pw, ph):
     buf = io.BytesIO()
     canvas.save(buf, "JPEG", quality=93)
     buf.seek(0)
     pic = slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
     pic._element.nvPicPr.cNvPr.set("descr", " · ".join(os.path.splitext(os.path.basename(
         resolve_image(im.get("key")) or ""))[0] for im in imgs))
-    return True
+    return pic
 
 
 def new_slide(prs):
@@ -1190,48 +1252,56 @@ def build_cover(prs, deck, sd, n, total):
     textbox(s, x, y, lw, 0.4,
             [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "bold")],
                   size=18, color=GREEN, ratio=1.3, colors={"bold": GREEN})])
-    y += 0.78
     title = glue(sd.get("title") or deck.get("title", ""))
-    sizes = (36, 34, 32)
-    ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= 2), None)
-    if ts is None:
-        ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= 3), 30)
-    nt = M.n_lines([(title, "bold")], ts, lw)
-    if nt > 3:
-        warn("cover title wraps to %d lines" % nt)
-    th = nt * line_h(ts, 1.25)
-    textbox(s, x, y, balanced_width([(title, "bold")], ts, lw), th + 0.06, target=s.shapes.title,
-            paras=[dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.25, spc=-0.025 * ts)])
-    y += th + 0.2
     sub = sd.get("subtitle")
-    if sub:
-        sruns = parse_inline(sub)
-        ns = M.n_lines(sruns, 17, lw)
-        sh = ns * line_h(17, 1.42)
-        textbox(s, x, y, balanced_width(sruns, 17, lw), sh + 0.05,
-                [dict(runs=sruns, size=17, color=INK2, ratio=1.42)])
-        y += sh
     lead = sd.get("lead")
-    # proposer line at the bottom
-    py = 6.32
+    py = 6.32                                    # proposer line at the bottom
+    sruns = parse_inline(sub) if sub else None
+    lw2 = lw - 0.3
+    lead_runs = None
+    if lead:
+        lead_runs = parse_inline(lead, "semibold", "bold")
+        loose = parse_inline(lead, "semibold", "bold", quotes=False)
+        if M.n_lines(lead_runs, 19, lw2) > M.n_lines(loose, 19, lw2):
+            lead_runs = loose            # keeping a quoted term whole must not cost a line here
+
+    def plan(sizes, max_lines, g_title, lead_pt, g_lead):
+        """positions for one setting, or None if the title or the lead does not fit"""
+        ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= max_lines), None)
+        if ts is None:
+            return None
+        th = M.n_lines([(title, "bold")], ts, lw) * line_h(ts, 1.25)
+        ty = y + g_title
+        sy = ty + th + 0.2
+        sh = M.n_lines(sruns, 17, lw) * line_h(17, 1.42) if sruns else 0.0
+        lh = M.n_lines(lead_runs, lead_pt, lw2) * line_h(lead_pt, 1.45) if lead_runs else 0.0
+        ly = max(sy + sh + g_lead, py - 0.4 - lh - 0.1)
+        if lead_runs and ly + lh > py - 0.25:
+            return None
+        return dict(ts=ts, th=th, ty=ty, sy=sy, sh=sh, lead_pt=lead_pt, lh=lh, ly=ly)
+
+    # roomy first; a long title may take 3 lines, then the gaps and the lead tighten a little
+    settings = [((36, 34, 32), 2, 0.78, 19, 0.45), ((34, 32, 30), 3, 0.6, 19, 0.35),
+                ((32, 30), 3, 0.5, 18, 0.3), ((30, 28), 3, 0.45, 17, 0.26)]
+    L = next((r for r in (plan(*st) for st in settings) if r), None)
+    if L is None:
+        warn("cover: title and lead do not fit above the proposer line")
+        L = plan((28,), 9, 0.45, 17, 0.26) or plan((28,), 9, 0.45, 17, -9)
+    ts = L["ts"]
+    textbox(s, x, L["ty"], balanced_width([(title, "bold")], ts, lw), L["th"] + 0.06, target=s.shapes.title,
+            paras=[dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.25, spc=-0.025 * ts)])
+    if sruns:
+        textbox(s, x, L["sy"], balanced_width(sruns, 17, lw), L["sh"] + 0.05,
+                [dict(runs=sruns, size=17, color=INK2, ratio=1.42)])
     hline(s, x, py, lw, RULE, 0.75)
     textbox(s, x, py + 0.18, 1.0, 0.3, [dict(runs=[("제안자", "medium")], size=12.5, color=MUTED, ratio=1.3)])
     textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
             [dict(runs=[(sd.get("proposer", "육군 일병 ○○○"), "bold")], size=15, color=INK, ratio=1.3)])
-    if lead:
-        lw2 = lw - 0.3
-        runs = parse_inline(lead, "semibold", "bold")
-        loose = parse_inline(lead, "semibold", "bold", quotes=False)
-        if M.n_lines(runs, 19, lw2) > M.n_lines(loose, 19, lw2):
-            runs = loose                 # keeping a quoted term whole must not cost a line here
-        nl = M.n_lines(runs, 19, lw2)
-        lh = nl * line_h(19, 1.45)
-        lw2 = balanced_width(runs, 19, lw2)
-        ly = max(y + 0.45, py - 0.4 - lh - 0.1)
-        if ly + lh > py - 0.25:
-            warn("cover lead may collide with proposer line")
+    if lead_runs:
+        lp, lh, ly = L["lead_pt"], L["lh"], L["ly"]
         rect(s, x, ly + 0.02, 0.04, lh - 0.04, fill=GOLD)
-        textbox(s, x + 0.3, ly, lw2, lh + 0.05, [dict(runs=runs, size=19, color=GREEN, ratio=1.45)])
+        textbox(s, x + 0.3, ly, balanced_width(lead_runs, lp, lw2), lh + 0.05,
+                [dict(runs=lead_runs, size=lp, color=GREEN, ratio=1.45)])
     if has_img and not panel:
         bx = MX + lw + 0.75
         bw = SW - MX - bx
@@ -1409,7 +1479,7 @@ def export_md(deck, path):
         if sd.get("note"):
             L += [sd["note"], ""]
     with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(L).rstrip() + "\n")
+        f.write("\n".join(curly(x) for x in L).rstrip() + "\n")
 
 
 # --------------------------------------------------------------------------- pdf + previews
