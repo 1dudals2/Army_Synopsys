@@ -4,14 +4,16 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
   python3 design/src/v5figs/cat2.py [key ...]   → design/v5/<key>.svg
 
 options.json '상징 마크'의 검토된 본문·사양대로 다시 그림(2026-12-09):
-  2A 검(끝장식 둥근 끝) + 금색 고리(갈매기 없음), 가슴 핀 20mm(이름표 위). 주의 상자 '갈매기 3 = 상사 계급장 → 뺌'.
-  2B 잎 관(좌우 각 4잎) + 팔각 기둥. Q1 비교(가 팔각 기둥 / 나 곧은 가지 초안, 잎 관은 같고 가운데만 다름), 가슴 핀,
-     안감·행사용 50×55mm, 아래 가족 띠(2B 마크 · ③ 3E 20년 근속 휘장(가운데 = 같은 기둥) · 근속기장 개념도(가운데 횃불)).
+  2A 검(끝장식 둥근 끝) + 금색 고리(갈매기 없음), 가슴 핀 20mm(오른쪽 뚜껑 가운데 = 2B와 같은 자리, 3라운드 검토에서 옮김).
+     주의 상자 '갈매기 3 = 상사 계급장 → 뺌'.
+  2B 잎 관(좌우 각 4잎) + 팔각 기둥. 팔각 기둥(정함)과 곧은 가지(지난 초안, 작은 판) 비교, 가슴 핀(오른쪽 뚜껑 가운데),
+     안감·행사용 50×55mm, 아래 가족 띠(2B 마크 · ③ 근속 장식 15년(svc3y.ornament, 가운데 = 같은 기둥) · 근속기장 개념도(가운데 횃불)).
   2C 암록 바탕 + 금 줄 2개 색 코드. 정모 모테 칸을 빼고 흑색·흑녹 바탕 비교 판, 피하는 색 칩(공군·해병대).
      견장 슬라이드 칸은 1B 그림의 1단계 슬라이드 확대(cat1.closeup_slide)와 같은 모양(흑녹 견장대 끝 + 끼운 암록 슬라이드).
   2D 네 책무 방패(가운데 = 2B 기둥). 칸 이름 대신 리본 글만. 오른쪽은 2×2 비교(20mm = 60px · 60mm = 180px), 열 아래 결론.
 모든 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 이름표는 3E·4A 그림과 같은 자리(svc3e.TAG3),
-가슴 핀은 그 이름표 윗변 위 10mm 가운데(착용자 오른쪽 가슴 = 화면 왼쪽, 주머니 가운데 세로축 x 400), 지름 20mm(재킷 좌표 15px).
+가슴 핀은 2A·2B 모두 오른쪽 가슴 뚜껑 가운데 P1(뚜껑 윗선과 단추 사이, 주머니 가운데 세로축 x 400), 지름 20mm(재킷 좌표 15px).
+이름표 위(PIN)는 대통령표창 수장을 다는 자리(군 관행)라 쓰지 않는다(3라운드).
 칼라 휘장은 그리지 않음(병과장 자리 확인 못 함, C13).
 계급장과 겹치는 모양(아래 V·가로 막대·마름모·맨 별·무궁화 꽃 하나·위 향한 갈매기)은 마크로 쓰지 않음.
 공용 부품(gen_options_v5·gen_assets·svcnew·svc3e)은 읽기만 하고, 바꿀 것은 이 파일로 옮겨 와 고쳤다.
@@ -204,7 +206,7 @@ PIN_D = 15
 PIN = ((TAG[0] + TAG[2]) / 2, TAG[1] - 7.5 - PIN_D / 2)
 STRAP_TOP_L = ((309.3, 163.8), (435.3, 121.8))     # 화면 왼쪽 견장대 윗선(재킷 좌표): 설명선이 재킷에 들어가는 곳
 # 2B 핀 새 자리 P1(3라운드, place5.py 5B_place_new와 같음): 오른쪽 가슴주머니 뚜껑 가운데 = 뚜껑 윗선(340)과 뚜껑 단추
-# 윗끝(368 − 7.5)의 가운데. 이름표 위(PIN)는 대통령표창 수장을 다는 자리(군 관행)라 2B 그림만 옮긴다. 2A는 PIN 그대로.
+# 윗끝(368 − 7.5)의 가운데. 이름표 위(PIN)는 대통령표창 수장을 다는 자리(군 관행)라 2A·2B 그림 모두 옮긴다(2A는 3라운드 검토).
 PIN_P1 = ((TAG[0] + TAG[2]) / 2, (340 + 368 - 7.5) / 2)
 assert PIN_P1[1] - PIN_D / 2 > 341 and PIN_P1[1] + PIN_D / 2 < 368 - 7.5 - 1, "P1 핀이 뚜껑 윗선·단추에 닿음"
 
@@ -321,20 +323,22 @@ def fig_2A():
     g.append(mk)
     g.append(text(tx + tw / 2, ty + th + 56, "지금 안: 검 + 고리", 32, 800, INK, "middle"))
 
-    # ② 가슴 핀 20mm(이름표 위): 지금 흑녹 재킷
+    # ② 가슴 핀 20mm(오른쪽 뚜껑 가운데 P1 = 2B와 같은 자리): 지금 흑녹 재킷. 이름표 위는 표창 수장 자리라 옮겼다(3라운드 검토).
     pin_k = PIN_D / (SW_L * 0.873)                 # 고리 바깥 지름 = 15px(20mm)
     m_p, g_p = sword_ring_group("a2pin")
     defs += m_p
     badge = f'<g transform="scale({pin_k:.5f}) translate(-200,{-SW_CY})">{g_p}</g>'
     crop, sc = (338, 96, 662, 520), 1.29
     JX, JY = 404, TOP + 78
-    d, body, (jw, jh), tos = today_jacket("a2j", crop, sc, badge)
+    d, body, (jw, jh), tos = today_jacket("a2j", crop, sc, badge, pin=PIN_P1)
     defs += d
     g.append(f'<g transform="translate({JX},{JY})">{body}</g>')
+    bxs, bys = JX + tos(PIN_P1[0], 368)[0], JY + tos(PIN_P1[0], 368)[1]
+    g.append(f'<circle cx="{bxs:.1f}" cy="{bys:.1f}" r="{8.1 * sc:.1f}" fill="#000" opacity=".35"/>')   # 금 단추를 흐리게(2B와 같음)
     lab_x, lab_y = JX, TOP + 32
-    co, (px, py) = pin_callout(JX, JY, tos, sc, lab_y + 12)
+    co, (px, py) = pin_callout_elbow(JX, JY, tos, sc, lab_y + 12)
     g.append(co)
-    g.append(text(lab_x, lab_y, "가슴 핀 20mm(이름표 위)", 30, 800, INK, "start"))
+    g.append(text(lab_x, lab_y, "가슴 핀 20mm(오른쪽 뚜껑)", 30, 800, INK, "start"))
 
     # ③ 주의 상자: 초안 시안의 갈매기 3 = 상사 계급장 → 뺌
     PX, PW = 832, 344
@@ -350,12 +354,12 @@ def fig_2A():
     g.append(f'<g transform="translate({t2x + ttw / 2},{tty + tth / 2})">{rank_mark(3, False, 1.0)}</g>')
     g.append(text(PX + PW / 2, tty + tth / 2 + 14, "=", 44, 800, WARN, "middle"))
 
-    # ④ 글 상자: 모든 착용자 같은 크기 · 주머니 기준 안 씀
+    # ④ 글 상자: 모든 착용자 같은 크기 · 2B와 같은 자리(오른쪽 뚜껑 가운데)
     by0 = PY + PH + 28
     bh = TOP + th - by0
     g.append(tile(PX, by0, PW, bh, FAMILY_BG, 16))
     cy = by0 + bh / 2
-    g.append(lines(PX + PW / 2, cy - 8, [("모든 착용자 같은 크기", 28, 800, INK), ("주머니 기준 안 씀", 28, 800, INK)], gap=44))
+    g.append(lines(PX + PW / 2, cy - 8, [("모든 착용자 같은 크기", 28, 800, INK), ("2B와 같은 자리", 28, 800, INK)], gap=44))
     return svg(W, H, "".join(g), defs, bg=PAPER)
 
 
@@ -385,7 +389,7 @@ def fig_2B():
     defs = gold_grad() + silver_grad() + TWILL
     g = []
     TOP = 66
-    # ① Q1 비교: 가) 팔각 기둥(크게) · 나) 곧은 가지(초안, 작게)
+    # ① 팔각 기둥(정함, 크게) · 곧은 가지(지난 초안, 작게). 가)/나) 고르기 글은 뺐다(가운데 상징은 팔각 기둥으로 정함)
     bx, bs = 24, 320
     g.append(tile(bx, TOP, bs, bs))
     rb = (bs - 40) / WP_SPAN
@@ -396,8 +400,8 @@ def fig_2B():
     rs = rb * ss / bs
     g.append(f'<g transform="translate({sx_ + ss / 2},{sy_ + ss / 2 + 2 * ss / bs})">{wreath_branch4_mark(rs)}</g>')
     ly = TOP + bs + 40
-    g.append(lines(bx + bs / 2, ly, [("가) 팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
-    g.append(lines(sx_ + ss / 2, ly, [("나) 곧은 가지", 28, 800, INK), ("(초안)", 26, 700, MUTED)], gap=36))
+    g.append(lines(bx + bs / 2, ly, [("팔각 기둥", 28, 800, INK), ("바깥 핀 20mm", 26, 700, MUTED)], gap=36))
+    g.append(lines(sx_ + ss / 2, ly, [("곧은 가지", 28, 800, INK), ("(지난 초안)", 26, 700, MUTED)], gap=36))
 
     # ② 가슴 핀(오른쪽 뚜껑 가운데, P1): 지금 흑녹 재킷. 이름표 위는 대통령표창 수장 자리라 옮겼다(3라운드).
     #    윗줄 셋(가·나 판, 재킷, 안감 라벨)의 아래 끝을 386에 맞춘다(독립 검토): 자르기 위 끝은 칼라 꼭대기(재킷 y 약 96)
@@ -426,14 +430,16 @@ def fig_2B():
     g.append(lining_label(lx, TOP + bs - lh, lw, lh))
     g.append(lines(lx + lw / 2, ly, [("안감·행사용", 28, 800, INK), ("50×55mm", 26, 700, MUTED)], gap=36))
 
-    # ④ 같은 잎 관 가족: 2B 마크 · ③ 3E 20년 근속 휘장(가운데 같은 기둥) · 근속기장 개념도
+    # ④ 같은 잎 관 가족: 2B 마크 · ③ 근속 장식 15년(svc3y: 금색 + 송이 2, 가운데 같은 기둥) · 근속기장 개념도
+    #    ③ 장식은 3S 소매 그림(3S_*·5B·1E·1_officer_vs_nco)과 같은 부품. svc3y가 cat2.pillar를 읽으므로 함수 안에서 가져온다.
+    from svc3y import ornament as orn3y
     PY0, PY1 = 494, 726
     g.append(tile(24, PY0, 1152, PY1 - PY0, FAMILY_BG, 18))
     fw, fh, gap = 200, 152, 32
     fy = PY0 + 18
     x0 = 1176 - 28 - 3 * fw - 2 * gap
     g.append(lines((24 + x0) / 2, fy + fh / 2 - 6, [("같은 잎 관", 34, 800, INK), ("= 쌓인 시간", 34, 800, INK)], gap=48))
-    items = [(wreath_pillar_mark((fh - 26) / WP_SPAN), 2), (svc_badge_pillar(20, fh - 22), 0), (medal(58), 9)]
+    items = [(wreath_pillar_mark((fh - 26) / WP_SPAN), 2), (orn3y(15, fh - 22), 0), (medal(58), 9)]
     cxs = []
     for i, (svgc, dy) in enumerate(items):
         x = x0 + i * (fw + gap)
@@ -442,8 +448,8 @@ def fig_2B():
         cxs.append(x + fw / 2)
     # 칸 글 셋을 한 줄로(각 낱말은 제 칸 아래 가운데, '·'는 앞뒤 낱말 사이 빈칸 가운데)
     sep = f'<tspan fill="{MUTED}">·</tspan>'
-    parts = ["2B 마크", "③ 근속 휘장", "근속기장(개념도)"]
-    half = [45, 67.5, 95.5]                          # 낱말 폭의 절반(28px·700으로 잰 값 90·135·191)
+    parts = ["2B 마크", "③ 근속 장식", "근속기장(개념도)"]
+    half = [45, 67.5, 95.5]                          # 낱말 폭의 절반(28px·700으로 잰 값 90·135·191, '장식'·'휘장' 폭 같음)
     ty = fy + fh + 39
     row = "".join(f'<tspan x="{cx:.1f}">{s}</tspan>' for cx, s in zip(cxs, parts))
     row += "".join(f'<tspan x="{(cxs[i] + half[i] + cxs[i + 1] - half[i + 1]) / 2:.1f}">{sep}</tspan>' for i in range(2))
