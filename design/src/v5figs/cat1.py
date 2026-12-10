@@ -8,7 +8,9 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..")
 공용 부품(gen_options_v5·gen_assets·gen_assets_v4)을 불러 쓴다. 1E를 위해 jacket_front()에 chest·lower·seams 인자를
 더했다(기본값은 예전과 같은 SVG). 실제 계급장은 rank_mark()로만 그린다.
 1B(1C 1단계)는 슬라이드에 계급장만 달고 칼라 휘장·근속 표지를 넣지 않는다.
-1D도 1B와 같은 암록 슬라이드(금 테 3mm)에 계급장만 단다(예전 근속 표지 잎 관 별 + 사선 막대는 지웠다).
+1D는 결정한 부사관 정복 1A를 그대로 읽어 그린다(base1.nco_1a + svc3y.jacket_cuff_3s, 1_officer_vs_nco·5B·1E_women_us·
+3S_sleeve_view와 같은 부품). ③은 소매 3S 근속 수장 가운데의 '겉에서 끼우는 정근장'을 가리킨다(예전 흑녹 상의 + 암록 견장 슬라이드는 지웠다).
+base1은 svc3y → cat2 → cat1을 불러 쓰므로 1D 함수 안에서 불러온다.
 """
 
 W, H = 1200, 750
@@ -224,13 +226,14 @@ def fig_1B_nco_kit():
 
 
 # ───────────────────────── 1D 10년 입는 옷 사양 ─────────────────────────
-def waist_tab(side=-1):
+def waist_tab(side=-1, base=DEEP, grad="gGold"):
     """허리 옆 조절 탭(재킷 좌표): 옆선 바로 안쪽 앞판에 붙은 탭 + 단추 + 조절 화살표(↔).
-    옆선(y 546에서 x 약 362) 밖으로 삐져나오면 옷 윤곽이 어색해 보이므로 몸판 안쪽에만 그린다."""
+    옆선(y 546에서 x 약 362) 밖으로 삐져나오면 옷 윤곽이 어색해 보이므로 몸판 안쪽에만 그린다. base = 상의 바탕색.
+    grad = 탭 단추 그라데이션 id(1D는 재킷 단추와 같은 무광 '{uid}Gold'. gGold는 계급장·정근장용 유광이라 쓰지 않는다)."""
     x_edge, y = 362, 546
     x0, x1 = (x_edge + 3, x_edge + 51) if side < 0 else (1000 - x_edge - 51, 1000 - x_edge - 3)
-    over = mix(DEEP, "#FFFFFF", .12)
-    ln = mix(DEEP, "#FFFFFF", .45)
+    over = mix(base, "#FFFFFF", .12)
+    ln = mix(base, "#FFFFFF", .45)
     bx = x1 - 11 if side < 0 else x0 + 11
     ay = y + 25
     a0, a1 = (x0 + 2, x1 + 2) if side < 0 else (x0 - 2, x1 - 2)
@@ -240,7 +243,7 @@ def waist_tab(side=-1):
     return (f'<rect x="{x0}" y="{y - 12}" width="{x1 - x0}" height="24" rx="5" fill="{over}" stroke="{ln}" stroke-width="2"/>'
             f'<rect x="{x0 + 3.5}" y="{y - 8.5}" width="{x1 - x0 - 7}" height="17" rx="3" fill="none" stroke="{ln}" stroke-width="1" '
             f'stroke-dasharray="3 2.5"/>'
-            f'<circle cx="{bx}" cy="{y}" r="6" fill="url(#gGold)" stroke="{GOLD_D}" stroke-width="1"/>' + arrow)
+            f'<circle cx="{bx}" cy="{y}" r="6" fill="url(#{grad})" stroke="{GOLD_D}" stroke-width="1"/>' + arrow)
 
 
 def seam_allowance(side=1):
@@ -325,24 +328,36 @@ def wide_hanger(x, y, s=1.0):
 
 
 def fig_1D_care_spec():
-    defs = matte_grad("gGold") + TWILL
-    win, js = (222, 82, 778, 802), 0.92
-    # ③ 슬라이드: 1B(1C 1단계)·3B와 같은 암록 바탕 + 금 테 3mm. 위에는 금속 계급장(상사)만 단다.
-    # 예전 근속 표지(잎 관 별 + 사선 막대)는 지웠다. 근속은 ③ 3E 근속 휘장(가슴)으로 보인다.
-    # 흑녹 견장대 끝(단추)은 슬라이드 밖으로 드러난다(1B와 같음). 금 테 굵기는 화면에서 1B(배율 1.0, 2.4px)와 같게 2.4 / 0.92.
-    rk = rank_mark(3, False, .18)
-    # 슬라이드는 양 어깨 모두에 끼운다(한쪽만 그리면 '한쪽 어깨에만 다는 것'으로 읽힘). ③은 화면 왼쪽 것을 가리킨다.
-    ov = (waist_tab(-1) + seam_allowance(1) + care_label_spot()
-          + "".join(strap_slide(s, AMROK, GOLD_P, rk, ew=round(2.4 / js, 2)) for s in (-1, 1)))
-    d, body, J = jacket_view("d1", win, js, (24, 40), ov, defs_fix=lambda s: s.replace(gold_grad("d1Gold"), matte_grad("d1Gold")),
-                             base=DEEP, cuff="mugung", strap="plain")
-    defs += d
+    """결정한 부사관 정복 1A(base1.nco_1a: 흑색 바탕 + 암록 위 칼라·견장대 금 테 + 금색 계급장 + 와인색 넥타이)에
+    ③ 3S 근속 수장(svc3y.jacket_cuff_3s, 15년 예)을 단 상의 위에 10년 입는 옷 사양 6가지를 번호로 단다.
+    1_officer_vs_nco·5B·1E_women_us·3S_sleeve_view와 같은 부품을 읽기만 하고, 여기서 새로 그리는 것은 사양 표시
+    (조절 탭·솔기 점선·라벨 자리)와 설명선·번호뿐이다. 단추 그라데이션만 ④ '무광 금색 단추'에 맞춰 무광으로 바꾼다.
+    ③ 정근장: 띠에 박은 받침에 겉에서 끼우고 3년마다 바꾸는 가운데 장식. 화면 왼쪽(착용자 오른쪽) 소매 것을 가리킨다."""
+    from base1 import BLACK, SVC_YEARS, nco_1a          # 읽기만. base1 → svc3y → cat2 → cat1 순환을 피해 함수 안에서 부른다
+    from cat3new import jacket_view as jacket_view_1a   # 읽기만(목 뒤 칼라 띠 색 = nco_1a의 back_collar)
+    from svc3y import ORN_MM, BAND_MM, defs_3y, jacket_cuff_3s
+    from gen_options_v5 import _sleeve_quad
+    uid = "d1"
+    win, js, at = (222, 82, 778, 802), 0.92, (24, 40)
+    kw, o1a = nco_1a(uid)
+    sd, sg = jacket_cuff_3s(uid, SVC_YEARS)
+    ov = waist_tab(-1, BLACK, f"{uid}Gold") + seam_allowance(1) + care_label_spot() + o1a + sg
+    d, body, J = jacket_view_1a(uid, win, js, at, overlay=ov, **kw)
+    d = d.replace(gold_grad(f"{uid}Gold"), matte_grad(f"{uid}Gold"))     # ④ 무광 금색 단추(견장대 단추 포함)
+    defs = defs_3y() + d + sd
     g = [body]
-    # 번호 표지(재킷 위). ③ 설명선은 어두운 견장 위 끝점이 보이게 1B와 같은 흰 테 점 + 흰 바탕선을 쓴다.
-    # 끝점은 계급장(t 약 35~58) 바로 옆(t 70)이면 660px에서 계급장에 붙어 보여, 근속 표지를 지워 빈 슬라이드 가운데(t 86)로 옮겼다.
-    sx, sy = J(*strap_pt(-1, 86))
-    m3 = (J(338, 98))
-    g.append(pointer(sx, sy, m3[0] + 8, m3[1] + 14, halo=True, dot=True))
+    # ③ 설명선: 화면 왼쪽 소매 띠 가운데 정근장 → 곧게 아래로 → 소매 끝 아래 흰 여백의 번호.
+    # 점을 찍으면 작은 정근장을 가리므로 정근장 둘레에 가는 흰 고리를 두르고 선은 고리에서 시작한다.
+    # 고리와 정근장 사이를 넉넉히(+9, 흰 테 4.5) 띄운다: 예전(+4.5, 흰 테 5.5)은 틈이 2px도 안 돼 660px에서
+    # 고리가 정근장의 흰 테두리(베젤)처럼 읽혔다(r6 검토 제미나이). 반대쪽 소매 정근장에는 고리가 없다.
+    q = _sleeve_quad(0.112, 0.158)
+    ox, oy = J(sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4)
+    hh = math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1])
+    rr = hh * ORN_MM / BAND_MM / 2 * js + 9            # 정근장 반지름(화면 약 11.7) + 9
+    m3 = (ox, J(0, 712)[1])                            # ④ 번호와 같은 높이(소매 끝 아래 흰 여백)
+    g.append(f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="{rr:.1f}" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>'
+             f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="{rr:.1f}" fill="none" stroke="{MUTED}" stroke-width="2.2"/>')
+    g.append(pointer(ox, oy + rr + 1.5, m3[0], m3[1] - 19, halo=True, dot=False))
     marks = [
         (1, J(442, 546)),      # 허리 옆 조절 탭 오른쪽
         (2, J(603, 690)),      # 몸판 옆선 점선 옆
@@ -353,24 +368,30 @@ def fig_1D_care_spec():
     ]
     for n, (mx, my) in marks:
         g.append(marker(mx, my, n))
-    # 범례
-    items = [(1, "허리 옆 조절 탭", "±2.5cm"), (2, "솔기 여유분", "2cm"), (3, "끼우는 견장 슬라이드", ""),
+    # 범례(오른쪽 단). 아래 좌표는 예전 자리 그대로 두고, 맨 끝에서 단 전체를 RDY만큼 올린다.
+    r = []
+    items = [(1, "허리 옆 조절 탭", "±2.5cm"), (2, "솔기 여유분", "2cm"), (3, "겉에서 끼우는 정근장", ""),
              (4, "무광 금색 단추", ""), (5, "안쪽 손질법 라벨", ""), (6, "함께 지급: 보관 커버·옷걸이", "")]
     lx, ly0, step = 616, 96, 62
     for i, (n, lab, val) in enumerate(items):
         y = ly0 + i * step
-        g.append(marker(lx, y, n))
-        g.append(text(lx + 34, y + 11, lab + (f' <tspan fill="{GOLD_D}">{val}</tspan>' if val else ""), 30, 800, INK))
+        r.append(marker(lx, y, n))
+        r.append(text(lx + 34, y + 11, lab + (f' <tspan fill="{GOLD_D}">{val}</tspan>' if val else ""), 30, 800, INK))
     # ⑥ 보관 커버 + 옷걸이: 옅은 바탕 상자로 묶고 바닥선을 맞춘다(⑥이 둘 다 가리키게). 번호는 범례 번호와 같은 x.
     px0, py0, px1, py1 = 582, 444, 1100, 724
-    g.append(f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="{py1 - py0}" rx="16" fill="#F2F4F1"/>')
+    r.append(f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="{py1 - py0}" rx="16" fill="#F2F4F1"/>')
     cs = .92
     cx0, cy0 = 646, 470                     # 커버: 고리 위 끝 y 약 464, 바닥 y 약 702
-    g.append(garment_cover(cx0, cy0, cs))
+    r.append(garment_cover(cx0, cy0, cs))
     bottom = cy0 + 252 * cs
-    g.append(wide_hanger(846, bottom - 108, 1.0))   # 옷걸이 바지걸이 막대 아래 끝을 커버 바닥에 맞춤
-    g.append(marker(lx, py0 + 34, 6))
-    return svg(W, H, "".join(g), defs, bg=PAPER)
+    r.append(wide_hanger(846, bottom - 108, 1.0))   # 옷걸이 바지걸이 막대 아래 끝을 커버 바닥에 맞춤
+    r.append(marker(lx, py0 + 34, 6))
+    # 캔버스 가운데 맞춤(r6 검토): 예전 자리는 왼쪽 여백 32px·오른쪽 100px, 오른쪽 단이 재킷보다 25px 낮아
+    # 판 바닥(724)이 밑단(695)보다 처지고 아래 여백이 26px뿐이었다. 그림 전체를 (DX, DY), 오른쪽 단을 RDY 더 옮겨
+    # 좌우 여백 약 66px, 위아래 약 48px, 오른쪽 단 위·아래 끝을 재킷 위·아래 끝에 가깝게 맞춘다. 서로의 간격은 그대로.
+    DX, DY, RDY = 34, -4, -18
+    return svg(W, H, f'<g transform="translate({DX},{DY})">{"".join(g)}'
+                     f'<g transform="translate(0,{RDY})">{"".join(r)}</g></g>', defs, bg=PAPER)
 
 
 # ───────────────────────── 1E 남녀 같은 기준점 ─────────────────────────
@@ -509,6 +530,8 @@ if __name__ == "__main__":
     keys = sys.argv[1:] or list(FIGS)
     for key in keys:
         pth = os.path.join(OUTDIR, key + ".svg")
-        with open(pth, "w", encoding="utf-8") as f:
+        tmp = pth + ".tmp"                     # 다 그린 뒤에 바꿔 넣는다(그리다 실패해도 예전 SVG가 남게)
+        with open(tmp, "w", encoding="utf-8") as f:
             f.write(FIGS[key]())
+        os.replace(tmp, pth)
         print("saved", os.path.relpath(pth, REPO))

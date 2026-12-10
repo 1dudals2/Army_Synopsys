@@ -1,0 +1,1414 @@
+#!/usr/bin/env python3
+"""deck.py - build one 16:9 proposal deck from a content JSON.
+
+    python3 deck.py <content.json> <outdir> [--preview-dir DIR] [--no-pdf]
+
+Writes <outdir>/<file_stem>.pptx, .pdf (LibreOffice) and .md (plain-text export),
+then PNG previews <preview-dir>/slide-NN.png and <preview-dir>/contact.png.
+
+Design: white page, near-black text, accent 암록 #2A5034, gold #B8923A only.
+Fonts: Pretendard for latin and east-asian runs. Body never below 14 pt.
+
+Content schema (short):
+  deck, category_no, category, file_stem, title, footer,
+  slides: [ {kind: cover, title, subtitle, lead, proposer, images:[{key, crop?}]},
+            {kind: content, stage, title, lead?, layout, blocks:[...], images:[...], note?} ]
+  layouts: text-left | text-top | image-large | two-images | text-only
+  blocks : para{text} | bullets{items} | callouts{items:[{label,text}]} |
+           table{head, rows, widths?} | quote{text, by} | goals{items:[{head,text}]}
+  inline : **굵게** marks bold text.
+"""
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+import io
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_AUTO_SIZE
+from pptx.oxml.ns import qn
+from pptx.util import Emu, Inches, Pt
+from lxml import etree
+
+# --------------------------------------------------------------------------- paths
+IMG_DIR = "/home/user/Army_Synopsys/proposal/v5_options/img"
+FONT_DIR = "/root/.fonts"
+SCRATCH = "/tmp/claude-0/s/989344684159/scratchpad/v6"
+LO_PROFILE = SCRATCH + "/lo_profile"
+
+# --------------------------------------------------------------------------- design
+SW, SH = 13.333, 7.5                 # slide size (in)
+MX = 0.62                            # left/right margin
+CW = SW - 2 * MX                     # content width
+INK, INK2, MUTED, RULE = "1A1A1A", "5A5A5A", "8C8C8C", "D9D9D9"
+GREEN, GOLD, WHITE = "2A5034", "B8923A", "FFFFFF"
+LABEL_COLOR = {"현재": INK2, "문제": GOLD, "제안": GREEN}
+
+FONT_NAME = {"regular": "Pretendard", "bold": "Pretendard", "serif": "Noto Serif KR",
+             "semibold": "Pretendard SemiBold", "medium": "Pretendard Medium"}
+FONT_FILE = {"regular": "Pretendard-Regular.otf", "bold": "Pretendard-Bold.otf",
+             "semibold": "Pretendard-SemiBold.otf", "medium": "Pretendard-Medium.otf"}
+
+# vertical rhythm of content slides (in)
+TOPBAR_Y = 0.40
+TITLE_Y = 0.94
+FOOT_RULE_Y = 6.98
+FOOT_TEXT_Y = 7.06
+BLOCK_GAP = 0.24
+
+# size ladders: index 0 = preferred, last = floor (body never < 14)
+LADDER = {
+    "body": [16, 15, 14],
+    "card": [15, 14.5, 14],
+    "table": [15, 14.5, 14],
+    "quote": [22, 20, 18],
+    "goal_head": [17, 16, 15],
+}
+TITLE_SIZES = [28, 26, 24]
+LEAD_SIZES = [19, 18]
+CAPTION_PT = 11.5
+NOTE_PT = 11
+FOOT_PT = 11
+
+WARNINGS = []
+CFG = {"hard_breaks": False}   # True while building the copy that LibreOffice turns into the PDF
+
+
+def warn(msg):
+    if msg in WARNINGS:
+        return
+    WARNINGS.append(msg)
+    print("WARNING: " + msg, file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- measuring
+class Meter:
+    """Text width/wrap estimate with the real Pretendard outlines."""
+
+    BASE = 200
+
+    def __init__(self):
+        self.fonts = {}
+        for w, f in FONT_FILE.items():
+            path = os.path.join(FONT_DIR, f)
+            self.fonts[w] = ImageFont.truetype(path, self.BASE) if os.path.exists(path) else None
+
+    def width(self, text, pt, weight="regular"):
+        f = self.fonts.get(weight) or self.fonts["regular"]
+        if f is None:
+            return len(text) * pt * 0.9 / 72
+        return f.getlength(text) * pt / self.BASE / 72.0
+
+    def wrap(self, runs, pt, width_in):
+        """runs: [(text, weight)] for one paragraph (may hold '\n').
+        Returns list of lines, each a list of (text, weight). Breaks at spaces only
+        (the way LibreOffice and PowerPoint wrap Korean with eaLnBrk=0)."""
+        width_in *= 0.965                      # safety for kerning/renderer drift
+        lines, cur, cur_w = [], [], 0.0
+        # split into atoms: words with their weights, spaces, hard breaks
+        atoms = []
+        for text, wt in runs:
+            for part in re.split(r"(\n| )", text):
+                if part == "":
+                    continue
+                atoms.append((part, wt))
+        # merge consecutive non-space atoms into words (a word may mix weights)
+        words, buf = [], []
+        for a in atoms:
+            if a[0] in (" ", "\n"):
+                if buf:
+                    words.append(buf)
+                    buf = []
+                words.append(a[0])
+            else:
+                buf.append(a)
+        if buf:
+            words.append(buf)
+        space_w = self.width(" ", pt)
+        pending_space = False
+        for wd in words:
+            if wd == "\n":
+                lines.append(cur)
+                cur, cur_w, pending_space = [], 0.0, False
+                continue
+            if wd == " ":
+                pending_space = bool(cur)
+                continue
+            ww = sum(self.width(t, pt, w) for t, w in wd)
+            add = ww + (space_w if pending_space else 0)
+            if cur and cur_w + add > width_in:
+                lines.append(cur)
+                cur, cur_w = [], 0.0
+                pending_space = False
+                add = ww
+            if not cur and ww > width_in:      # a single word longer than the line
+                for t, w in wd:
+                    for ch in t:
+                        cw = self.width(ch, pt, w)
+                        if cur and cur_w + cw > width_in:
+                            lines.append(cur)
+                            cur, cur_w = [], 0.0
+                        cur.append((ch, w))
+                        cur_w += cw
+                pending_space = False
+                continue
+            if pending_space:
+                cur.append((" ", "regular"))
+            cur.extend(wd)
+            cur_w += add
+            pending_space = False
+        if cur or not lines:
+            lines.append(cur)
+        return lines
+
+    def n_lines(self, runs, pt, width_in):
+        return len(self.wrap(runs, pt, width_in))
+
+
+M = Meter()
+
+
+def parse_inline(text, base="regular", strong="bold"):
+    """'**굵게**' -> [(text, weight)]"""
+    out = []
+    for i, part in enumerate(re.split(r"\*\*", text or "")):
+        if part:
+            out.append((part, strong if i % 2 else base))
+    return out or [("", base)]
+
+
+def line_h(pt, ratio):
+    return pt * ratio / 72.0
+
+
+# --------------------------------------------------------------------------- xml helpers
+def _srgb(parent, color):
+    sf = etree.SubElement(parent, qn("a:solidFill"))
+    c = etree.SubElement(sf, qn("a:srgbClr"))
+    c.set("val", color)
+    return sf
+
+
+def _set_run(r, text, size, weight, color, spacing=None):
+    r.text = text
+    rPr = r._r.get_or_add_rPr()
+    for ch in list(rPr):
+        rPr.remove(ch)
+    rPr.set("lang", "ko-KR")
+    rPr.set("altLang", "en-US")
+    rPr.set("sz", str(int(round(size * 100))))
+    rPr.set("b", "1" if weight in ("bold", "serif") else "0")
+    rPr.set("dirty", "0")
+    if spacing is not None:
+        rPr.set("spc", str(int(spacing * 100)))
+    _srgb(rPr, color)
+    face = FONT_NAME.get(weight, "Pretendard")
+    lat = etree.SubElement(rPr, qn("a:latin"))
+    lat.set("typeface", face)
+    lat.set("pitchFamily", "34")
+    lat.set("charset", "0")
+    ea = etree.SubElement(rPr, qn("a:ea"))
+    ea.set("typeface", face)
+    ea.set("pitchFamily", "34")
+    ea.set("charset", "-127")
+    cs = etree.SubElement(rPr, qn("a:cs"))
+    cs.set("typeface", face)
+
+
+def _set_ppr(p, align="l", line_pt=None, before=0, after=0, bullet=None, mar_l=0, indent=0):
+    pPr = p._p.get_or_add_pPr()
+    for ch in list(pPr):
+        pPr.remove(ch)
+    pPr.set("algn", align)
+    pPr.set("eaLnBrk", "0")
+    pPr.set("latinLnBrk", "0")
+    pPr.set("hangingPunct", "1")
+    if mar_l:
+        pPr.set("marL", str(int(Emu(Inches(mar_l)))))
+    if indent:
+        pPr.set("indent", str(int(Emu(Inches(indent)))))
+    if line_pt:
+        ln = etree.SubElement(pPr, qn("a:lnSpc"))
+        etree.SubElement(ln, qn("a:spcPts")).set("val", str(int(round(line_pt * 100))))
+    sb = etree.SubElement(pPr, qn("a:spcBef"))
+    etree.SubElement(sb, qn("a:spcPts")).set("val", str(int(round(before * 100))))
+    sa = etree.SubElement(pPr, qn("a:spcAft"))
+    etree.SubElement(sa, qn("a:spcPts")).set("val", str(int(round(after * 100))))
+    if bullet:
+        bc = etree.SubElement(pPr, qn("a:buClr"))
+        etree.SubElement(bc, qn("a:srgbClr")).set("val", bullet.get("color", GOLD))
+        etree.SubElement(pPr, qn("a:buSzPct")).set("val", str(int(bullet.get("size_pct", 100) * 1000)))
+        bf = etree.SubElement(pPr, qn("a:buFont"))
+        bf.set("typeface", "Pretendard")
+        etree.SubElement(pPr, qn("a:buChar")).set("char", bullet.get("char", "•"))
+    else:
+        etree.SubElement(pPr, qn("a:buNone"))
+
+
+def _hard_wrap(runs, size, width):
+    """Break lines ourselves (at spaces, as PowerPoint does for Korean) and mark them
+    with '\n'. Used only for the PDF copy: LibreOffice would otherwise break
+    '2009' | '년' or '제13' | '조' because it allows breaks between digits/brackets and Hangul."""
+    out = []
+    for k, ln in enumerate(M.wrap(runs, size, width)):
+        merged = []
+        for t, w in ln:
+            if merged and merged[-1][1] == w:
+                merged[-1][0] += t
+            else:
+                merged.append([t, w])
+        if not merged:
+            merged = [["", "regular"]]
+        if k > 0:
+            merged[0][0] = "\n" + merged[0][0]
+        out += [tuple(m) for m in merged]
+    return out
+
+
+def textbox(slide, x, y, w, h, paras, anchor="t", name=None, wrap=True):
+    """paras: list of dict(runs=[(text, weight)], size, color, align, ratio,
+    before, after, bullet, mar_l, indent, colors={weight: color})"""
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    if name:
+        tb.name = name
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    bp = tf._txBody.find(qn("a:bodyPr"))
+    for k in ("lIns", "tIns", "rIns", "bIns"):
+        bp.set(k, "0")
+    bp.set("anchor", anchor)
+    bp.set("wrap", "square")
+    for i, pd in enumerate(paras):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        size = pd["size"]
+        ratio = pd.get("ratio", 1.45)
+        _set_ppr(p, pd.get("align", "l"), size * ratio, pd.get("before", 0), pd.get("after", 0),
+                 pd.get("bullet"), pd.get("mar_l", 0), pd.get("indent", 0))
+        colors = pd.get("colors", {})
+        runs = pd["runs"]
+        if CFG["hard_breaks"] and wrap:
+            runs = _hard_wrap(runs, size, w - pd.get("mar_l", 0))
+        for text, wt in runs:
+            pieces = text.split("\n")
+            for j, piece in enumerate(pieces):
+                if j > 0:
+                    p._p.append(etree.Element(qn("a:br")))
+                    # a:br must carry rPr to keep size; add minimal
+                    br = p._p[-1]
+                    brp = etree.SubElement(br, qn("a:rPr"))
+                    brp.set("lang", "ko-KR")
+                    brp.set("sz", str(int(round(size * 100))))
+                if piece == "":
+                    continue
+                r = p.add_run()
+                _set_run(r, piece, size, wt, colors.get(wt, pd.get("color", INK)), pd.get("spc"))
+        # end paragraph run props keep line height stable for empty paragraphs
+        end = etree.SubElement(p._p, qn("a:endParaRPr"))
+        end.set("lang", "ko-KR")
+        end.set("sz", str(int(round(size * 100))))
+    return tb
+
+
+def rect(slide, x, y, w, h, fill=None, line=None, line_w=0.75, shape=MSO_SHAPE.RECTANGLE,
+         radius=None, name=None):
+    s = slide.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+    if name:
+        s.name = name
+    if fill:
+        s.fill.solid()
+        s.fill.fore_color.rgb = _rgb(fill)
+    else:
+        s.fill.background()
+    if line:
+        s.line.color.rgb = _rgb(line)
+        s.line.width = Pt(line_w)
+    else:
+        s.line.fill.background()
+    _plain(s)
+    if radius is not None and shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+        s.adjustments[0] = radius
+    # no text in decorative shapes
+    return s
+
+
+def _plain(shape):
+    """drop the theme style reference (LibreOffice draws its effectRef as a shadow)
+    and any default text formatting on decorative shapes"""
+    st = shape._element.find(qn("p:style"))
+    if st is not None:
+        shape._element.remove(st)
+    spPr = shape._element.spPr
+    if spPr.find(qn("a:effectLst")) is None:
+        etree.SubElement(spPr, qn("a:effectLst"))
+
+
+def hline(slide, x, y, w, color=RULE, weight=0.75):
+    return rect(slide, x, y - weight / 144.0, w, weight / 72.0, fill=color)
+
+
+def vline(slide, x, y, h, color=RULE, weight=0.75):
+    return rect(slide, x - weight / 144.0, y, weight / 72.0, h, fill=color)
+
+
+def _rgb(hexs):
+    from pptx.dml.color import RGBColor
+    return RGBColor.from_string(hexs)
+
+
+# --------------------------------------------------------------------------- images
+def resolve_image(key):
+    if not key:
+        return None
+    if os.path.isabs(key) and os.path.exists(key):
+        return key
+    for ext in ("", ".png", ".jpg", ".jpeg"):
+        p = os.path.join(IMG_DIR, key + ext)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def image_info(img):
+    """returns (path, aspect w/h after crop, crop tuple) or None"""
+    path = resolve_image(img.get("key"))
+    if not path:
+        warn("image not found: %s" % img.get("key"))
+        return None
+    with Image.open(path) as im:
+        w, h = im.size
+    crop = img.get("crop") or [0, 0, 1, 1]
+    l, t, r, b = [float(v) for v in crop]
+    cw, ch = w * (r - l), h * (b - t)
+    return path, cw / ch, (l, t, r, b)
+
+
+def caption_height(text, width, pt=CAPTION_PT):
+    if not text:
+        return 0.0
+    n = M.n_lines(parse_inline(text), pt, width)
+    if n > 2:
+        warn("caption wraps to %d lines: %s" % (n, text[:40]))
+    return 0.08 + n * line_h(pt, 1.35)
+
+
+def plan_images(imgs, bx, by, bw, bh, gap=0.3, prefer=None):
+    """Choose row / column / grid arrangement that gives the largest images.
+    Returns list of (img, info, x, y, w, h) with caption space below each."""
+    infos = [(im, image_info(im)) for im in imgs]
+    infos = [(im, inf) for im, inf in infos if inf]
+    n = len(infos)
+    if n == 0:
+        return []
+    cap_any = any(im.get("caption") for im, _ in infos)
+
+    def fit(aspect, cw, ch, caption):
+        ch_img = ch - (caption_height(caption, cw) if caption else 0)
+        if ch_img <= 0.2:
+            return 0, 0
+        w = min(cw, ch_img * aspect)
+        return w, w / aspect
+
+    arrangements = []
+    if n == 1:
+        arrangements.append([(1, 1)])
+    cols_opts = {"row": (n, 1), "col": (1, n)}
+    if n >= 3:
+        cols_opts["grid"] = (2, (n + 1) // 2)
+    for nm, (c, r) in cols_opts.items():
+        if prefer and nm != prefer and n > 1:
+            continue
+        arrangements.append([(c, r)])
+    best, best_score = None, -1
+    for ((c, r),) in arrangements:
+        cw = (bw - gap * (c - 1)) / c
+        ch = (bh - gap * (r - 1)) / r
+        sizes = []
+        for im, (p, asp, cr) in infos:
+            w, h = fit(asp, cw, ch, im.get("caption"))
+            sizes.append((w, h))
+        if any(w <= 0 for w, _ in sizes):
+            continue
+        area = sum(w * h for w, h in sizes)
+        score = area * (min(w * h for w, h in sizes) / max(w * h for w, h in sizes)) ** 0.3
+        if score > best_score:
+            best, best_score = (c, r, cw, ch, sizes), score
+    if best is None:
+        warn("images do not fit box %.2fx%.2f" % (bw, bh))
+        return []
+    c, r, cw, ch, sizes = best
+    out = []
+    # row heights: use tallest item per row so captions line up
+    for idx, ((im, (p, asp, cr)), (w, h)) in enumerate(zip(infos, sizes)):
+        ci, ri = idx % c, idx // c
+        cx = bx + ci * (cw + gap)
+        cy = by + ri * (ch + gap)
+        x = cx + (cw - w) / 2
+        out.append([im, (p, asp, cr), x, cy, w, h])
+    # shrink the group vertically: total used height, top-aligned
+    return out
+
+
+def put_image(slide, path, crop, x, y, w, h):
+    pic = slide.shapes.add_picture(path, Inches(x), Inches(y), Inches(w), Inches(h))
+    l, t, r, b = crop
+    if (l, t, r, b) != (0, 0, 1, 1):
+        pic.crop_left, pic.crop_top = l, t
+        pic.crop_right, pic.crop_bottom = 1 - r, 1 - b
+    return pic
+
+
+def draw_images(slide, placed, valign="top", box=None):
+    """placed from plan_images; draws pictures + captions. valign top|center within box."""
+    if not placed:
+        return 0
+    dy = 0.0
+    if valign == "center" and box:
+        bx, by, bw, bh = box
+        bottom = max(p[3] + p[5] + caption_height(p[0].get("caption"), p[4]) for p in placed)
+        top = min(p[3] for p in placed)
+        dy = max(0.0, (bh - (bottom - top)) / 2) + (by - top)
+    for im, (path, asp, crop), x, y, w, h in placed:
+        put_image(slide, path, crop, x, y + dy, w, h)
+        cap = im.get("caption")
+        if cap:
+            ch = caption_height(cap, w)
+            textbox(slide, x, y + dy + h + 0.08, w, ch,
+                    [dict(runs=parse_inline(cap, "regular", "semibold"), size=CAPTION_PT,
+                          color=INK2, ratio=1.35, align="ctr")])
+    return max(p[3] + p[5] + caption_height(p[0].get("caption"), p[4]) for p in placed) + dy
+
+
+# --------------------------------------------------------------------------- blocks
+class Block:
+    """Each block can measure(width, lvl) and draw(slide, x, y, width, lvl)."""
+
+    def __init__(self, d):
+        self.d = d
+
+    def measure(self, width, lvl):
+        return self.draw(None, 0, 0, width, lvl)
+
+
+def _para_dicts(text, size, color=INK, after=None, bullet=False, strong_color=None):
+    runs = parse_inline(text)
+    d = dict(runs=runs, size=size, color=color, ratio=1.5,
+             after=size * 0.5 if after is None else after)
+    if strong_color:
+        d["colors"] = {"bold": strong_color}
+    return d
+
+
+class Para(Block):
+    def draw(self, slide, x, y, width, lvl):
+        size = LADDER["body"][lvl]
+        texts = self.d["text"] if isinstance(self.d["text"], list) else [self.d["text"]]
+        paras, h = [], 0.0
+        for i, t in enumerate(texts):
+            n = M.n_lines(parse_inline(t), size, width)
+            after = size * 0.55 if i < len(texts) - 1 else 0
+            h += n * line_h(size, 1.5) + after / 72
+            paras.append(_para_dicts(t, size, after=after))
+        if slide is not None:
+            textbox(slide, x, y, width, h + 0.05, paras)
+        return h
+
+
+class Bullets(Block):
+    IND = 0.26
+
+    def draw(self, slide, x, y, width, lvl):
+        size = LADDER["body"][lvl]
+        items = self.d.get("items", [])
+        paras, h = [], 0.0
+        for i, t in enumerate(items):
+            n = M.n_lines(parse_inline(t), size, width - self.IND)
+            after = size * 0.45 if i < len(items) - 1 else 0
+            h += n * line_h(size, 1.5) + after / 72
+            pd = _para_dicts(t, size, after=after)
+            pd.update(bullet=dict(char="•", color=GOLD, size_pct=100), mar_l=self.IND, indent=-self.IND)
+            paras.append(pd)
+        if slide is not None:
+            textbox(slide, x, y, width, h + 0.05, paras)
+        return h
+
+
+class Callouts(Block):
+    """현재 / 문제 / 제안 labelled boxes. Horizontal if wide, stacked if narrow."""
+
+    PAD = 0.18
+
+    def draw(self, slide, x, y, width, lvl):
+        items = self.d.get("items", [])
+        size = LADDER["card"][lvl]
+        if width >= 9.0 and len(items) <= 3:
+            return self._horizontal(slide, x, y, width, size, items)
+        return self._stacked(slide, x, y, width, size, items)
+
+    def _label(self, slide, x, y, label, w=0.8):
+        col = LABEL_COLOR.get(label, GREEN)
+        h = 0.32
+        if slide is not None:
+            rect(slide, x, y, w, h, fill=col, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+            textbox(slide, x, y + 0.005, w, h, [dict(runs=[(label, "bold")], size=13, color=WHITE,
+                                                     ratio=1.2, align="ctr")], anchor="ctr")
+        return h
+
+    def _stacked(self, slide, x, y, width, size, items):
+        lab_w, gap = 0.8, 0.22
+        tw = width - lab_w - gap - self.PAD * 2
+        cy = y
+        for i, it in enumerate(items):
+            runs = parse_inline(it.get("text", ""))
+            n = M.n_lines(runs, size, tw)
+            th = n * line_h(size, 1.45)
+            ch = max(th, 0.32) + self.PAD * 2
+            label = it.get("label", "")
+            if slide is not None:
+                strong = label == "제안"
+                rect(slide, x, cy, width, ch, fill=None, line=GREEN if strong else RULE,
+                     line_w=1.25 if strong else 0.75, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.06)
+                self._label(slide, x + self.PAD, cy + self.PAD + (0 if th > 0.4 else (th - 0.32) / 2), label)
+                textbox(slide, x + self.PAD + lab_w + gap, cy + self.PAD, tw, th + 0.04,
+                        [dict(runs=runs, size=size, color=INK, ratio=1.45,
+                              colors={"bold": GREEN if strong else INK})])
+            cy += ch + (0.12 if i < len(items) - 1 else 0)
+        return cy - y
+
+    def _horizontal(self, slide, x, y, width, size, items):
+        n = len(items)
+        arrow = 0.34
+        cw = (width - arrow * (n - 1)) / n
+        tw = cw - self.PAD * 2
+        th = max(M.n_lines(parse_inline(it.get("text", "")), size, tw) for it in items) * line_h(size, 1.45)
+        ch = self.PAD + 0.32 + 0.16 + th + self.PAD
+        if slide is not None:
+            for i, it in enumerate(items):
+                cx = x + i * (cw + arrow)
+                label = it.get("label", "")
+                strong = label == "제안"
+                rect(slide, cx, y, cw, ch, fill=None, line=GREEN if strong else RULE,
+                     line_w=1.25 if strong else 0.75, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.04)
+                self._label(slide, cx + self.PAD, y + self.PAD, label)
+                textbox(slide, cx + self.PAD, y + self.PAD + 0.32 + 0.16, tw, th + 0.04,
+                        [dict(runs=parse_inline(it.get("text", "")), size=size, color=INK, ratio=1.45,
+                              colors={"bold": GREEN if strong else INK})])
+                if i < n - 1:
+                    ax = cx + cw + arrow / 2 - 0.07
+                    tri = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(ax), Inches(y + ch / 2 - 0.11),
+                                                 Inches(0.14), Inches(0.22))
+                    tri.fill.solid()
+                    tri.fill.fore_color.rgb = _rgb(GOLD)
+                    tri.line.fill.background()
+                    _plain(tri)
+        return ch
+
+
+class Table(Block):
+    PADX, PADY = 0.14, 0.11
+
+    def _widths(self, width, size):
+        head = self.d.get("head") or []
+        rows = self.d.get("rows") or []
+        ncol = max([len(head)] + [len(r) for r in rows]) if (head or rows) else 1
+        if self.d.get("widths"):
+            fr = self.d["widths"]
+            s = sum(fr)
+            return [width * f / s for f in fr]
+        need = []
+        for c in range(ncol):
+            cells = ([head[c]] if c < len(head) else []) + [r[c] for r in rows if c < len(r)]
+            longest = max((M.width(re.sub(r"\*\*", "", t), size) for t in cells), default=1)
+            need.append(min(longest, width * 0.6) + 2 * self.PADX)
+        s = sum(need)
+        ws = [width * n / s for n in need]
+        # keep the first (label) column from getting too narrow or too wide
+        if ncol >= 2:
+            ws[0] = max(min(ws[0], width * 0.34), width * 0.2)
+            rest = width - ws[0]
+            tail = sum(ws[1:])
+            ws[1:] = [rest * w / tail for w in ws[1:]]
+        return ws
+
+    def draw(self, slide, x, y, width, lvl):
+        size = LADDER["table"][lvl]
+        head = self.d.get("head") or []
+        rows = self.d.get("rows") or []
+        ws = self._widths(width, size)
+        cy = y
+        all_rows = ([("head", head)] if head else []) + [("row", r) for r in rows]
+        for ri, (kind, row) in enumerate(all_rows):
+            heights = []
+            for c, cell in enumerate(row):
+                tw = ws[c] - 2 * self.PADX
+                heights.append(M.n_lines(parse_inline(cell), size, tw) * line_h(size, 1.4))
+            rh = max(heights + [line_h(size, 1.4)]) + 2 * self.PADY
+            if slide is not None:
+                cx = x
+                for c, cell in enumerate(row):
+                    if kind == "head":
+                        runs, col, colors = [(re.sub(r"\*\*", "", cell), "bold")], GREEN, {}
+                    else:
+                        base = "semibold" if c == 0 else "regular"
+                        runs = parse_inline(cell, base, "bold")
+                        col, colors = INK, {"bold": GREEN}
+                    textbox(slide, cx + self.PADX, cy + self.PADY, ws[c] - 2 * self.PADX, rh - 2 * self.PADY,
+                            [dict(runs=runs, size=size, color=col, ratio=1.4, colors=colors)])
+                    cx += ws[c]
+                if kind == "head":
+                    hline(slide, x, cy + rh, width, GREEN, 1.5)
+                elif ri < len(all_rows) - 1:
+                    hline(slide, x, cy + rh, width, RULE, 0.75)
+                else:
+                    hline(slide, x, cy + rh, width, GREEN, 0.75)
+            cy += rh
+        if slide is not None and not head:
+            hline(slide, x, y, width, GREEN, 1.5)
+        return cy - y
+
+
+class Quote(Block):
+    def draw(self, slide, x, y, width, lvl):
+        size = LADDER["quote"][lvl]
+        qw = 0.55
+        tw = min(width - qw, 10.5)
+        runs = parse_inline(self.d.get("text", ""), "semibold", "bold")
+        th = M.n_lines(runs, size, tw) * line_h(size, 1.38)
+        by = self.d.get("by", "")
+        bh = (0.12 + line_h(13, 1.35)) if by else 0
+        if slide is not None:
+            textbox(slide, x - 0.02, y - 0.1, qw, 0.8, [dict(runs=[("\u201C", "serif")], size=50, color=GOLD,
+                                                             ratio=1.0)], wrap=False)
+            textbox(slide, x + qw, y, tw, th + 0.05,
+                    [dict(runs=runs, size=size, color=INK, ratio=1.38, colors={"bold": GREEN})])
+            if by:
+                textbox(slide, x + qw, y + th + 0.12, tw, line_h(13, 1.35) + 0.04,
+                        [dict(runs=[("— " + by, "regular")], size=13, color=INK2, ratio=1.35)])
+        return th + bh
+
+
+class Goals(Block):
+    """three cards: number, head, text"""
+
+    PAD = 0.22
+
+    def draw(self, slide, x, y, width, lvl):
+        items = self.d.get("items", [])
+        hs = LADDER["goal_head"][lvl]
+        ts = LADDER["card"][lvl]
+        title = self.d.get("title")
+        cy = y
+        if title:
+            if slide is not None:
+                textbox(slide, x, cy, width, 0.3, [dict(runs=[(title, "bold")], size=14, color=GOLD, ratio=1.3)])
+            cy += line_h(14, 1.3) + 0.12
+        n = max(1, len(items))
+        if width >= 9.0:
+            gap = 0.24
+            cw = (width - gap * (n - 1)) / n
+            tw = cw - 2 * self.PAD
+            hh = max(M.n_lines(parse_inline(it.get("head", ""), "bold"), hs, tw) for it in items) * line_h(hs, 1.35)
+            th = max(M.n_lines(parse_inline(it.get("text", "")), ts, tw) for it in items) * line_h(ts, 1.45)
+            ch = self.PAD + 0.26 + 0.08 + hh + 0.1 + th + self.PAD
+            if slide is not None:
+                for i, it in enumerate(items):
+                    cx = x + i * (cw + gap)
+                    rect(slide, cx, cy, cw, ch, line=RULE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.04)
+                    textbox(slide, cx + self.PAD, cy + self.PAD, tw, 0.28,
+                            [dict(runs=[("%02d" % (i + 1), "bold")], size=14, color=GOLD, ratio=1.3)])
+                    textbox(slide, cx + self.PAD, cy + self.PAD + 0.34, tw, hh + 0.04,
+                            [dict(runs=parse_inline(it.get("head", ""), "bold"), size=hs, color=GREEN, ratio=1.35)])
+                    textbox(slide, cx + self.PAD, cy + self.PAD + 0.34 + hh + 0.1, tw, th + 0.04,
+                            [dict(runs=parse_inline(it.get("text", "")), size=ts, color=INK, ratio=1.45)])
+            return cy + ch - y
+        # stacked rows
+        numw = 0.5
+        tw = width - numw - 2 * self.PAD
+        for i, it in enumerate(items):
+            hh = M.n_lines(parse_inline(it.get("head", ""), "bold"), hs, tw) * line_h(hs, 1.35)
+            th = M.n_lines(parse_inline(it.get("text", "")), ts, tw) * line_h(ts, 1.45)
+            ch = self.PAD + hh + 0.06 + th + self.PAD
+            if slide is not None:
+                rect(slide, x, cy, width, ch, line=RULE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.06)
+                textbox(slide, x + self.PAD, cy + self.PAD + 0.02, numw, 0.3,
+                        [dict(runs=[("%02d" % (i + 1), "bold")], size=14, color=GOLD, ratio=1.3)])
+                textbox(slide, x + self.PAD + numw, cy + self.PAD, tw, hh + 0.04,
+                        [dict(runs=parse_inline(it.get("head", ""), "bold"), size=hs, color=GREEN, ratio=1.35)])
+                textbox(slide, x + self.PAD + numw, cy + self.PAD + hh + 0.06, tw, th + 0.04,
+                        [dict(runs=parse_inline(it.get("text", "")), size=ts, color=INK, ratio=1.45)])
+            cy += ch + (0.14 if i < len(items) - 1 else 0)
+        return cy - y
+
+
+BLOCKS = {"para": Para, "bullets": Bullets, "callouts": Callouts, "table": Table,
+          "quote": Quote, "goals": Goals}
+
+
+def make_blocks(slide_d):
+    out = []
+    for b in slide_d.get("blocks", []):
+        cls = BLOCKS.get(b.get("type"))
+        if not cls:
+            warn("unknown block type %r" % b.get("type"))
+            continue
+        out.append(cls(b))
+    return out
+
+
+def stack_height(blocks, width, lvl):
+    if not blocks:
+        return 0.0
+    return sum(b.measure(width, lvl) for b in blocks) + BLOCK_GAP * (len(blocks) - 1)
+
+
+def fit_level(blocks, width, avail, where):
+    for lvl in range(3):
+        h = stack_height(blocks, width, lvl)
+        if h <= avail:
+            return lvl, h
+    warn("%s: text needs %.2f in but has %.2f in at the 14 pt floor - cut words" % (where, h, avail))
+    return 2, h
+
+
+def draw_stack(slide, blocks, x, y, width, lvl):
+    cy = y
+    for i, b in enumerate(blocks):
+        h = b.draw(slide, x, cy, width, lvl)
+        cy += h + (BLOCK_GAP if i < len(blocks) - 1 else 0)
+    return cy
+
+
+# --------------------------------------------------------------------------- frame
+def code_band(slide, x, y, w, h):
+    """부사관 색 코드: 암록 띠 + 위아래 금 줄"""
+    rect(slide, x, y, w, h, fill=GOLD)
+    t = max(h * 0.2, 0.018)
+    rect(slide, x, y + t, w, h - 2 * t, fill=GREEN)
+
+
+def top_bar(slide, deck, stage):
+    code_band(slide, MX, TOPBAR_Y + 0.085, 0.34, 0.11)
+    textbox(slide, MX + 0.46, TOPBAR_Y, 5.5, 0.3,
+            [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "semibold")],
+                  size=12.5, color=GREEN, ratio=1.25, colors={"bold": GOLD})], anchor="ctr")
+    stages = ["현황·문제", "개선 제안", "기대효과"]
+    if stage and stage not in stages:
+        stages = [stage]
+    # right aligned pills
+    pw, gap = 1.12, 0.08
+    x = SW - MX - len(stages) * pw - (len(stages) - 1) * gap
+    for s in stages:
+        on = (s == stage)
+        if on:
+            rect(slide, x, TOPBAR_Y, pw, 0.3, fill=GREEN, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+        else:
+            rect(slide, x, TOPBAR_Y, pw, 0.3, line=RULE, line_w=0.75, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+        textbox(slide, x, TOPBAR_Y, pw, 0.3,
+                [dict(runs=[(s, "bold" if on else "medium")], size=11, color=WHITE if on else MUTED,
+                      ratio=1.2, align="ctr")], anchor="ctr")
+        x += pw + gap
+
+
+def footer(slide, deck, n, total):
+    hline(slide, MX, FOOT_RULE_Y, CW, RULE, 0.75)
+    textbox(slide, MX, FOOT_TEXT_Y, CW - 1.2, 0.25,
+            [dict(runs=[(deck.get("footer", ""), "regular")], size=FOOT_PT, color=MUTED, ratio=1.3)])
+    textbox(slide, SW - MX - 1.2, FOOT_TEXT_Y, 1.2, 0.25,
+            [dict(runs=[(str(n), "bold"), (" / %d" % total, "regular")], size=FOOT_PT, color=MUTED,
+                  ratio=1.3, align="r", colors={"bold": INK})])
+
+
+def title_block(slide, sd, width=CW):
+    """draws title, gold rule, lead; returns y where body may start"""
+    title = sd.get("title", "")
+    for ts in TITLE_SIZES:
+        n = M.n_lines([(title, "bold")], ts, width)
+        if n <= 1 or ts == TITLE_SIZES[-1]:
+            break
+    if n > 2:
+        warn("title wraps to %d lines: %s" % (n, title))
+    th = n * line_h(ts, 1.28)
+    textbox(slide, MX, TITLE_Y, width, th + 0.05,
+            [dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.28, spc=-0.02 * ts)])
+    y = TITLE_Y + th + 0.14
+    rect(slide, MX, y, 0.62, 0.04, fill=GOLD)
+    y += 0.04
+    lead = sd.get("lead")
+    if lead:
+        y += 0.2
+        runs = parse_inline(lead, "semibold", "bold")
+        for ls in LEAD_SIZES:
+            nl = M.n_lines(runs, ls, width)
+            if nl <= 2:
+                break
+        if nl > 2:
+            warn("lead wraps to %d lines: %s" % (nl, lead[:40]))
+        lh = nl * line_h(ls, 1.42)
+        textbox(slide, MX, y, width, lh + 0.05, [dict(runs=runs, size=ls, color=GREEN, ratio=1.42)])
+        y += lh
+        return y + 0.34
+    return y + 0.36
+
+
+def note_block(slide, sd):
+    """footnote above the footer rule; returns its top y"""
+    note = sd.get("note")
+    if not note:
+        return FOOT_RULE_Y - 0.26
+    n = M.n_lines([(note, "regular")], NOTE_PT, CW)
+    if n > 1:
+        warn("note wraps to %d lines: %s" % (n, note[:50]))
+    h = n * line_h(NOTE_PT, 1.35)
+    top = FOOT_RULE_Y - 0.14 - h
+    if slide is not None:
+        textbox(slide, MX, top, CW, h + 0.03, [dict(runs=parse_inline(note), size=NOTE_PT, color=INK2, ratio=1.35)])
+    return top - 0.2
+
+
+# --------------------------------------------------------------------------- slides
+def _edge_color(im):
+    """median colour of the outer 2 % frame, or None if the frame is not even"""
+    w, h = im.size
+    b = max(2, int(min(w, h) * 0.02))
+    small = im.resize((max(8, w // 8), max(8, h // 8)))
+    sw, sh = small.size
+    bb = max(1, b // 8)
+    px = [small.getpixel((x, y)) for x in range(sw) for y in range(sh)
+          if x < bb or y < bb or x >= sw - bb or y >= sh - bb]
+    med = tuple(sorted(c[k] for c in px)[len(px) // 2] for k in range(3))
+    far = sum(1 for c in px if max(abs(c[k] - med[k]) for k in range(3)) > 14)
+    return None if far > len(px) * 0.05 else med
+
+
+def _content_box(im, bg, tol=26):
+    """bounding box (fractions) of pixels that differ from the backdrop"""
+    small = im.resize((max(16, im.width // 6), max(16, im.height // 6)))
+    sw, sh = small.size
+    xs, ys = [], []
+    for y in range(sh):
+        for x in range(sw):
+            c = small.getpixel((x, y))
+            if max(abs(c[k] - bg[k]) for k in range(3)) > tol:
+                xs.append(x)
+                ys.append(y)
+    if not xs:
+        return 0.0, 0.0, 1.0, 1.0
+    return min(xs) / sw, min(ys) / sh, (max(xs) + 1) / sw, (max(ys) + 1) / sh
+
+
+def cover_panel(slide, imgs, px, py, pw, ph):
+    """Studio photos on a light, even backdrop -> one seamless full-height panel
+    (photos feathered into the backdrop colour). Returns False if not suitable."""
+    if not imgs or any(im.get("caption") for im in imgs):
+        return False
+    loaded = []
+    for im in imgs:
+        info = image_info(im)
+        if not info:
+            return False
+        path, asp, (l, t, r, b) = info
+        pil = Image.open(path).convert("RGB")
+        W, H = pil.size
+        loaded.append(pil.crop((int(l * W), int(t * H), int(r * W), int(b * H))))
+    edges = [_edge_color(p) for p in loaded]
+    if any(e is None for e in edges):
+        return False
+    lum = [0.299 * e[0] + 0.587 * e[1] + 0.114 * e[2] for e in edges]
+    if min(lum) < 185 or max(lum) > 250:
+        return False
+    if max(max(abs(a[k] - b[k]) for k in range(3)) for a in edges for b in edges) > 20:
+        return False
+    bg = tuple(int(round(sum(e[k] for e in edges) / len(edges))) for k in range(3))
+    boxes = [_content_box(p, bg) for p in loaded]
+    n = len(loaded)
+    mx, my = 0.42, 0.62
+    asps = [p.width / p.height for p in loaded]
+    # height h: total width = sum(asp*h) - overlaps, overlap lets backdrop margins share space
+    def layout(h):
+        ws = [a * h for a in asps]
+        ov = []
+        for i in range(n - 1):
+            right_margin = (1 - boxes[i][2]) * ws[i]
+            left_margin = boxes[i + 1][0] * ws[i + 1]
+            ov.append(max(0.0, right_margin + left_margin - 0.22))
+        return ws, ov, sum(ws) - sum(ov)
+    h = ph - 2 * my
+    while h > 1.0:
+        ws, ov, tot = layout(h)
+        if tot <= pw - 2 * mx:
+            break
+        h -= 0.05
+    DPI = 200
+    canvas = Image.new("RGB", (int(round(pw * DPI)), int(round(ph * DPI))), bg)
+    x = (pw - tot) / 2
+    # vertical: centre the union of garment boxes, not the photo frames
+    top = min(b[1] for b in boxes) * h
+    bot = max(b[3] for b in boxes) * h
+    y = (ph - (bot - top)) / 2 - top
+    y = min(max(y, 0.15), ph - h - 0.15)
+    for i, (p, w) in enumerate(zip(loaded, ws)):
+        tw, th = int(round(w * DPI)), int(round(h * DPI))
+        rp = p.resize((tw, th), Image.LANCZOS)
+        f = max(4, int(min(tw, th) * 0.06))
+        mask = Image.new("L", (tw, th), 0)
+        ImageDraw.Draw(mask).rectangle([f, f, tw - f, th - f], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(f / 2.2))
+        canvas.paste(rp, (int(round(x * DPI)), int(round(y * DPI))), mask)
+        if i < n - 1:
+            x += w - ov[i]
+    buf = io.BytesIO()
+    canvas.save(buf, "JPEG", quality=93)
+    buf.seek(0)
+    slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
+    return True
+
+
+def build_cover(prs, deck, sd, n, total):
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    imgs = sd.get("images", [])
+    has_img = bool(imgs)
+    PANEL_X = 7.0
+    panel = has_img and cover_panel(s, imgs, PANEL_X, 0, SW - PANEL_X, SH)
+    lw = (PANEL_X - MX - 0.08 - 0.6) if panel else (6.05 if has_img else 9.6)
+    x = MX + 0.08
+    y = 0.86
+    code_band(s, x, y, 0.62, 0.15)
+    y += 0.42
+    textbox(s, x, y, lw, 0.3, [dict(runs=[("부사관 정복 개선 아이디어 공모", "medium")], size=13, color=INK2, ratio=1.3)])
+    y += 0.36
+    textbox(s, x, y, lw, 0.4,
+            [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "bold")],
+                  size=18, color=GREEN, ratio=1.3, colors={"bold": GREEN})])
+    y += 0.78
+    title = sd.get("title") or deck.get("title", "")
+    for ts in (36, 34, 32, 30):
+        nt = M.n_lines([(title, "bold")], ts, lw)
+        if nt <= 3:
+            break
+    if nt > 3:
+        warn("cover title wraps to %d lines" % nt)
+    th = nt * line_h(ts, 1.25)
+    textbox(s, x, y, lw, th + 0.06, [dict(runs=[(title, "bold")], size=ts, color=INK, ratio=1.25, spc=-0.025 * ts)])
+    y += th + 0.2
+    sub = sd.get("subtitle")
+    if sub:
+        ns = M.n_lines([(sub, "regular")], 17, lw)
+        sh = ns * line_h(17, 1.42)
+        textbox(s, x, y, lw, sh + 0.05, [dict(runs=parse_inline(sub), size=17, color=INK2, ratio=1.42)])
+        y += sh
+    lead = sd.get("lead")
+    # proposer line at the bottom
+    py = 6.32
+    hline(s, x, py, lw, RULE, 0.75)
+    textbox(s, x, py + 0.18, 1.0, 0.3, [dict(runs=[("제안자", "medium")], size=12.5, color=MUTED, ratio=1.3)])
+    textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
+            [dict(runs=[(sd.get("proposer", "육군 일병 ○○○"), "bold")], size=15, color=INK, ratio=1.3)])
+    if lead:
+        runs = parse_inline(lead, "semibold", "bold")
+        lw2 = lw - 0.3
+        nl = M.n_lines(runs, 19, lw2)
+        lh = nl * line_h(19, 1.45)
+        ly = max(y + 0.45, py - 0.4 - lh - 0.1)
+        if ly + lh > py - 0.25:
+            warn("cover lead may collide with proposer line")
+        rect(s, x, ly + 0.02, 0.04, lh - 0.04, fill=GOLD)
+        textbox(s, x + 0.3, ly, lw2, lh + 0.05, [dict(runs=runs, size=19, color=GREEN, ratio=1.45)])
+    if has_img and not panel:
+        bx = MX + lw + 0.75
+        bw = SW - MX - bx
+        by, bh = 0.62, 6.26
+        placed = plan_images(imgs, bx, by, bw, bh, gap=0.22, prefer="row")
+        draw_images(s, placed, valign="center", box=(bx, by, bw, bh))
+    return s
+
+
+def build_content(prs, deck, sd, n, total):
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    top_bar(s, deck, sd.get("stage"))
+    footer(s, deck, n, total)
+    where = "slide %d (%s)" % (n, sd.get("title", "")[:24])
+    layout = sd.get("layout", "text-only")
+    imgs = sd.get("images", [])
+    blocks = make_blocks(sd)
+    body_top = title_block(s, sd)
+    body_bot = note_block(s, sd)
+    avail = body_bot - body_top
+    if layout in ("text-left", "image-large") and not imgs:
+        layout = "text-only"
+    if layout in ("text-top", "two-images") and not imgs:
+        layout = "text-only"
+
+    if layout == "text-only":
+        lvl, h = fit_level(blocks, CW, avail, where)
+        draw_stack(s, blocks, MX, body_top, CW, lvl)
+
+    elif layout == "text-left":
+        tw = CW * 0.52
+        gap = 0.5
+        bx = MX + tw + gap
+        bw = SW - MX - bx
+        lvl, h = fit_level(blocks, tw, avail, where)
+        placed = plan_images(imgs, bx, body_top, bw, avail, gap=0.26)
+        draw_images(s, placed)
+        draw_stack(s, blocks, MX, body_top, tw, lvl)
+
+    elif layout == "image-large":
+        info = image_info(imgs[0]) if imgs else None
+        asp = info[1] if info else 1.6
+        cap_h = caption_height(imgs[0].get("caption"), 6) if imgs else 0
+        iw = min(CW * 0.64, (avail - cap_h) * asp)
+        gap = 0.5
+        tw = CW - iw - gap
+        if tw < 3.6:
+            tw = 3.6
+            iw = CW - tw - gap
+        placed = plan_images(imgs[:1], MX, body_top, iw, avail)
+        draw_images(s, placed)
+        lvl, h = fit_level(blocks, tw, avail, where)
+        draw_stack(s, blocks, MX + iw + gap, body_top, tw, lvl)
+        if len(imgs) > 1:
+            warn("%s: image-large shows only the first image" % where)
+
+    elif layout in ("text-top", "two-images"):
+        # text first, images fill what is left below
+        min_img_h = 2.2
+        lvl, h = fit_level(blocks, CW, max(0.5, avail - min_img_h - 0.3), where)
+        end = draw_stack(s, blocks, MX, body_top, CW, lvl) if blocks else body_top
+        iy = end + (0.32 if blocks else 0)
+        ih = body_bot - iy
+        if layout == "two-images":
+            n_img = len(imgs)
+            gap = 0.5
+            cw = (CW - gap * (n_img - 1)) / max(1, n_img)
+            for i, im in enumerate(imgs):
+                placed = plan_images([im], MX + i * (cw + gap), iy, cw, ih)
+                draw_images(s, placed)
+            if n_img != 2:
+                warn("%s: two-images layout got %d images" % (where, n_img))
+        else:
+            placed = plan_images(imgs, MX, iy, CW, ih, gap=0.4, prefer="row")
+            # centre the row horizontally
+            if placed:
+                left = min(p[2] for p in placed)
+                right = max(p[2] + p[4] for p in placed)
+                # tighten: re-pack images next to each other with fixed gap
+                total_w = sum(p[4] for p in placed) + 0.4 * (len(placed) - 1)
+                x0 = MX + (CW - total_w) / 2
+                for p in placed:
+                    p[2] = x0
+                    x0 += p[4] + 0.4
+            draw_images(s, placed)
+    else:
+        warn("%s: unknown layout %r" % (where, layout))
+        lvl, h = fit_level(blocks, CW, avail, where)
+        draw_stack(s, blocks, MX, body_top, CW, lvl)
+    return s
+
+
+# --------------------------------------------------------------------------- lint
+LINT_PATTERNS = [
+    (r"(?<![A-Za-z0-9#])[1-5][A-Z](?![A-Za-z])", "internal option code"),
+    (r"(?<![A-Za-z])[CQ]\d{1,2}(?!\d)", "internal review code"),
+    (r"\[(법령|공공|언론|보도)\]", "source tag"),
+    (r"★|☆", "star rating"),
+    (r"현행 규정 그대로", "C2: use 근속휴가 셈 wording"),
+    (r"뚜껑이 없는 현행 여군", "C1: women's jacket has flaps"),
+    (r"패러다임|혁신적|시너지|다각도|사료됩니다|주목할 만|결론적으로|요약하자면|매우 중요", "AI-like wording"),
+    (r"감히|부족한 소견|외람|혜안|송구", "over-polite wording"),
+]
+
+
+def lint_text(deck):
+    for i, sd in enumerate(deck.get("slides", []), 1):
+        texts = [sd.get(k, "") for k in ("title", "subtitle", "lead", "note")]
+        for b in sd.get("blocks", []):
+            for k in ("text", "by", "title"):
+                v = b.get(k)
+                if isinstance(v, list):
+                    texts += v
+                elif v:
+                    texts.append(v)
+            for it in b.get("items", []):
+                texts += list(it.values()) if isinstance(it, dict) else [it]
+            texts += b.get("head", []) or []
+            for r in b.get("rows", []) or []:
+                texts += r
+        texts += [im.get("caption", "") for im in sd.get("images", [])]
+        for t in texts:
+            for pat, why in LINT_PATTERNS:
+                m = re.search(pat, t or "")
+                if m:
+                    print("LINT: slide %d: %s -> %r in %r" % (i, why, m.group(0), t[:60]), file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- markdown export
+def export_md(deck, path):
+    L = ["# %s" % deck.get("title", ""), "",
+         "- 분야: %s %s" % (deck.get("category_no", ""), deck.get("category", "")),
+         "- 파일: %s" % deck.get("file_stem", ""), ""]
+    total = len(deck["slides"])
+    for i, sd in enumerate(deck["slides"], 1):
+        kind = "표지" if sd.get("kind") == "cover" else sd.get("stage", "")
+        L.append("## %d / %d · %s" % (i, total, kind))
+        L.append("")
+        L.append("**%s**" % sd.get("title", deck.get("title", "")))
+        L.append("")
+        if sd.get("subtitle"):
+            L += [sd["subtitle"], ""]
+        if sd.get("lead"):
+            L += ["> " + sd["lead"], ""]
+        for b in sd.get("blocks", []):
+            t = b.get("type")
+            if t == "para":
+                for x in (b["text"] if isinstance(b["text"], list) else [b["text"]]):
+                    L += [x, ""]
+            elif t == "bullets":
+                L += ["- " + x for x in b.get("items", [])] + [""]
+            elif t == "callouts":
+                L += ["- **[%s]** %s" % (it.get("label", ""), it.get("text", "")) for it in b.get("items", [])] + [""]
+            elif t == "table":
+                head = b.get("head") or [""] * len(b["rows"][0])
+                L.append("| " + " | ".join(head) + " |")
+                L.append("|" + "---|" * len(head))
+                L += ["| " + " | ".join(r) + " |" for r in b.get("rows", [])]
+                L.append("")
+            elif t == "quote":
+                L += ["> “%s” — %s" % (b.get("text", ""), b.get("by", "")), ""]
+            elif t == "goals":
+                if b.get("title"):
+                    L.append("**%s**" % b["title"])
+                L += ["%d. **%s** %s" % (k + 1, it.get("head", ""), it.get("text", ""))
+                      for k, it in enumerate(b.get("items", []))] + [""]
+        for im in sd.get("images", []):
+            L.append("- [그림 %s] %s" % (im.get("key", ""), im.get("caption", "")))
+        if sd.get("images"):
+            L.append("")
+        if sd.get("proposer"):
+            L += ["제안자: " + sd["proposer"], ""]
+        if sd.get("note"):
+            L += [sd["note"], ""]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(L).rstrip() + "\n")
+
+
+# --------------------------------------------------------------------------- pdf + previews
+def _uno_export(pptx, pdf, profile_url):
+    """Open the deck in LibreOffice through UNO, switch off the automatic
+    Asian/Latin spacing (it puts a gap in '2009년', '두고,'), export PDF."""
+    import uno  # noqa: F401  (python3-uno)
+    from com.sun.star.beans import PropertyValue
+
+    def pv(n, v):
+        p = PropertyValue()
+        p.Name, p.Value = n, v
+        return p
+
+    pipe = "deckpipe%d" % os.getpid()
+    env = dict(os.environ, SAL_USE_VCLPLUGIN="svp")
+    proc = subprocess.Popen(["soffice", "-env:UserInstallation=" + profile_url, "--headless", "--invisible",
+                             "--nologo", "--norestore", "--nodefault",
+                             "--accept=pipe,name=%s;urp;StarOffice.ComponentContext" % pipe],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    try:
+        local = uno.getComponentContext()
+        resolver = local.ServiceManager.createInstanceWithContext("com.sun.star.bridge.UnoUrlResolver", local)
+        ctx = None
+        for _ in range(150):
+            try:
+                ctx = resolver.resolve("uno:pipe,name=%s;urp;StarOffice.ComponentContext" % pipe)
+                break
+            except Exception:
+                if proc.poll() is not None:
+                    raise RuntimeError("soffice exited early")
+                time.sleep(0.2)
+        if ctx is None:
+            raise RuntimeError("could not connect to soffice")
+        desk = ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx)
+        doc = desk.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(pptx)), "_blank", 0,
+                                        (pv("Hidden", True),))
+        count = [0]
+
+        def fix(shape):
+            if shape.supportsService("com.sun.star.drawing.GroupShape"):
+                for j in range(shape.getCount()):
+                    fix(shape.getByIndex(j))
+                return
+            try:
+                en = shape.getText().createEnumeration()
+            except Exception:
+                return
+            while en.hasMoreElements():
+                par = en.nextElement()
+                try:
+                    par.setPropertyValue("ParaIsCharacterDistance", False)
+                    count[0] += 1
+                except Exception:
+                    pass
+
+        pages = doc.getDrawPages()
+        for i in range(pages.getCount()):
+            pg = pages.getByIndex(i)
+            for j in range(pg.getCount()):
+                fix(pg.getByIndex(j))
+        fd = uno.Any("[]com.sun.star.beans.PropertyValue", tuple([
+            pv("UseLosslessCompression", False), pv("Quality", 92),
+            pv("ReduceImageResolution", True), pv("MaxImageResolution", 300),
+            pv("ExportNotes", False), pv("EmbedStandardFonts", True)]))
+        doc.storeToURL(uno.systemPathToFileUrl(os.path.abspath(pdf)),
+                       (pv("FilterName", "impress_pdf_Export"), pv("FilterData", fd)))
+        doc.close(True)
+        try:
+            desk.terminate()
+        except Exception:
+            pass
+        proc.wait(timeout=30)
+        return count[0]
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
+def export_pdf(pptx, outdir):
+    os.makedirs(SCRATCH, exist_ok=True)
+    pdf = os.path.join(outdir, os.path.splitext(os.path.basename(pptx))[0] + ".pdf")
+    lock = open(LO_PROFILE + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)          # one soffice per profile at a time
+    try:
+        profile_url = "file://" + LO_PROFILE
+        try:
+            n = _uno_export(pptx, pdf, profile_url)
+            print("pdf: %s (%d paragraphs, Asian/Latin autospace off)" % (pdf, n))
+            return pdf
+        except Exception as e:  # fall back to plain convert-to
+            warn("UNO export failed (%s); using plain --convert-to (Korean/Latin gaps may appear)" % e)
+        subprocess.run(["soffice", "-env:UserInstallation=" + profile_url, "--headless",
+                        "--convert-to", "pdf", "--outdir", outdir, pptx],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240)
+        return pdf
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+def previews(pdf, pdir, dpi=110):
+    os.makedirs(pdir, exist_ok=True)
+    for f in os.listdir(pdir):
+        if re.match(r"slide-\d+\.png$", f) or f == "contact.png":
+            os.remove(os.path.join(pdir, f))
+    subprocess.run(["pdftoppm", "-r", str(dpi), "-png", pdf, os.path.join(pdir, "raw")], check=True)
+    files = sorted((f for f in os.listdir(pdir) if f.startswith("raw-")),
+                   key=lambda f: int(re.findall(r"\d+", f)[-1]))
+    out = []
+    for f in files:
+        k = int(re.findall(r"\d+", f)[-1])
+        dst = os.path.join(pdir, "slide-%02d.png" % k)
+        os.replace(os.path.join(pdir, f), dst)
+        out.append(dst)
+    contact_sheet(out, os.path.join(pdir, "contact.png"))
+    return out
+
+
+def contact_sheet(files, dst, cols=3, tw=620):
+    if not files:
+        return
+    ims = [Image.open(f).convert("RGB") for f in files]
+    th = int(tw * ims[0].height / ims[0].width)
+    pad, lab = 24, 30
+    rows = (len(ims) + cols - 1) // cols
+    W = cols * tw + (cols + 1) * pad
+    H = rows * (th + lab) + (rows + 1) * pad
+    sheet = Image.new("RGB", (W, H), (236, 236, 234))
+    d = ImageDraw.Draw(sheet)
+    try:
+        f = ImageFont.truetype(os.path.join(FONT_DIR, "Pretendard-SemiBold.otf"), 18)
+    except Exception:
+        f = ImageFont.load_default()
+    for i, im in enumerate(ims):
+        r, c = divmod(i, cols)
+        x = pad + c * (tw + pad)
+        y = pad + r * (th + lab + pad)
+        sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y + lab))
+        d.rectangle([x - 1, y + lab - 1, x + tw, y + lab + th], outline=(200, 200, 198))
+        d.text((x, y + 4), "%d / %d" % (i + 1, len(ims)), fill=(42, 80, 52), font=f)
+    sheet.save(dst)
+
+
+# --------------------------------------------------------------------------- main
+def make_prs(deck):
+    prs = Presentation()
+    prs.slide_width = Inches(SW)
+    prs.slide_height = Inches(SH)
+    cp = prs.core_properties
+    cp.title = deck.get("title", "")
+    cp.author = "육군 일병 ○○○"
+    cp.last_modified_by = "육군 일병 ○○○"
+    cp.subject = "부사관 정복 개선 아이디어 공모 %s %s" % (deck.get("category_no", ""), deck.get("category", ""))
+    cp.keywords = ""
+    cp.comments = ""
+    slides = deck.get("slides", [])
+    total = len(slides)
+    for i, sd in enumerate(slides, 1):
+        if sd.get("kind") == "cover":
+            s = build_cover(prs, deck, sd, i, total)
+        else:
+            s = build_content(prs, deck, sd, i, total)
+        s.background.fill.solid()
+        s.background.fill.fore_color.rgb = _rgb(WHITE)
+    return prs
+
+
+def build(content_path, outdir, preview_dir=None, make_pdf=True):
+    with open(content_path, encoding="utf-8") as f:
+        deck = json.load(f)
+    os.makedirs(outdir, exist_ok=True)
+    stem = deck.get("file_stem") or os.path.splitext(os.path.basename(content_path))[0]
+    lint_text(deck)
+    # 1) the editable deck: PowerPoint wraps the text itself (Korean by word, eaLnBrk=0)
+    CFG["hard_breaks"] = False
+    prs = make_prs(deck)
+    total = len(prs.slides)
+    pptx = os.path.join(outdir, stem + ".pptx")
+    prs.save(pptx)
+    print("pptx: %s (%d slides)" % (pptx, total))
+    md = os.path.join(outdir, stem + ".md")
+    export_md(deck, md)
+    print("md: %s" % md)
+    pngs = []
+    if make_pdf:
+        # 2) the same deck with our own line breaks, only as LibreOffice's PDF source
+        CFG["hard_breaks"] = True
+        src_dir = os.path.join(SCRATCH, "_pdfsrc", "%s_%d" % (deck.get("deck", "deck"), os.getpid()))
+        os.makedirs(src_dir, exist_ok=True)
+        src = os.path.join(src_dir, stem + ".pptx")
+        make_prs(deck).save(src)
+        CFG["hard_breaks"] = False
+        pdf = export_pdf(src, outdir)
+        shutil.rmtree(src_dir, ignore_errors=True)
+        pdir = preview_dir or os.path.join(SCRATCH, "preview", deck.get("deck", stem))
+        pngs = previews(pdf, pdir)
+        print("previews: %s (%d png + contact.png)" % (pdir, len(pngs)))
+    print("warnings: %d" % len(WARNINGS))
+    return pptx
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("content")
+    ap.add_argument("outdir")
+    ap.add_argument("--preview-dir")
+    ap.add_argument("--no-pdf", action="store_true", help="write pptx and md only")
+    a = ap.parse_args()
+    build(a.content, a.outdir, a.preview_dir, not a.no_pdf)
+
+
+if __name__ == "__main__":
+    main()
