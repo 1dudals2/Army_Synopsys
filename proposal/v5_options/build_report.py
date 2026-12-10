@@ -207,7 +207,7 @@ def option_card(o, used):
     rec = '<span class="rec">추천</span>' if o.get("recommended") else ""
     two = " two" if len(ims) > 1 else ""  # 그림 두 장 카드는 2열 화면에서 두 줄을 차지(옆 카드 빈칸 방지)
     return f'''<article class="opt{two}" id="opt-{e(o.get("id"))}">
-  {imgs}
+  <div class="ofigs n{len(ims)}">{imgs}</div>
   <div class="otext">
     <div class="ohead"><span class="oid">{e(o.get("id"))}</span><h3>{e(o.get("name"))}</h3>{rec}{stars(o.get("stars"))}</div>
     <p class="sum">{t(o.get("summary"))}</p>
@@ -443,12 +443,13 @@ def build():
     sections = []
     for c in cats:
         cards = "".join(option_card(o, used) for o in c.get("options") or [])
+        solo = " solo" if len(c.get("options") or []) == 2 else ""  # 2장뿐이면 2열 쌓기에 큰 빈칸이 생겨 한 줄에 한 장
         sections.append(f'''<section class="band cat" id="cat-{e(c.get("n"))}"><div class="wrap">
   <h2><span class="mk">{e(c.get("mark"))}</span>{e(c.get("name"))}</h2>
   <div class="np"><div><h4>지금은</h4><p>{t(c.get("now"))}</p></div><div><h4>문제는</h4><p>{t(c.get("problem"))}</p></div></div>
   {box_block(c, used)}
   {analysis_block(c)}
-  <div class="opts">{cards}</div>
+  <div class="opts{solo}">{cards}</div>
   {dropped_block(c)}
   {compare_block(c, used)}
   {questions_block(c)}
@@ -598,6 +599,17 @@ a.cref{{color:var(--am);font-weight:700;text-decoration:none;border-bottom:1px d
 .box.an li::marker{{color:var(--gold)}}
 .opts{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}}
 .opt.two{{grid-row:span 2}}
+.ofigs{{display:contents}}
+.opts.solo{{grid-template-columns:minmax(0,1fr)}}
+.opts.solo>.opt.two{{grid-row:auto}}
+.opts.solo .ofigs{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}}
+.opts.solo .ofigs.n1{{grid-template-columns:minmax(0,620px);justify-content:center}}
+.opts.solo .ofigs.n2{{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opts.solo .ofigs figure{{border-bottom:0;border-right:1px solid var(--line)}}
+.opts.solo .ofigs figure:last-child{{border-right:0}}
+.opts.solo .otext{{padding:18px 22px 22px}}
+.opts.solo .det{{columns:2;column-gap:36px}}
+.opts.solo .det li{{break-inside:avoid}}
 .opt{{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}}
 .opt figure{{margin:0;border-bottom:1px solid var(--line)}}
 .opt .frame{{position:relative;background:#EDEFEC;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}}
@@ -679,7 +691,7 @@ td.cp b{{color:var(--gold)}}
 .gm ul{{margin:0;padding-left:18px}}
 details.gd summary{{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--am)}}
 footer{{font-size:13px;color:var(--mut)}}
-@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts,.gpts{{grid-template-columns:1fr}}.opt.two{{grid-row:auto}}}}
+@media(max-width:900px){{.mrow{{grid-template-columns:1fr}}.opts,.facts,.gpts{{grid-template-columns:1fr}}.opt.two{{grid-row:auto}}.opts.solo .ofigs{{display:block}}.opts.solo .ofigs figure{{border-right:0;border-bottom:1px solid var(--line)}}.opts.solo .det{{columns:auto}}.opts.solo .otext{{padding:16px 18px 18px}}}}
 @media(max-width:600px){{.mopts{{grid-template-columns:repeat(2,minmax(0,1fr))}}.np,.pc,.gm{{grid-template-columns:1fr}}.vl li{{grid-template-columns:1fr}}.vcol{{flex-direction:row;align-items:center}}.vb{{justify-self:start}}table{{font-size:14px}}th,td{{padding:8px 6px}}table.combo,table.combo tbody,table.combo tr,table.combo td{{display:block;width:auto}}table.combo thead{{display:none}}table.combo tr{{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--panel)}}table.combo td{{border:0;padding:4px 0;min-width:0}}table.combo td.cn{{font-size:16px}}table.combo td[data-l]::before{{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mut);margin:4px 0 2px}}.box{{padding:12px 14px 14px}}.qs{{padding:14px 16px}}table.dec,table.dec tbody,table.dec tr,table.dec td{{display:block;width:auto}}table.dec thead{{display:none}}table.dec tr{{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;background:var(--panel)}}table.dec tr.gs td{{border-top:0}}table.dec td{{border:0;padding:2px 0}}table.dec td.dc,table.dec td.dq{{display:inline;width:auto;margin-right:6px}}table.dec td.db{{width:auto}}.left{{padding:12px 14px}}}}
 </style></head><body>
 <header class="top"><div class="wrap">
@@ -722,17 +734,35 @@ document.getElementById('lbx').addEventListener('click',()=>lb.close());
 lb.addEventListener('click',ev=>{{if(ev.target===lb)lb.close()}});
 }}
 // 옵션 카드 2열 쌓기: 카드마다 실제 높이만큼 줄을 차지해 키 큰 카드 옆에 빈 카드 공간이 생기지 않게 한다(1열이면 끔).
+// 차례대로 놓았을 때 두 열 끝이 크게 어긋나면, 앞쪽 몇 장은 왼쪽 열·나머지는 오른쪽 열로(읽는 차례 그대로) 가장 고르게 나눈다.
 (function(){{
   const GAP=22,UNIT=4,grids=Array.from(document.querySelectorAll('.opts'));let busy=false;
+  const span=h=>Math.max(1,Math.ceil(h/UNIT));
   function lay(){{
     busy=false;
     grids.forEach(g=>{{
       const on=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length>1;
       g.classList.toggle('mas',on);
-      for(const c of g.children){{
-        if(!on){{c.style.gridRow='';continue}}
-        c.style.gridRow='span '+Math.max(1,Math.ceil((c.getBoundingClientRect().height+GAP)/UNIT));
+      const cs=Array.from(g.children);
+      for(const c of cs){{c.style.gridColumn='';c.style.gridRow=''}}
+      if(!on)return;
+      const hs=cs.map(c=>c.getBoundingClientRect().height+GAP);
+      cs.forEach((c,i)=>{{c.style.gridRow='span '+span(hs[i])}});
+      const bot={{}};
+      for(const c of cs){{const r=c.getBoundingClientRect(),k=Math.round(r.left);bot[k]=Math.max(bot[k]||0,r.bottom)}}
+      const b=Object.values(bot),seq=b.length>1?Math.max(...b)-Math.min(...b):0;
+      let best=null;
+      for(let k=1;k<cs.length;k++){{
+        const a=hs.slice(0,k).reduce((x,y)=>x+y,0),z=hs.slice(k).reduce((x,y)=>x+y,0),dd=Math.abs(a-z);
+        if(!best||dd<best.d)best={{k:k,d:dd}};
       }}
+      if(!best||best.d>=seq-100)return;
+      let r1=1,r2=1;
+      cs.forEach((c,i)=>{{
+        const n=span(hs[i]);
+        if(i<best.k){{c.style.gridColumn='1';c.style.gridRow=r1+' / span '+n;r1+=n}}
+        else{{c.style.gridColumn='2';c.style.gridRow=r2+' / span '+n;r2+=n}}
+      }});
     }});
   }}
   function req(){{if(!busy){{busy=true;requestAnimationFrame(lay)}}}}
