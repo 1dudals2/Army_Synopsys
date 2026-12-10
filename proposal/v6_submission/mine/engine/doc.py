@@ -103,6 +103,7 @@ def esc(s):
 
 
 DOT_RE = re.compile(r"(?<=\S)([·ㆍ])(?=\S)")
+CODE_HYPHEN_RE = re.compile(r"(?<=[0-9A-Za-z])-(?=[0-9])")   # '2025-02', '670-1': never split at the hyphen
 HANGUL1 = re.compile(r"^[가-힣]$")
 # one-syllable words that belong to the word BEFORE them (보관 중, 칼라 등, 3년 뒤); others bind forward (금 테, 한 단계)
 BACK_SET = set("중등때뒤후전간뿐씩쯤번분개명곳줄")
@@ -146,6 +147,7 @@ def inline(s):
     s = glue(s)
     s = tie_units(s)
     s = DOT_RE.sub("\u2060\\1\u2060", s)          # word joiners: no break at '·' (emergency breaks still allowed)
+    s = CODE_HYPHEN_RE.sub("-\u2060", s)          # word joiner: no break inside codes like '2025-02'
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     return s.replace("\n", "<br>")
 
