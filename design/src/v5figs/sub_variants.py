@@ -100,6 +100,30 @@ def respace_row(words, size, weight):
     return F(fn)
 
 
+def retitle_with_pill(old, new, size, weight, center, gap):
+    """'제목 글 + 바로 뒤 꼬리표(rect + 가운데 글)' 묶음(svc3y fig_3S_how_swap 칸 제목)의 제목을 바꾸고,
+    새 제목 폭(Pretendard 실제 폭, cat4.tw)으로 묶음 전체를 가로 가운데 center에 다시 둔다. y와 꼬리표 폭은 그대로.
+    gap = 제목 끝과 꼬리표 사이 빈칸(원래 그림에서 실제로 보이는 간격에 맞춘다)."""
+    from cat4 import tw
+
+    def fn(svg):
+        pat = (r'<text x="([\d.]+)"([^>]*)>' + re.escape(old) + r'</text>'
+               r'<rect x="([\d.]+)"( y="[\d.]+" width="([\d.]+)"[^>]*)/>'
+               r'<text x="([\d.]+)"([^>]*)>([^<]+)</text>')
+        ms = list(re.finditer(pat, svg))
+        if len(ms) != 1:
+            raise SystemExit(f"제목+꼬리표 '{old}' 묶음이 {len(ms)}개")
+        m = ms[0]
+        hw, pw = tw(new, size, weight), float(m.group(5))
+        x0 = center - (hw + gap + pw) / 2
+        px = x0 + hw + gap
+        rep = (f'<text x="{x0:.1f}"{m.group(2)}>{new}</text>'
+               f'<rect x="{px:.1f}"{m.group(4)}/>'
+               f'<text x="{px + pw / 2:.1f}"{m.group(7)}>{m.group(8)}</text>')
+        return svg[:m.start()] + rep + svg[m.end():]
+    return F(fn)
+
+
 # ───────────────────────── 그림마다 바꿀 것 ─────────────────────────
 # (모듈, 바꿀 단계들). 글은 짧고 쉬운 우리말, 자리는 그대로.
 VARIANTS = {
@@ -158,10 +182,14 @@ VARIANTS = {
         T("2D는 행사·증서용", "행사·증서용"),
         two_lines("겉 핀은 2B", "정복에 다는 것은", "가슴 핀", 38),
     ]),
-    # ③ 근속 표시 바꾸는 법: 꼬리표 '결정' → '제안', '참고' → '비교'(같은 두 글자라 꼬리표 폭 그대로)
+    # ③ 근속 표시 바꾸는 법: 꼬리표 '결정' → '제안', '참고' → '비교'(같은 두 글자라 꼬리표 폭 그대로).
+    #   왼쪽 제목 '통합형'은 보고서 안의 옵션 이름이라 제출 덱에서는 뜻이 안 보인다 → 오른쪽 '띠 교체형'과 짝인
+    #   '정근장 교체형'(3년마다 정근장만 바꿈). 제목이 길어지므로 제목+꼬리표 묶음을 왼쪽 칸 가운데(389)에 다시 둔다
+    #   (간격 28 = 원래 두 칸 제목에서 보이는 간격). 덱 자르기 상자(y ≥ 97)에는 제목 줄이 들어가지 않는다.
     "3S_how_swap": ("svc3y", [
         T("결정", "제안"),
         T("참고", "비교"),
+        retitle_with_pill("통합형", "정근장 교체형", 32, 800, 389, 28),
     ]),
 }
 
