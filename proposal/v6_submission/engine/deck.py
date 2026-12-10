@@ -201,9 +201,9 @@ GLUE_FWD = set("미 그 이 저 약 총 각 매 새 옛 첫 양 한 두 세 네 
 # one-syllable words that belong to the PREVIOUS word (3군 중, 행사 때, 알 수, 전역 후 ...)
 GLUE_BACK = set("중 때 수 등 것 뒤 후 뿐 듯 간".split())
 _PUNCT_TAIL = re.compile(r"[\)\]'’”,.:;!?]+$")
-# a short quoted term ('군을 움직이는 핵심', '3년에 한 줄씩') stays on one line
+# a short quoted term ('3년에 한 줄씩', '육군 상징색') stays on one line
 _QUOTED = re.compile(r"'[^'\n]*'")
-QUOTE_GLUE_MAX = 12
+QUOTE_GLUE_MAX = 8                      # longer terms may wrap: a rigid chunk leaves ragged lines in narrow boxes
 
 
 def _glue_quoted(m):
