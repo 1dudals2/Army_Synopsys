@@ -29,7 +29,7 @@ from cat3new import jacket_view  # noqa: E402  (읽기만: 목 뒤 칼라 띠 �
 from cat1 import name_tag, ribbons, women_ribbon_tie  # noqa: E402  (읽기만: 1E 그림과 같은 이름표·약장·여군 리본 넥타이)
 from cat2 import PIN_D, WP_SPAN, wreath_pillar_mark  # noqa: E402  (읽기만: 2B 마크 = 잎 관 + 팔각 기둥)
 
-from base1 import sleeve_3s  # noqa: E402  (읽기만: 1_officer_vs_nco와 같은 3S 자리표시 띠 — svc3y를 못 읽을 때만)
+from base1 import sleeve_3s  # noqa: E402  (읽기만: base1의 옛 3S 자리표시 띠 — svc3y를 못 읽을 때만. 1_officer_vs_nco는 이제 svc3y를 씀)
 try:                                                   # ③ 담당의 3S 근속 수장(양 소매 덧그림)
     from svc3y import jacket_cuff_3s, defs_3y  # noqa: E402
     HAVE_SVC3Y = True
