@@ -1301,8 +1301,17 @@ def build_cover(prs, deck, sd, n, total):
                 [dict(runs=sruns, size=17, color=INK2, ratio=1.42)])
     hline(s, x, py, lw, RULE, 0.75)
     textbox(s, x, py + 0.18, 1.0, 0.3, [dict(runs=[("제안자", "medium")], size=12.5, color=MUTED, ratio=1.3)])
-    textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
-            [dict(runs=[(sd.get("proposer", "육군 일병 ○○○"), "bold")], size=15, color=INK, ratio=1.3)])
+    who = sd.get("proposer", "육군 일병 ○○○")
+    sn = sd.get("proposer_id")                   # e.g. '군번 26-...': same line if it fits, else one line below
+    one = [(who, "bold")] + ([("   " + sn, "medium")] if sn else [])
+    if sn and M.n_lines(one, 15, lw - 0.9) > 1:
+        textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
+                [dict(runs=[(who, "bold")], size=15, color=INK, ratio=1.3)])
+        textbox(s, x + 0.9, py + 0.47, lw - 0.9, 0.28,
+                [dict(runs=[(sn, "medium")], size=12.5, color=INK2, ratio=1.3)])
+    else:
+        textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
+                [dict(runs=one, size=15, color=INK, ratio=1.3, colors={"medium": INK2})])
     if lead_runs:
         lp, lh, ly = L["lead_pt"], L["lh"], L["ly"]
         rect(s, x, ly + 0.02, 0.04, lh - 0.04, fill=GOLD)
@@ -1414,8 +1423,9 @@ def lint_text(deck):
         print("LINT: deck: '제안 의미' appears %d times (C5: say it once where meanings first appear)" % k,
               file=sys.stderr)
     stem = deck.get("file_stem", "")
-    if not re.match(r"^부사관정복개선_[①②③④][^_]+_일병[^_]+$", stem):   # 일병○○○ or the real name
-        print("LINT: deck: file_stem %r does not follow 부사관정복개선_①정복디자인_일병○○○" % stem, file=sys.stderr)
+    if not re.match(r"^부사관정복개선아이디어공모전_[^_]+대대_일병[^_]+_[①②③④][^_]+_발표형$", stem):   # ○○○ or the real name
+        print("LINT: deck: file_stem %r does not follow 부사관정복개선아이디어공모전_○○대대_일병○○○_①정복디자인_발표형"
+              % stem, file=sys.stderr)
     for i, sd in enumerate(deck.get("slides", []), 1):
         texts = [sd.get(k, "") for k in ("title", "subtitle", "lead", "note")]
         for b in sd.get("blocks", []):
@@ -1481,7 +1491,7 @@ def export_md(deck, path):
         if sd.get("images"):
             L.append("")
         if sd.get("proposer"):
-            L += ["제안자: " + sd["proposer"], ""]
+            L += ["제안자: " + sd["proposer"] + ("  " + sd["proposer_id"] if sd.get("proposer_id") else ""), ""]
         if sd.get("note"):
             L += [sd["note"], ""]
     with open(path, "w", encoding="utf-8") as f:

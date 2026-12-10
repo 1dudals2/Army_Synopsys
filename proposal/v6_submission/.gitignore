@@ -3,3 +3,5 @@ __pycache__/
 # 중간 빌드 산출물(최종본만 git add -f로 올림)
 gemini/out/
 mine/out/
+# 실명·소속·군번이 들어간 제출본(공개 저장소라 올리지 않음)
+final/

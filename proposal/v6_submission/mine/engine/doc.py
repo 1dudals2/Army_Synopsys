@@ -396,6 +396,11 @@ class Builder:
             return ""
         return f'<div class="kicker">{inline(k)}</div>'
 
+    def sn_html(self):
+        """the proposer's service number (proposer_id, e.g. '군번 26-...'), set after the name on one line"""
+        sn = self.c.get("proposer_id")
+        return f'<span class="sn">{inline(sn)}</span>' if sn else ""
+
     def footer(self, n):
         return (f'<footer class="foot"><span class="fl">{inline(self.c.get("header", ""))}</span>'
                 f'<span class="fr">{n} / {self.n_pages}</span></footer>')
@@ -408,7 +413,7 @@ class Builder:
 
     def page_summary(self, p, n):
         parts = [f'<div class="runhead"><span class="rl">{inline(self.c.get("header", ""))}</span>'
-                 f'<span class="rr">{inline(self.c.get("proposer", ""))}</span></div>',
+                 f'<span class="rr">{inline(self.c.get("proposer", ""))}{self.sn_html()}</span></div>',
                  self.kicker_html(p),
                  f'<h1 class="title">{inline(p.get("title", ""))}</h1>']
         if p.get("opening"):
@@ -452,7 +457,7 @@ class Builder:
             parts.append(f'<blockquote class="blk quote"><p>{inline(q.get("text", ""))}</p>{by}</blockquote>')
         if p.get("closing"):
             parts.append(f'<div class="blk closing"><p>{inline(p["closing"])}</p>'
-                         f'<div class="sign">{inline(self.c.get("proposer", ""))}</div></div>')
+                         f'<div class="sign">{inline(self.c.get("proposer", ""))}{self.sn_html()}</div></div>')
         parts.append(self.note_html(p))
         return parts
 
@@ -603,7 +608,8 @@ def page_texts(p):
 
 # =========================================================================== markdown export
 def to_md(c):
-    L = [f"# {plain(c.get('header', ''))}", f"{plain(c.get('proposer', ''))}", ""]
+    who = " ".join(plain(c.get(k, "")) for k in ("proposer", "proposer_id") if c.get(k))
+    L = [f"# {plain(c.get('header', ''))}", who, ""]
     n = len(c.get("pages", []))
 
     def img_line(img):
@@ -672,7 +678,7 @@ def to_md(c):
         if q:
             L += [f"> {plain(q.get('text', ''))}", f"> — {plain(q.get('by', ''))}", ""]
         if p.get("closing"):
-            L += [plain(p["closing"]), f"{plain(c.get('proposer', ''))}", ""]
+            L += [plain(p["closing"]), who, ""]
         if p.get("note"):
             L += [plain(p["note"]), ""]
         L.append(f"(쪽 아래: {plain(c.get('header', ''))} · {i} / {n})")
@@ -721,6 +727,7 @@ p, .txt, td, li, .g-text, figcaption {{ text-wrap: pretty; }}
             font-size: 9.5pt; line-height: 1.3; padding-bottom: 2.4mm; border-bottom: 0.7pt solid {GREEN}; }}
 .runhead .rl {{ color: {GREEN}; font-weight: 600; letter-spacing: 0.005em; }}
 .runhead .rr {{ color: {INK}; font-weight: 500; }}
+.runhead .sn, .closing .sign .sn {{ margin-left: 2.4mm; color: {MUTED}; font-weight: 500; font-variant-numeric: tabular-nums; }}
 .runhead::after {{ content: ''; position: absolute; left: 0; bottom: -1.45pt; width: 16mm; height: 2.2pt; background: {GOLD}; }}
 .kicker {{ font-size: 9.5pt; line-height: 1.3; font-weight: 600; color: {GREEN}; letter-spacing: 0.02em; }}
 .k-summary .kicker {{ margin-top: 9mm; }}
