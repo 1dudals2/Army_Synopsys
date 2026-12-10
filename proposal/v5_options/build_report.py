@@ -371,7 +371,7 @@ def build():
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>부사관 정복 개선 옵션</title>
-<meta name="claude:search" content="육군 부사관 정복 디자인 공모전을 위한 토론용 개선 옵션 보고서. 정복 디자인, 상징 마크, 수장·계급 표시, 역사와 전통 네 부문마다 세 개에서 여섯 개의 옵션을 이미지, 장단점, 법령 검토, 추천도와 함께 비교한다. 먼저 확인한 사실과 결정할 질문, 추천 조합이 함께 있다. 시안집, 옵션 비교표, 디자인 브리핑 문서.">
+<meta name="claude:search" content="육군 부사관 정복 디자인 공모전을 위한 토론용 개선 옵션 보고서. 정복 디자인, 상징 마크, 수장·계급 표시, 역사와 전통 네 부문마다 세 개에서 네 개의 옵션을 이미지, 장단점, 법령 검토, 추천도와 함께 비교한다. 3년 단위 소매 근속 수장, 여군 정복 부착 규칙, 정복 표지 자리 지도, 육군 휘장의 뜻을 다룬다. 먼저 확인한 사실과 결정할 질문, 추천 조합이 함께 있다. 시안집, 옵션 비교표, 디자인 브리핑 문서.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE work: 제안자와 함께 고르는 결정용 브리핑, 차분하고 정확하게
