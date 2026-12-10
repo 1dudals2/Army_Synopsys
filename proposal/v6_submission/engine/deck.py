@@ -80,14 +80,17 @@ FOOT_RULE_Y = 6.98
 FOOT_TEXT_Y = 7.06
 BLOCK_GAP = 0.24
 
-# size ladders: index 0 = preferred, last = floor (body never < 14)
+# size ladders: index 1 = preferred, last = floor (body never < 14).
+# index 0 is a roomy step used only on text-only slides that would otherwise leave much
+# of the page empty (e.g. a 현재/문제/제안 slide without a picture).
 LADDER = {
-    "body": [16, 15, 14],
-    "card": [15, 14.5, 14],
-    "table": [15, 14.5, 14],
-    "quote": [22, 20, 18],
-    "goal_head": [17, 16, 15],
+    "body": [17, 16, 15, 14],
+    "card": [17, 15, 14.5, 14],
+    "table": [16, 15, 14.5, 14],
+    "quote": [24, 22, 20, 18],
+    "goal_head": [18, 17, 16, 15],
 }
+LV_ROOMY, LV_START, LV_FLOOR = 0, 1, 3
 TITLE_SIZES = [28, 26, 24]
 LEAD_SIZES = [19, 18]
 CAPTION_PT = 11.5
@@ -192,10 +195,55 @@ class Meter:
 M = Meter()
 
 
-def parse_inline(text, base="regular", strong="bold"):
-    """'**굵게**' -> [(text, weight)]"""
+NBSP = " "
+# one-syllable words that belong to the NEXT word (미 육군, 그 경험, 한 번, 안 맞다 ...)
+GLUE_FWD = set("미 그 이 저 약 총 각 매 새 옛 첫 양 한 두 세 네 안 못 및 전".split())
+# one-syllable words that belong to the PREVIOUS word (3군 중, 행사 때, 알 수, 전역 후 ...)
+GLUE_BACK = set("중 때 수 등 것 뒤 후 뿐 듯 간".split())
+_PUNCT_TAIL = re.compile(r"[\)\]'’”,.:;!?]+$")
+# a short quoted term ('군을 움직이는 핵심', '3년에 한 줄씩') stays on one line
+_QUOTED = re.compile(r"'[^'\n]*'")
+QUOTE_GLUE_MAX = 12
+
+
+def _glue_quoted(m):
+    q = m.group(0)
+    return q.replace(" ", NBSP) if len(q) - 2 <= QUOTE_GLUE_MAX else q
+
+
+def glue(text, quotes=True):
+    """Line-breaking hints, applied only to what is drawn (the JSON and the .md keep plain
+    spaces): a no-break space ties a one-syllable Korean word to its neighbour, and ties
+    the last two words of every paragraph so no word ever stands alone on the last line,
+    and (quotes=True) keeps a short quoted term ('3년에 한 줄씩') on one line.
+    Works the same in PowerPoint (which wraps the .pptx itself) and in our PDF line breaks."""
+    if not text:
+        return text
     out = []
-    for i, part in enumerate(re.split(r"\*\*", text or "")):
+    for line in text.split("\n"):
+        if quotes:
+            line = _QUOTED.sub(_glue_quoted, line)
+        toks = line.split(" ")
+        if len(toks) < 2:
+            out.append(line)
+            continue
+        seps = [" "] * (len(toks) - 1)
+        for i, t in enumerate(toks):
+            bare = t.replace("**", "")
+            if i < len(toks) - 1 and bare in GLUE_FWD:
+                seps[i] = NBSP
+            if i > 0 and _PUNCT_TAIL.sub("", bare) in GLUE_BACK:
+                seps[i - 1] = NBSP
+        if len(toks) >= 3 and len(toks[-1].replace("**", "")) <= 12:
+            seps[-1] = NBSP                      # no widow on the last line
+        out.append("".join(t + s for t, s in zip(toks, seps + [""])))
+    return "\n".join(out)
+
+
+def parse_inline(text, base="regular", strong="bold", quotes=True):
+    """'**굵게**' -> [(text, weight)] (with line-breaking glue, see glue())"""
+    out = []
+    for i, part in enumerate(re.split(r"\*\*", glue(text or "", quotes))):
         if part:
             out.append((part, strong if i % 2 else base))
     return out or [("", base)]
@@ -407,21 +455,28 @@ def _rgb(hexs):
 
 
 # --------------------------------------------------------------------------- images
-def resolve_image(key):
+SUB_SUFFIX = "_sub"     # submission variant of a figure: same drawing, internal codes removed
+
+
+def resolve_image(key, exact=False):
+    """IMG_DIR/<key>.png|jpg. A submission variant <key>_sub (same positions, no internal
+    codes such as 1A/2B/3S/W1) is preferred when it exists, unless exact=True."""
     if not key:
         return None
     if os.path.isabs(key) and os.path.exists(key):
         return key
-    for ext in ("", ".png", ".jpg", ".jpeg"):
-        p = os.path.join(IMG_DIR, key + ext)
-        if os.path.exists(p):
-            return p
+    names = [key] if (exact or key.endswith(SUB_SUFFIX)) else [key + SUB_SUFFIX, key]
+    for name in names:
+        for ext in ("", ".png", ".jpg", ".jpeg"):
+            p = os.path.join(IMG_DIR, name + ext)
+            if os.path.exists(p):
+                return p
     return None
 
 
 def image_info(img):
     """returns (path, aspect w/h after crop, crop tuple) or None"""
-    path = resolve_image(img.get("key"))
+    path = resolve_image(img.get("key"), exact=bool(img.get("exact")))
     if not path:
         warn("image not found: %s" % img.get("key"))
         return None
@@ -839,12 +894,12 @@ def stack_height(blocks, width, lvl):
 
 
 def fit_level(blocks, width, avail, where):
-    for lvl in range(3):
+    for lvl in range(LV_START, LV_FLOOR + 1):
         h = stack_height(blocks, width, lvl)
         if h <= avail:
             return lvl, h
     warn("%s: text needs %.2f in but has %.2f in at the 14 pt floor - cut words" % (where, h, avail))
-    return 2, h
+    return LV_FLOOR, h
 
 
 def draw_stack(slide, blocks, x, y, width, lvl):
@@ -899,7 +954,7 @@ def footer(slide, deck, n, total):
 
 def title_block(slide, sd, width=CW):
     """draws title, gold rule, lead; returns y where body may start"""
-    title = sd.get("title", "")
+    title = glue(sd.get("title", ""))
     for ts in TITLE_SIZES:
         n = M.n_lines([(title, "bold")], ts, width)
         if n <= 1 or ts == TITLE_SIZES[-1]:
@@ -979,7 +1034,9 @@ def _content_box(im, bg, tol=26):
 
 def cover_panel(slide, imgs, px, py, pw, ph):
     """Studio photos on a light, even backdrop -> one seamless full-height panel
-    (photos feathered into the backdrop colour). Returns False if not suitable."""
+    (photos feathered into the backdrop colour). Photos whose backdrop is not even
+    (a close-up that runs off the frame) become framed detail cards in a row along the
+    bottom of the panel, under the garments. Returns False if no photo is suitable."""
     if not imgs or any(im.get("caption") for im in imgs):
         return False
     loaded = []
@@ -992,18 +1049,34 @@ def cover_panel(slide, imgs, px, py, pw, ph):
         W, H = pil.size
         loaded.append(pil.crop((int(l * W), int(t * H), int(r * W), int(b * H))))
     edges = [_edge_color(p) for p in loaded]
-    if any(e is None for e in edges):
+
+    def light(e):
+        return e is not None and 185 <= 0.299 * e[0] + 0.587 * e[1] + 0.114 * e[2] <= 250
+
+    main = [i for i, e in enumerate(edges) if light(e)]
+    cards = [i for i in range(len(loaded)) if i not in main]
+    if not main or len(cards) > 2 or (cards and len(main) > 1):
         return False
-    lum = [0.299 * e[0] + 0.587 * e[1] + 0.114 * e[2] for e in edges]
-    if min(lum) < 185 or max(lum) > 250:
+    em = [edges[i] for i in main]
+    if max(max(abs(a[k] - b[k]) for k in range(3)) for a in em for b in em) > 20:
         return False
-    if max(max(abs(a[k] - b[k]) for k in range(3)) for a in edges for b in edges) > 20:
-        return False
+    cards_pil = [loaded[i] for i in cards]
+    loaded = [loaded[i] for i in main]
+    edges = em
     bg = tuple(int(round(sum(e[k] for e in edges) / len(edges))) for k in range(3))
     boxes = [_content_box(p, bg) for p in loaded]
     n = len(loaded)
     mx, my = 0.42, 0.62
     asps = [p.width / p.height for p in loaded]
+    # detail cards: one row at the bottom of the panel
+    card_gap, card_h, card_ws = 0.22, 0.0, []
+    if cards_pil:
+        casp = [c.width / c.height for c in cards_pil]
+        card_h = min(ph * 0.3, (pw - 2 * mx - card_gap * (len(casp) - 1)) / sum(casp))
+        card_ws = [a * card_h for a in casp]
+    ry0 = my
+    ry1 = (ph - my - card_h - 0.34) if cards_pil else (ph - my)
+
     # height h: total width = sum(asp*h) - overlaps, overlap lets backdrop margins share space
     def layout(h):
         ws = [a * h for a in asps]
@@ -1013,7 +1086,12 @@ def cover_panel(slide, imgs, px, py, pw, ph):
             left_margin = boxes[i + 1][0] * ws[i + 1]
             ov.append(max(0.0, right_margin + left_margin - 0.32))   # 0.32 in between garments
         return ws, ov, sum(ws) - sum(ov)
-    h = ph - 2 * my
+    top_f = min(bx[1] for bx in boxes)
+    bot_f = max(bx[3] for bx in boxes)
+    if cards_pil:   # little room: fit the garments themselves, the backdrop margin may spill over
+        h = min(ph - 0.3, (ry1 - ry0) / max(0.3, bot_f - top_f))
+    else:
+        h = ry1 - ry0
     while h > 1.0:
         ws, ov, tot = layout(h)
         if tot <= pw - 2 * mx:
@@ -1039,10 +1117,10 @@ def cover_panel(slide, imgs, px, py, pw, ph):
     bg = tuple(int(round(sum(r[k] for r in rings) / len(rings))) for k in range(3))
     canvas = Image.new("RGB", (int(round(pw * DPI)), int(round(ph * DPI))), bg)
     x = (pw - tot) / 2
-    # vertical: centre the union of garment boxes, not the photo frames
-    top = min(b[1] for b in boxes) * h
-    bot = max(b[3] for b in boxes) * h
-    y = (ph - (bot - top)) / 2 - top
+    # vertical: centre the union of garment boxes in the free band, not the photo frames
+    top = top_f * h
+    bot = bot_f * h
+    y = ry0 + ((ry1 - ry0) - (bot - top)) / 2 - top
     y = min(max(y, 0.15), ph - h - 0.15)
     for i, (p, w) in enumerate(zip(loaded, ws)):
         tw, th = int(round(w * DPI)), int(round(h * DPI))
@@ -1065,10 +1143,24 @@ def cover_panel(slide, imgs, px, py, pw, ph):
         canvas.paste(rp, (int(round(x * DPI)), int(round(y * DPI))), mask)
         if i < n - 1:
             x += w - ov[i]
+    if cards_pil:
+        border = max(2, int(0.05 * DPI))
+        cx = (pw - sum(card_ws) - card_gap * (len(card_ws) - 1)) / 2
+        cy = ph - my - card_h
+        d = ImageDraw.Draw(canvas)
+        for c, w in zip(cards_pil, card_ws):
+            X, Y = int(round(cx * DPI)), int(round(cy * DPI))
+            Wd, Hd = int(round(w * DPI)), int(round(card_h * DPI))
+            d.rectangle([X - border - 1, Y - border - 1, X + Wd + border, Y + Hd + border],
+                        fill=(255, 255, 255), outline=(214, 210, 206))
+            canvas.paste(c.resize((Wd, Hd), Image.LANCZOS), (X, Y))
+            cx += w + card_gap
     buf = io.BytesIO()
     canvas.save(buf, "JPEG", quality=93)
     buf.seek(0)
-    slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
+    pic = slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
+    pic._element.nvPicPr.cNvPr.set("descr", " · ".join(os.path.splitext(os.path.basename(
+        resolve_image(im.get("key")) or ""))[0] for im in imgs))
     return True
 
 
@@ -1099,7 +1191,7 @@ def build_cover(prs, deck, sd, n, total):
             [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "bold")],
                   size=18, color=GREEN, ratio=1.3, colors={"bold": GREEN})])
     y += 0.78
-    title = sd.get("title") or deck.get("title", "")
+    title = glue(sd.get("title") or deck.get("title", ""))
     sizes = (36, 34, 32)
     ts = next((z for z in sizes if M.n_lines([(title, "bold")], z, lw) <= 2), None)
     if ts is None:
@@ -1113,9 +1205,11 @@ def build_cover(prs, deck, sd, n, total):
     y += th + 0.2
     sub = sd.get("subtitle")
     if sub:
-        ns = M.n_lines([(sub, "regular")], 17, lw)
+        sruns = parse_inline(sub)
+        ns = M.n_lines(sruns, 17, lw)
         sh = ns * line_h(17, 1.42)
-        textbox(s, x, y, lw, sh + 0.05, [dict(runs=parse_inline(sub), size=17, color=INK2, ratio=1.42)])
+        textbox(s, x, y, balanced_width(sruns, 17, lw), sh + 0.05,
+                [dict(runs=sruns, size=17, color=INK2, ratio=1.42)])
         y += sh
     lead = sd.get("lead")
     # proposer line at the bottom
@@ -1125,8 +1219,11 @@ def build_cover(prs, deck, sd, n, total):
     textbox(s, x + 0.9, py + 0.15, lw - 0.9, 0.34,
             [dict(runs=[(sd.get("proposer", "육군 일병 ○○○"), "bold")], size=15, color=INK, ratio=1.3)])
     if lead:
-        runs = parse_inline(lead, "semibold", "bold")
         lw2 = lw - 0.3
+        runs = parse_inline(lead, "semibold", "bold")
+        loose = parse_inline(lead, "semibold", "bold", quotes=False)
+        if M.n_lines(runs, 19, lw2) > M.n_lines(loose, 19, lw2):
+            runs = loose                 # keeping a quoted term whole must not cost a line here
         nl = M.n_lines(runs, 19, lw2)
         lh = nl * line_h(19, 1.45)
         lw2 = balanced_width(runs, 19, lw2)
@@ -1162,7 +1259,17 @@ def build_content(prs, deck, sd, n, total):
 
     if layout == "text-only":
         lvl, h = fit_level(blocks, CW, avail, where)
-        draw_stack(s, blocks, MX, body_top, CW, lvl)
+        if lvl == LV_START and h < 0.7 * avail:
+            # sparse page: one size up, then sit the block a little lower so the
+            # empty band is not all at the bottom
+            h0 = stack_height(blocks, CW, LV_ROOMY)
+            if h0 <= 0.9 * avail:
+                lvl, h = LV_ROOMY, h0
+            spare = avail - h
+            dy = min(0.35, 0.3 * spare) if spare > 0.6 else 0.0
+        else:
+            dy = 0.0
+        draw_stack(s, blocks, MX, body_top + dy, CW, lvl)
 
     elif layout == "text-left":
         tw = CW * float(sd.get("text_ratio", 0.52))
