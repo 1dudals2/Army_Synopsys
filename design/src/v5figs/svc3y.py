@@ -468,7 +468,7 @@ def fig_3S_ladder():
 
 # ───────────────────────── 그림 3: 남군·여군·장교 소매 ─────────────────────────
 def fig_3S_sleeve_view():
-    from base1 import nco_1a          # 읽기만(결정한 1A 모습). base1이 이 모듈을 불러 쓰므로 함수 안에서 불러온다
+    from base1 import nco_1a, WINE    # 읽기만(결정한 1A 모습·넥타이 색). base1이 이 모듈을 불러 쓰므로 함수 안에서 불러온다
     from place5 import women_w1       # 읽기만(여군 W1 재단·가슴 뚜껑). place5도 이 모듈을 불러 쓴다
     defs = defs_3y()
     g = []
@@ -482,7 +482,8 @@ def fig_3S_sleeve_view():
         uid = f"sv{i}"
         at = (CX[i] - (500 - WIN[0]) * S, TOP)
         if i == 0:
-            d, b, J = jacket_view(uid, WIN, S, at, base=DEEP, cuff="mugung", strap_left=rank_o, strap_right=rank_o)
+            # 장교 넥타이도 와인색(1_officer_vs_nco와 같음, 법령 선택지 '흑색 또는 와인색'): 넥타이 색이 장교·부사관 차이로 읽히지 않게(4라운드 검토)
+            d, b, J = jacket_view(uid, WIN, S, at, base=DEEP, cuff="mugung", tie=WINE, strap_left=rank_o, strap_right=rank_o)
         else:                                            # 부사관: 결정한 1A(흑색 + 암록 위 칼라·견장대 + 금 계급장), 여군은 W1
             cd, cg = jacket_cuff_3s(uid, 15)
             kw, o1a = nco_1a(uid)
