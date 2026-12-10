@@ -16,6 +16,8 @@ options.json '상징 마크'의 검토된 본문·사양대로 다시 그림(202
      '행사·증서용'으로 바꿨다(4라운드 그림 맞춤 지시, 크기 50×55mm 그대로).
   2C 암록 바탕 + 금 줄 2개 색 코드. 정모 모테 칸을 빼고 흑색·흑녹 바탕 비교 판, 피하는 색 칩(공군·해병대).
      견장 슬라이드 칸은 1B 그림의 1단계 슬라이드 확대(cat1.closeup_slide)와 같은 모양(흑녹 견장대 끝 + 끼운 암록 슬라이드).
+     4라운드 최종 확인(2026-12-10): '안감 테이프' 칸을 '소매 근속 수장' 칸(③ 3S 띠 + 15년 정근장, 흑색 소매, svc3y 부품)으로
+     바꿈 — ① Q2에서 안감에는 암록을 쓰지 않기로 정했고, 2C 본문의 쓰는 자리(견장 슬라이드·3S 띠·약장 받침)와 맞춤.
   2D 네 책무 방패(가운데 = 2B 기둥). 칸 이름 대신 리본 글만. 오른쪽은 2×2 비교(20mm = 60px · 60mm = 180px), 열 아래 결론.
 2A 재킷: 지금 흑녹 #1E2823, 칼라·견장대는 바탕색(암록 칼라 없음). 2B 재킷: 1A(위). 이름표는 3E·4A 그림과 같은 자리(svc3e.TAG3),
 가슴 핀은 2A·2B 모두 오른쪽 가슴 뚜껑 가운데 P1(뚜껑 윗선과 단추 사이, 주머니 가운데 세로축 x 400), 지름 20mm(재킷 좌표 15px).
@@ -633,9 +635,8 @@ def slide_1b(cx, y_top, height):
 
 
 def fig_2C():
+    from svc3y import sleeve_close, band_3s   # 읽기만(③ 3S 띠 = 3S 그림과 같은 부품). svc3y가 cat2를 부르므로 함수 안에서 부름
     defs = gold_grad() + TWILL
-    defs += ('<linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">'
-             '<stop offset="0" stop-color="#2A2D33"/><stop offset=".5" stop-color="#1A1C20"/><stop offset="1" stop-color="#2C2F35"/></linearGradient>')
     g = []
     # ① 색 코드 견본(크게) + 글
     g.append(code_band(24, 30, 760, 132, rx=8))
@@ -663,20 +664,18 @@ def fig_2C():
     cl, cr = 300 + bw / 2, 440 + bw / 2
     g.append(f'<text y="{LY}" font-family="{SANS}" font-size="30" font-weight="800" fill="{INK}" text-anchor="middle">'
              f'<tspan x="{cl:.1f}">흑색 위</tspan><tspan x="{(cl + cr) / 2:.1f}" fill="{MUTED}">·</tspan><tspan x="{cr:.1f}">흑녹 위</tspan></text>')
-    # ④ 안감 테이프: 앞판 안쪽(겉감 안단 | 안감) 이음선을 따라. 안단 = 지금 흑녹 겉감
+    # ④ 소매 근속 수장(③ 3S): 흑색(1A) 소매 아랫부분 + 암록 띠(위아래 금 테 2mm · 물결 잎 줄기) + 가운데 15년 정근장.
+    #    4라운드 최종 확인: 예전 '안감 테이프' 칸(① Q2에서 안감에는 암록을 쓰지 않기로 정함)을 이 칸으로 바꿈. 자리·크기는
+    #    예전 칸과 같게(폭 236, 위 끝 = 비교 판 위 끝, 아래 끝 = FLOOR). 띠 아랫단은 소매 끝에서 7cm(sleeve_side 비율 그대로).
     lx, lw, lh = 646, 236, 380
-    ly = FLOOR - lh
-    g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="10" fill="url(#satin)"/>')
-    g.append(f'<path d="M{lx + 10},{ly} L{lx + 72},{ly} L{lx + 72},{ly + lh} L{lx + 10},{ly + lh} Q{lx},{ly + lh} {lx},{ly + lh - 10} '
-             f'L{lx},{ly + 10} Q{lx},{ly} {lx + 10},{ly} Z" fill="{DEEP}"/>')
-    g.append(f'<rect x="{lx}" y="{ly}" width="72" height="{lh}" fill="url(#twill)"/>')
-    g.append(code_band_v(lx + 72, ly, 30, lh, stripe=3.6, inset=4))
-    px0, px1, py0 = lx + 132, lx + 214, ly + 150          # 안주머니 입구 + 단추 고리
-    pk = "#858B92"                                         # 안주머니 선: 660px에서도 보이게 밝게(검토)
-    g.append(f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="9" rx="2" fill="#0F1012" stroke="{pk}" stroke-width="2.6"/>')
-    g.append(f'<path d="M{(px0 + px1) / 2 - 12},{py0 + 9} L{(px0 + px1) / 2 + 12},{py0 + 9} L{(px0 + px1) / 2},{py0 + 30} Z" fill="#1E2024" stroke="{pk}" stroke-width="2.6" stroke-linejoin="round"/>')
-    g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" rx="10" fill="none" stroke="#4A4F55" stroke-width="2"/>')
-    g.append(text(lx + lw / 2, LY, "안감 테이프", 30, 800, INK, "middle"))
+    k = lw / 200                                           # sleeve_side 폭 200 → 236
+    hs = lh / k - 5                                        # 소매 아래 곡선(+5)까지 높이가 lh가 되게
+    clip, body, _ = sleeve_close("c2s", lx, FLOOR - lh, k,
+                                 lambda yc, bh: (f'<rect x="-20" y="-10" width="240" height="{hs + 30:.1f}" fill="url(#twill)"/>'
+                                                 + band_3s(-10, 210, yc, bh, 15, cx=100)), base=BLACK, h=hs)
+    defs += clip
+    g.append(body)
+    g.append(text(lx + lw / 2, LY, "소매 근속 수장", 30, 800, INK, "middle"))
     # ⑤ 약장 받침(가슴 원단 = 지금 흑녹 위)
     pw, ph = 250, 250
     px, py = 1176 - pw, FLOOR - ph
