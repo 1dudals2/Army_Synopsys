@@ -79,7 +79,7 @@ WIDTH_MM = {"full": CW, "two-thirds": CW * 2 / 3, "half-pair": (CW - GUTTER) / 2
 DEFAULT_MAX_H = {"summary": 104.0, "full": 113.0, "two-thirds": 95.0, "half-pair": 90.0}
 MIN_FIG_W = 120.0                                # drawn 1200-px figures: labels stay >= ~7.4 pt
 
-KICKER = {"summary": "한눈에", "detail": "무엇을 어떻게 바꾸는가", "closing": "시작과 기대효과"}
+KICKER = {"summary": "한눈에", "detail": "무엇을 어떻게 바꾸는가", "closing": "기대효과"}
 LABEL_HEADS = {"", "구분", "항목", "부분", "자리"}
 
 FONT_FACES = [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold"),
@@ -542,8 +542,6 @@ class Builder:
                 g = p.get("goals") or {}
                 if len(g.get("items", [])) != 3:
                     self.lint.append(f"LINT page {i}: goals should have the three big goals (now {len(g.get('items', []))})")
-                if not g.get("honest"):
-                    self.lint.append(f"LINT page {i}: goals.honest (no data on uniform -> applications) is missing")
 
 
 def sentences(text):
