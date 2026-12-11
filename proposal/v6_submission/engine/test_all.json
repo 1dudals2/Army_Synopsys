@@ -16,7 +16,7 @@
     },
     {
       "kind": "content",
-      "stage": "현황·문제",
+      "stage": "현재 모습",
       "title": "현재 정복의 현황과 문제점",
       "lead": "부사관은 위관 장교와 '계급만 낮은 같은 옷'을 입고 있습니다.",
       "layout": "text-left",
@@ -97,7 +97,7 @@
     },
     {
       "kind": "content",
-      "stage": "현황·문제",
+      "stage": "현재 모습",
       "title": "현재의 문제점: 부사관의 경력이 정복에 안 보입니다",
       "layout": "text-only",
       "blocks": [

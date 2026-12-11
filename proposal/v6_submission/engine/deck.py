@@ -69,7 +69,7 @@ MX = 0.62                            # left/right margin
 CW = SW - 2 * MX                     # content width
 INK, INK2, MUTED, RULE = "1A1A1A", "5A5A5A", "8C8C8C", "D9D9D9"
 GREEN, GOLD, WHITE = "2A5034", "B8923A", "FFFFFF"
-LABEL_COLOR = {"현재": INK2, "문제": GOLD, "제안": GREEN}
+LABEL_COLOR = {"현재": INK2, "문제": GOLD, "아쉬운 점": GOLD, "제안": GREEN}
 
 FONT_NAME = {"regular": "Pretendard", "bold": "Pretendard", "serif": "Noto Serif KR",
              "semibold": "Pretendard SemiBold", "medium": "Pretendard Medium"}
@@ -941,7 +941,7 @@ def top_bar(slide, deck, stage):
     textbox(slide, MX + 0.46, TOPBAR_Y, 5.5, 0.3,
             [dict(runs=[(deck.get("category_no", "") + " ", "bold"), (deck.get("category", ""), "semibold")],
                   size=12.5, color=GREEN, ratio=1.25, colors={"bold": GOLD})], anchor="ctr")
-    stages = ["현황·문제", "개선 제안", "기대효과"]
+    stages = ["현재 모습", "개선 제안", "기대효과"]
     if not stage:
         return
     if stage not in stages:
