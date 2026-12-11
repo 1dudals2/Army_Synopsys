@@ -15,7 +15,7 @@
       "blocks": [
         {
           "type": "image",
-          "key": "photo_1A_male_deco",
+          "key": "photo_1A_male_plain",
           "caption": "남군 부사관 정복",
           "width": "half-pair",
           "crop": [
@@ -28,7 +28,7 @@
         },
         {
           "type": "image",
-          "key": "photo_W1_female_deco",
+          "key": "photo_W1_female_plain",
           "caption": "여군 부사관 정복",
           "width": "half-pair",
           "crop": [
@@ -58,7 +58,7 @@
       "blocks": [
         {
           "type": "image",
-          "key": "photo_1A_male_deco",
+          "key": "photo_1A_male_plain",
           "caption": "정복 상의 우측 윗주머니 덮개에 부사관 휘장을 패용한 모습입니다.",
           "width": "full",
           "crop": [
