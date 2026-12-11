@@ -15,7 +15,7 @@
       "blocks": [
         {
           "type": "image",
-          "key": "photo_1A_male_plain",
+          "key": "photo_1A_male_v2",
           "caption": "남군 부사관 정복",
           "width": "half-pair",
           "crop": [
@@ -28,7 +28,7 @@
         },
         {
           "type": "image",
-          "key": "photo_W1_female_plain",
+          "key": "photo_W1_female_v2",
           "caption": "여군 부사관 정복",
           "width": "half-pair",
           "crop": [
@@ -58,8 +58,8 @@
       "blocks": [
         {
           "type": "image",
-          "key": "photo_1A_male_plain",
-          "caption": "정복 상의 우측 윗주머니 덮개에 부사관 휘장을 패용한 모습입니다.",
+          "key": "photo_1A_male_v2",
+          "caption": "기존 명찰과 대통령 수장 자리는 유지하고 옆에 금색 부사관 휘장을 패용했습니다.",
           "width": "full",
           "crop": [
             0.12,
