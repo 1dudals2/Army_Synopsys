@@ -1,0 +1,16 @@
+# photo_W1_female_deco — 원본 photo_W1_female.jpg에 이름표·약장·자격 휘장을 더한 편집본
+도구: tools/openai_image.py (gpt-image-2, quality high, size 1024x1536, --ref photo_W1_female.jpg = 편집 모드, --via monorouter). 결과를 933x1400으로 줄여 JPEG 92로 저장.
+시도 3번(1~3). 채택: 1번(제미나이 비교 검토 BEST). 2번은 명찰에 가로선만, 약장 채도 높음. 3번은 명찰이 비어 있음.
+
+===== 채택 프롬프트(1번) =====
+Edit image 1, a ghost-mannequin product photo of a women's black military service dress uniform (jacket and slacks). Keep everything that is already there exactly as it is: the women's tailoring with fitted waist and princess seams, the slanted hip pockets, the deep black wool fabric, the dark army green upper collar and shoulder straps with thin gold edges, the small gold rank badges on the shoulder straps, the four plain domed gold front buttons, the two pointed chest pocket flaps with their gold buttons, the small round gold pin centred on the wearer's right chest flap (left side of the photo), the pale light-gray shirt, the wine-red necktie, exactly ONE dark green band on each sleeve with its single round medallion, the black slacks, the framing, lighting and light-gray backdrop.
+
+Add only these three small, restrained decorations, as a senior sergeant would wear on a dress uniform:
+1. Name plate: on the wearer's right chest (LEFT side of the photo), a small black rectangular name plate about 7 cm wide and 1.5 cm tall with a thin border, pinned horizontally just ABOVE the top edge of the chest pocket flap, centred over the flap. It carries a short line of tiny white characters that are far too small and blurred to read - no meaningful letters. It must not touch or cover the round gold pin on the flap.
+2. Ribbon bar: on the wearer's left chest (RIGHT side of the photo), a ribbon bar pinned just ABOVE the top edge of the chest pocket flap, centred over the flap: two rows of small rectangular service ribbons, 2 ribbons in the top row and 3 in the bottom row, each ribbon about 3.5 cm x 1 cm, with muted, calm colour stripes (dark red, navy, olive, ochre, white thin stripes), neat and flat.
+3. Qualification badge: directly above the ribbon bar, one small brushed-silver metal qualification badge about 5 cm wide - a simple pair of stylised wings with a small star in the centre, no text.
+Nothing else: no medals, no hanging decorations, no aiguillette or shoulder cord, no unit patch, no additional bands, stripes or badges anywhere.
+
+Keep it a real catalogue photo: ghost-mannequin technique (no person, no skin, no visible mannequin, no hanger, no shoes), crisp focus, visible fine fabric weave, realistic stitching, true-to-life colour, the uniform deep black (close to hex #15171A). The new pieces must look like real metal and fabric objects pinned to the cloth, with tiny natural shadows. No readable text, no numbers, no logos, no watermark.
+
+Always: gold buttons are plain domed metal buttons with a simple embossed rim only - no eagle, no national emblem, no crest. No readable text or numbers anywhere.

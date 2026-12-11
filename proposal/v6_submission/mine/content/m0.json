@@ -11,7 +11,7 @@
       "kind": "summary",
       "title": "부사관의 가치와 자긍심을 세우는 정복 개선안",
       "image": {
-        "key": "photo_1A_male",
+        "key": "photo_1A_male_deco",
         "caption": "제안하는 남군 부사관 정복입니다. 흑색 바탕에 암록 윗깃·견장대를 적용하고, 가슴에 부사관 휘장, 소매에 근속 수장을 부착합니다.",
         "crop": [
           0.04,
@@ -19,7 +19,7 @@
           0.96,
           0.82
         ],
-        "max_h_mm": 88
+        "max_h_mm": 125
       },
       "table": {
         "cols": [
@@ -77,7 +77,7 @@
         },
         {
           "type": "image",
-          "key": "photo_W1_female",
+          "key": "photo_W1_female_deco",
           "caption": "윗주머니 2개를 달고 남녀 같은 위치에 부사관 휘장과 근속 수장을 부착한 여군 부사관 정복입니다.",
           "width": "two-thirds",
           "max_h_mm": 70

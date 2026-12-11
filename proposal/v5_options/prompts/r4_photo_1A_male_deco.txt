@@ -1,0 +1,22 @@
+# photo_1A_male_deco — photo_1A_male.jpg에 이름표·약장·자격 휘장을 더한 편집본(중사·상사 수준), gpt-image-2 편집 모드, 1024x1536 → 933x1400 JPEG q92
+--ref proposal/v5_options/img/photo_1A_male.jpg 한 장. 채택: 1차 결과(제미나이 PASS).
+버린 시도: 2차(1차 결과에 이름표 흰 글자 추가) — 글자가 블러처럼 뭉개져 제미나이 FAIL, 무지 이름표인 1차를 채택.
+
+===== 채택 프롬프트 =====
+Edit image 1, a ghost-mannequin product photo of a black military service dress jacket. Keep everything that is already there exactly as it is: the jacket cut, black wool fabric, dark army green upper collar and shoulder straps with their thin gold edges and the small gold rank badges on the straps, the four plain gold front buttons and the pocket buttons (plain domed, no emblem), the small round gold pin on the left chest pocket flap of the photo, the pale light-gray shirt, the wine-red necktie, the single dark army green band with gold edges and vine embroidery and its one round medallion on each sleeve, the framing, camera angle, soft lighting and light-gray backdrop.
+
+Add only these three small items, in the restrained way a senior sergeant would wear them on a service dress jacket:
+1. Name tag: on the left side of the photo (wearer's right chest), centred just above the top edge of the upper pocket flap, one small horizontal black rectangular name plate (about 7 cm by 1.5 cm) with a thin white border and a tiny line of white characters that is too small to read (no meaningful letters). It sits above the flap and must not cover or touch the small round gold pin on the flap.
+2. Ribbon bars: on the right side of the photo (wearer's left chest), centred just above the top edge of the upper pocket flap, a neat small rack of service ribbons in two rows: two ribbons on the top row, three on the bottom row, each a small flat rectangle of fabric with simple muted stripes (dark red, navy, green, white, yellow), touching each other in tidy rows.
+3. Qualification badge: directly above that ribbon rack, centred, one small oxidised-silver metal qualification badge about 5 cm wide - a simple pair of spread wings with a small plain star in the middle, no letters.
+
+Nothing else: no medals hanging, no other badges, no unit patch, no shoulder cord or aiguillette, no extra stripes, no second sleeve band.
+
+Keep it a real catalogue photo: ghost-mannequin technique (no person, no skin, no visible mannequin, no hanger), crisp focus, visible fine fabric weave, realistic stitching and realistic metal and ribbon textures with small natural shadows, true-to-life colour, the jacket body deep black. No readable text, no lettering, no numbers, no logos, no watermark.
+
+===== 버린 2차 프롬프트 =====
+Edit image 1, a ghost-mannequin product photo of a black military service dress jacket. Keep every pixel of the image exactly as it is - the jacket, fabric, collar, shoulder straps and their badges, buttons, the round gold pin on the left pocket flap, the shirt and wine-red necktie, both sleeve bands and medallions, the silver wings badge and the ribbon bars on the right chest, the framing, lighting and backdrop.
+
+Make only one change: on the small black rectangular name plate on the left chest of the photo (above the left pocket flap), add a short line of tiny white engraved characters centred on the plate, about 4 cm long and only 6 mm tall, slightly soft so that they cannot be read - they should look like an engraved name at catalogue-photo distance, not legible letters or numbers. Keep the plate's size, position and thin white border unchanged.
+
+Nothing else changes. Keep it a real catalogue photo: no person, no visible mannequin, no hanger, no readable text, no logos, no watermark.
