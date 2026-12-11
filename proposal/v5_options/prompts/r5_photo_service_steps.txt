@@ -1,0 +1,79 @@
+# photo_service_steps: t0~t4 생성 프롬프트(gpt-image-2 편집, 참조 photo_medals / photo_3S_sleeve) + PIL 합성(compose.py)
+## t0
+Photorealistic studio close-up photograph in the same style, lighting and materials as the reference: the same dark green sleeve band with fine gold edge lines at top and bottom and gold embroidered leaves on a black wool sleeve. Change only the centre: there is NO metal medal at all. Instead, at the centre of the band, a small flat gold thread EMBROIDERED octagonal pillar (column) motif about half the height of the band, stitched directly into the green fabric. The leaves continue on both sides. No text, no numbers. Straight front view, sharp focus.
+
+## t1
+Photorealistic studio product photograph, same style, lighting, materials and dark black wool fabric background as the reference image. Use the medal design from the reference exactly: a round metal service medal with a raised gold octagonal pillar (column) in the center, an open wreath of small mugunghwa (hibiscus) leaves around it that is open at the top, and small five-petal mugunghwa flowers at the bottom of the wreath. No text, no numbers, no letters anywhere. Medals are the same size, evenly spaced in one straight horizontal row, centered, viewed straight from the front, soft even light, sharp focus.
+
+Show exactly THREE medals in a row. All three: polished SILVER outer rim, BLACK enamel background, silver pillar and silver leaf wreath. The ONLY difference between them is the number of small GOLD mugunghwa flowers at the bottom centre: left medal exactly 1 flower, middle medal exactly 2 flowers side by side, right medal exactly 3 flowers side by side.
+
+## t2
+Photorealistic studio product photograph, same style, lighting, materials and dark black wool fabric background as the reference image. Use the medal design from the reference exactly: a round metal service medal with a raised gold octagonal pillar (column) in the center, an open wreath of small mugunghwa (hibiscus) leaves around it that is open at the top, and small five-petal mugunghwa flowers at the bottom of the wreath. No text, no numbers, no letters anywhere. Medals are the same size, evenly spaced in one straight horizontal row, centered, viewed straight from the front, soft even light, sharp focus.
+
+Show exactly THREE medals in a row. All three: polished GOLD outer rim, BLACK enamel background, gold pillar and gold leaf wreath. The ONLY difference between them is the number of small gold mugunghwa flowers at the bottom centre: left medal exactly 1 flower, middle medal exactly 2 flowers side by side, right medal exactly 3 flowers side by side.
+
+## t3
+Photorealistic studio product photograph, same style, lighting, materials and dark black wool fabric background as the reference image. Use the medal design from the reference exactly: a round metal service medal with a raised gold octagonal pillar (column) in the center, an open wreath of small mugunghwa (hibiscus) leaves around it that is open at the top, and small five-petal mugunghwa flowers at the bottom of the wreath. No text, no numbers, no letters anywhere. Medals are the same size, evenly spaced in one straight horizontal row, centered, viewed straight from the front, soft even light, sharp focus.
+
+Show exactly THREE medals in a row. All three: polished GOLD outer rim, deep DARK GREEN enamel background, gold pillar and gold leaf wreath. The ONLY difference between them is the number of small gold mugunghwa flowers at the bottom centre: left medal exactly 1 flower, middle medal exactly 2 flowers side by side, right medal exactly 3 flowers side by side.
+
+## t4
+Photorealistic studio product photograph, same style, lighting, materials and dark black wool fabric background as the reference image. Use the medal design from the reference exactly: a round metal service medal with a raised gold octagonal pillar (column) in the center, an open wreath of small mugunghwa (hibiscus) leaves around it that is open at the top, and small five-petal mugunghwa flowers at the bottom of the wreath. No text, no numbers, no letters anywhere. Medals are the same size, evenly spaced in one straight horizontal row, centered, viewed straight from the front, soft even light, sharp focus.
+
+Show exactly ONE medal, centered, slightly larger: polished GOLD rim, deep DARK GREEN enamel background, gold pillar and gold leaf wreath, exactly 3 small gold mugunghwa flowers side by side at the bottom, and an ADDITIONAL second outer gold ring with a fine beaded edge surrounding the whole medal, making it look complete and most prestigious.
+
+## compose.py
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import numpy as np
+F='/root/.fonts/'
+def font(w,s): return ImageFont.truetype(F+f'Pretendard-{w}.otf',s)
+def medals(t):
+    im=Image.open(t+'.png').convert('RGB'); a=np.asarray(im.convert('L')).astype(int); m=a>70
+    cols=np.where(m.sum(0)>8)[0]; groups=[];s=p=cols[0]
+    for c in cols[1:]:
+        if c-p>20: groups.append((s,p)); s=c
+        p=c
+    groups.append((s,p)); out=[]
+    for x0,x1 in groups:
+        rows=np.where(m[:,x0:x1+1].sum(1)>4)[0]; y0,y1=rows.min(),rows.max()
+        cx,cy=(x0+x1)/2,(y0+y1)/2; r=max(x1-x0,y1-y0)/2+6
+        box=(int(cx-r),int(cy-r),int(cx+r),int(cy+r)); out.append(im.crop(box))
+    return out
+def paste_round(canvas,img,cx,cy,d):
+    img=img.resize((d,d),Image.LANCZOS)
+    mask=Image.new('L',(d*4,d*4),0); ImageDraw.Draw(mask).ellipse((6,6,d*4-6,d*4-6),fill=255)
+    mask=mask.resize((d,d),Image.LANCZOS)
+    canvas.paste(img,(int(cx-d/2),int(cy-d/2)),mask)
+BG=(20,21,20); IV=(240,236,226); MU=(170,166,156); GOLD=(201,161,62)
+W,H=3600,2090
+cv=Image.new('RGB',(W,H),BG); dr=ImageDraw.Draw(cv)
+LX=60; C0=760; CW=520; RH=500; TOP=60
+# row 0: 1~2년 band
+band=Image.open('t0.png').convert('RGB').crop((150,372,1390,618))
+bw=CW*3-40; bh=int(band.height*bw/band.width)
+cv.paste(band.resize((bw,bh),Image.LANCZOS),(C0+20,TOP+(RH-110-bh)//2+20))
+tiers=[('1~2년','정근장 없이 기둥 자수',None,['']),
+       ('1단계','은색 테 · 흑색 바탕','t1',['3년','6년','9년']),
+       ('2단계','금색 테 · 흑색 바탕','t2',['12년','15년','18년']),
+       ('3단계','금색 테 · 암록 바탕','t3',['21년','24년','27년'])]
+for i,(h,sub,t,yrs) in enumerate(tiers):
+    y=TOP+i*RH
+    dr.text((LX,y+RH//2-95),h,font=font('Bold',78),fill=IV)
+    dr.text((LX,y+RH//2+5),sub,font=font('Medium',50),fill=MU)
+    if t:
+        for j,md in enumerate(medals(t)):
+            cx=C0+CW*j+CW//2; paste_round(cv,md,cx,y+200,360)
+            tw=dr.textlength(yrs[j],font=font('Bold',62)); dr.text((cx-tw/2,y+398),yrs[j],font=font('Bold',62),fill=IV)
+    else:
+        txt='1~2년'; tw=dr.textlength(txt,font=font('Bold',62))
+    if i<3: dr.line((LX,y+RH,C0+CW*3,y+RH),fill=(55,57,55),width=3)
+# 송이 수 머리글
+# 30년
+x30=C0+CW*3+60; cx=x30+(W-60-x30)//2
+dr.line((x30-30,TOP+40,x30-30,H-80),fill=(55,57,55),width=3)
+paste_round(cv,medals('t4')[0],cx,TOP+RH*2+40,640)
+for k,(s,f,c) in enumerate([('30년','Bold',IV),('바깥 금색 테를 더해 완성','Medium',MU)]):
+    fs=font(f,90 if k==0 else 50); tw=dr.textlength(s,font=fs)
+    dr.text((cx-tw/2,TOP+RH*2+400+k*120),s,font=fs,fill=c)
+
+cv.save('progression.png'); cv.resize((1800,1120),Image.LANCZOS).save('progression_small.png')
