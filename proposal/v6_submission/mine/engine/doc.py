@@ -418,6 +418,8 @@ class Builder:
                  f'<h1 class="title">{inline(p.get("title", ""))}</h1>']
         if p.get("opening"):
             parts.append(f'<p class="opening">{inline(p["opening"])}</p>')
+        if p.get("blocks"):
+            parts.append(self.blocks_html(p["blocks"], n))
         if p.get("image"):
             parts.append(f'<div class="sum-fig">{self.image_html(p["image"], n, "full", summary=True)}</div>')
         if p.get("table"):
