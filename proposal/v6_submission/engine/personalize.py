@@ -23,14 +23,16 @@ ROOT = os.path.dirname(HERE)                       # proposal/v6_submission
 SETS = {
     "g": [os.path.join(ROOT, "gemini", "content", "c%d.json" % i) for i in range(1, 5)],
     "m": [os.path.join(ROOT, "mine", "content", "m%d.json" % i) for i in range(1, 5)],
+    "t": [os.path.join(ROOT, "mine", "content", "m0.json")],      # 종합안 (one file for the whole proposal)
 }
-ENGINE = {"g": os.path.join(HERE, "deck.py"), "m": os.path.join(ROOT, "mine", "engine", "doc.py")}
+ENGINE = {"g": os.path.join(HERE, "deck.py"), "m": os.path.join(ROOT, "mine", "engine", "doc.py"),
+          "t": os.path.join(ROOT, "mine", "engine", "doc.py")}
 
 
 def fill(text, me):
     who = "%s %s %s" % (me["unit"], me["rank"], me["name"])
     pairs = [
-        ("_○○대대_일병○○○_", "_%s_%s%s_" % (me["unit_short"], me["rank"], me["name"])),   # file name
+        ("_○○대대_일병○○○", "_%s_%s%s" % (me["unit_short"], me["rank"], me["name"])),     # file name
         ("육군 일병 ○○○입니다", "%s %s %s입니다" % (me["unit_short"], me["rank"], me["name"])),  # spoken opening: short form
         ("육군 일병 ○○○", who),                                                         # cover, header, footer, signature
         ("군번 ○○-○○○○○○○○", "군번 " + me["sn"]),
@@ -49,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("me")
     ap.add_argument("outdir")
-    ap.add_argument("--only", choices=["g", "m"])
+    ap.add_argument("--only", choices=["g", "m", "t"])
     ap.add_argument("--no-build", action="store_true")
     a = ap.parse_args()
     me = json.load(open(a.me, encoding="utf-8"))
