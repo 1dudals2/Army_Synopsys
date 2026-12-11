@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>부사관정복개선아이디어공모전_○○대대_일병○○○</title><style>@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Medium.otf') format('opentype');font-weight:500;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-SemiBold.otf') format('opentype');font-weight:600;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Bold.otf') format('opentype');font-weight:700;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-ExtraBold.otf') format('opentype');font-weight:800;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Black.otf') format('opentype');font-weight:900;font-style:normal;font-display:block;}
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  font-family: 'PD', 'Pretendard', sans-serif; color: #1B1F1C; background: #fff;
+  font-size: 11pt; line-height: 1.62; letter-spacing: -0.003em;
+  word-break: keep-all; overflow-wrap: anywhere; line-break: strict; hyphens: none;
+  font-kerning: normal; text-rendering: geometricPrecision;
+}
+@media screen {
+  body { background: #E4E6E4; padding: 8mm 0; }
+  .page { margin: 0 auto 8mm; outline: 0.3mm solid #C9CDCA; }
+}
+strong { font-weight: 700; }
+p, .txt, td, li, .g-text, figcaption { text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- page box */
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff;
+         break-after: page; page-break-after: always; }
+.page:last-child { break-after: auto; page-break-after: auto; }
+.body { position: absolute; top: 15.0mm; left: 15.0mm; right: 15.0mm; bottom: 18.0mm;
+         display: flex; flex-direction: column; }
+.body > * { flex-shrink: 0; }
+.spacer { flex: 1 0 3mm; }
+.foot { position: absolute; left: 15.0mm; right: 15.0mm; bottom: 9mm;
+         display: flex; justify-content: space-between; align-items: baseline;
+         font-size: 8pt; line-height: 1.3; color: #6B716D; border-top: 0.4pt solid #D5D9D6; padding-top: 1.8mm; }
+.foot .fr { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- headings */
+.runhead { position: relative; display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 9.5pt; line-height: 1.3; padding-bottom: 2.4mm; border-bottom: 0.7pt solid #2A5034; }
+.runhead .rl { color: #2A5034; font-weight: 600; letter-spacing: 0.005em; }
+.runhead .rr { color: #1B1F1C; font-weight: 500; }
+.runhead .sn, .closing .sign .sn { margin-left: 2.4mm; color: #6B716D; font-weight: 500; font-variant-numeric: tabular-nums; }
+.runhead::after { content: ''; position: absolute; left: 0; bottom: -1.45pt; width: 16mm; height: 2.2pt; background: #B8923A; }
+.kicker { font-size: 9.5pt; line-height: 1.3; font-weight: 600; color: #2A5034; letter-spacing: 0.02em; }
+.k-summary .kicker { margin-top: 9mm; }
+.title { font-weight: 700; color: #1B1F1C; letter-spacing: -0.022em; text-wrap: balance; }
+.k-summary .title { font-size: 21pt; line-height: 1.32; margin-top: 2mm; }
+.k-detail .title, .k-closing .title { font-size: 19.5pt; line-height: 1.32; margin-top: 1.6mm; }
+.title-rule { height: 0; border-top: 0.5pt solid #D5D9D6; margin-top: 3.6mm; }
+.opening { font-size: 11.5pt; line-height: 1.72; margin-top: 4.5mm; }
+.lead { font-size: 11pt; line-height: 1.68; margin-top: 4mm; }
+h3.sub { font-size: 12pt; line-height: 1.35; font-weight: 700; color: #1B1F1C; margin-bottom: 2mm; letter-spacing: -0.01em; }
+
+/* ---------------------------------------------------------------- blocks */
+.blk { margin-top: 5mm; }
+.para p + p { margin-top: 2mm; }
+.bullets ul { list-style: none; }
+.bullets li { position: relative; padding-left: 4.6mm; }
+.bullets li + li { margin-top: 1.2mm; }
+.bullets li::before { content: ''; position: absolute; left: 0.6mm; top: 0.68em; width: 1.5mm; height: 1.5mm; background: #2A5034; }
+
+.item + .item { margin-top: 3.2mm; border-top: 0.5pt solid #D5D9D6; padding-top: 3.2mm; }
+.item-head { font-size: 12pt; line-height: 1.35; font-weight: 700; margin-bottom: 1.8mm; letter-spacing: -0.01em; }
+.item-text { margin-bottom: 1mm; }
+.item-grid { display: grid; grid-template-columns: 11mm 1fr; column-gap: 2.5mm; row-gap: 1.1mm; align-items: baseline; }
+.item-grid .lab { font-size: 9.5pt; line-height: 1.4; font-weight: 600; letter-spacing: 0.02em; }
+.item-grid .lab.now { color: #6B716D; }
+.item-grid .lab.prop { color: #2A5034; }
+.item-grid .lab.why { color: #6B716D; }
+.item-grid .txt { font-size: 11pt; line-height: 1.6; }
+.item-grid .txt.prop { color: #2A5034; font-weight: 600; }
+.item-grid .txt.why { color: #6B716D; font-size: 10.5pt; }
+
+/* ---------------------------------------------------------------- figures */
+.fig { display: flex; flex-direction: column; align-items: center; margin: 0 auto; }
+.imgwrap { position: relative; overflow: hidden; }
+.imgwrap img { display: block; object-fit: contain; }
+.imgwrap.missing { display: flex; align-items: center; justify-content: center; background: #F3F4F2; color: #6B716D; font-size: 9pt; }
+figcaption { font-size: 9.5pt; line-height: 1.45; color: #6B716D; margin-top: 2mm; text-align: center; }
+.pair { display: flex; justify-content: space-between; gap: 5.0mm; }
+.sum-fig { margin-top: 6mm; }
+
+/* ---------------------------------------------------------------- tables */
+.tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10.5pt; line-height: 1.48; }
+.tbl th { background: #2A5034; color: #fff; font-weight: 600; font-size: 10pt; text-align: left;
+           padding: 1.7mm 3mm 1.6mm; line-height: 1.35; letter-spacing: 0.01em; }
+.tbl td { padding: 2.1mm 3mm 2.2mm; vertical-align: top; border-bottom: 0.5pt solid #D5D9D6; }
+.tbl tbody tr:nth-child(even) td { background: #F3F4F2; }
+.tbl td.rowhead { font-weight: 600; }
+.tbl td.emph { color: #2A5034; font-weight: 600; }
+.sum-tbl { margin-top: 6.5mm; }
+
+/* ---------------------------------------------------------------- summary bits */
+.goal { margin-top: 4.5mm; background: #F3F4F2; border-left: 0.9mm solid #2A5034;
+         padding: 2.8mm 4.5mm 2.9mm; font-size: 10.5pt; line-height: 1.55; font-weight: 500; }
+
+/* ---------------------------------------------------------------- closing bits */
+.goals .g-grid { border-top: 0.7pt solid #2A5034; }
+.goals .g-row { display: grid; grid-template-columns: 50mm 1fr; column-gap: 4mm; align-items: baseline;
+                 padding: 1.9mm 0 2mm; border-bottom: 0.5pt solid #D5D9D6; }
+.goals .g-head { font-size: 10.5pt; line-height: 1.5; font-weight: 700; color: #2A5034; }
+.goals .g-text { font-size: 11pt; line-height: 1.6; }
+.goals .honest { margin-top: 1.8mm; font-size: 10pt; line-height: 1.55; color: #6B716D; }
+.quote { border-left: 2pt solid #B8923A; padding: 0.4mm 0 0.6mm 5mm; margin-top: 6mm; }
+.quote p { font-size: 12.5pt; line-height: 1.5; font-weight: 600; letter-spacing: -0.012em; }
+.quote .q-by { margin-top: 1.4mm; font-size: 9.5pt; line-height: 1.4; color: #6B716D; }
+.closing { margin-top: 5mm; }
+.closing p { font-size: 11.5pt; line-height: 1.75; }
+.closing .sign { margin-top: 1mm; text-align: right; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- footnote */
+.note { position: relative; font-size: 8pt; line-height: 1.5; color: #6B716D; padding-top: 2.4mm; }
+.note::before { content: ''; position: absolute; left: 0; top: 0; width: 28mm; border-top: 0.5pt solid #6B716D; }
+</style></head><body><section class="page k-summary" data-n="1"><div class="body"><div class="runhead"><span class="rl">부사관 정복 개선 아이디어 · 종합안</span><span class="rr">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></span></div><h1 class="title">부사관의 가치와 자긍심을 세우는 정복 개선안</h1><div class="sum-fig"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_1A_male" data-photo="1" style="width:69.17mm;height:88.00mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_1A_male.jpg" alt="제안하는 남군 부사관 정복입니다. 흑색 바탕에 암록 윗깃·견장대를 적용하고, 가슴에 부사관 휘장, 소매에 근속 수장을 부착합니다." style="position:absolute;width:108.6957%;height:128.2051%;left:-4.3478%;top:-5.1282%;"></div><figcaption style="max-width:120.00mm">제안하는 남군 부사관 정복입니다. 흑색 바탕에 암록 윗깃⁠·⁠견장대를 적용하고, 가슴에 부사관 휘장, 소매에 근속 수장을 부착합니다.</figcaption></figure></div><div class="sum-tbl"><table class="tbl summary-tbl"><colgroup><col style="width:31.915%"><col style="width:33.626%"><col style="width:34.459%"></colgroup><thead><tr><th>현재</th><th>아쉬운 점</th><th>제안</th></tr></thead><tbody><tr><td>위관 장교와 같은 흑녹색 정복,<br>계급장만 다름</td><td>가까이서 계급장을 보기 전에는<br>부사관임이 잘 드러나지 않음</td><td class="emph">부사관 정복을 흑색 바탕으로 변경,<br>암록 윗깃⁠·⁠견장대(금 테 3mm)</td></tr><tr><td>1996년 모표 통일 이후<br>정복에 부사관 고유 휘장이 없음</td><td>하사부터 원사까지 함께 패용할<br>공통 상징이 드러나지 않음</td><td class="emph">상의 우측 윗주머니 가운데<br>20mm 금색 부사관 휘장 패용</td></tr><tr><td>소매에 금 수장 1줄 부착,<br>2017년 육군 정근장 제외</td><td>1962년 이래 정근장 전통과<br>쌓인 연륜이 잘 드러나지 않음</td><td class="emph">암록 근속 수장 부착,<br>3년마다 정근장 교체⁠·⁠수여 의식</td></tr></tbody></table></div><div class="goal">정복만 보아도 장교와 차별화되도록 합니다. 정체성과 역사⁠·⁠자부심이 살아나 더 많은 인재가 지원하게 하는 것이 목표입니다.</div><div class="spacer"></div><div class="note">※ 근거: 부대관리훈령 제16조 제5호(중추적 역할), 군인복제령 별도 2⁠·⁠별도 4(흑녹색 정복, 수장 1줄), 1996년 모표 개정, 군인복제 1962. 4. 27. 제정⁠·⁠군인복제령 2017. 9. 29. 개정.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · 종합안</span><span class="fr">1 / 5</span></footer></section><section class="page k-detail" data-n="2"><div class="body"><div class="kicker">무엇을 어떻게 바꾸는가</div><h1 class="title">흑색⁠·⁠암록 정복과 10년 착용에 맞춘 제작 기준</h1><div class="title-rule"></div><p class="lead">기본 형태와 단추⁠·⁠계급장 위치는 유지하고 배색과 재단, 보관 기준을 개선합니다.</p><div class="blk item"><div class="item-head">흑색 바탕과 암록 윗깃⁠·⁠견장대</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">흑녹색 바탕만으로는 부사관 고유의 위상이 잘 드러나지 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">정복 바탕을 흑색으로 바꾸고 윗깃⁠·⁠견장대에 육군 상징색인 암록과 무광 금 테 3mm를 적용합니다. 정모 윗부분도 흑색으로 맞추고 넥타이는 와인색을 기본으로 합니다.</div><div class="lab why">왜</div><div class="txt why">2009년 정부 용역 설문에서 육군 남군 정복 색상 개선 요구는 32.4%로 3군 가운데 가장 높았습니다.</div></div></div><div class="blk item"><div class="item-head">여군 상의 윗주머니와 남녀 같은 패용 기준</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">휘장⁠·⁠약장⁠·⁠이름표 패용 기준이 남군 윗주머니여서 주머니 없는 여군 상의에 맞추기 어렵습니다.</div><div class="lab prop">제안</div><div class="txt prop">여군 상의를 체형에 맞춰 재단하되 윗주머니 2개를 달아 남녀 같은 기준으로 패용합니다. 바지를 기본으로 두되 치마⁠·⁠높은 굽 구두는 개인이 선택합니다.</div><div class="lab why">왜</div><div class="txt why">남녀 부사관 모두가 같은 기준으로 복장을 갖추는 일이 성평등의 밑바탕입니다. 그래야 성별과 상관없이 똑같은 명예와 자긍심을 드러낼 수 있습니다.</div></div></div><div class="blk item"><div class="item-head">10년 착용을 돕는 제작과 보관</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">진급⁠·⁠행사 때만 입어 한 벌을 약 10년 쓰므로, 체형이 바뀌면 맞지 않거나 보관 중 옷이 상하기 쉽습니다.</div><div class="lab prop">제안</div><div class="txt prop">허리 조절 장치(±2.5cm)와 솔기 여유분 2cm, 구김이 적은 모 혼방 원단을 적용합니다. 통풍 보관 주머니와 어깨가 넓은 옷걸이도 지급합니다.</div><div class="lab why">왜</div><div class="txt why">정복은 입을 일이 많지 않아 보관만 잘하면 오래 쓸 수 있습니다. 체중이나 체형이 조금 바뀌더라도 조절해 입을 수 있게 만들려는 것입니다.</div></div></div><div class="blk figblk"><figure class="fig" style="width:120.00mm"><div class="imgwrap" data-key="photo_W1_female" data-photo="1" style="width:46.65mm;height:70.00mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_W1_female.jpg" alt="윗주머니 2개를 달고 남녀 같은 위치에 부사관 휘장과 근속 수장을 부착한 여군 부사관 정복입니다." style="position:absolute;width:100.0000%;height:100.0000%;left:-0.0000%;top:-0.0000%;"></div><figcaption style="max-width:120.00mm">윗주머니 2개를 달고 남녀 같은 위치에 부사관 휘장과 근속 수장을 부착한 여군 부사관 정복입니다.</figcaption></figure></div><div class="spacer"></div><div class="note">※ 근거: 군인복제령 별도 2(흑녹색, 넥타이), 육군 누리집 '육군 상징색'(암록), 2009년 군복 정부 용역(색상 개선 요구 32.4%, 표준 치수⁠·⁠원단 여유분), 육군 휘장 패용 규정(1979⁠·⁠2017), 미 육군 지침 2025-⁠18⁠·⁠2025-⁠02.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · 종합안</span><span class="fr">2 / 5</span></footer></section><section class="page k-detail" data-n="3"><div class="body"><div class="kicker">무엇을 어떻게 바꾸는가</div><h1 class="title">무궁화 잎 화환과 팔각 기둥의 부사관 휘장</h1><div class="title-rule"></div><p class="lead">1996년 모표 통일의 취지는 그대로 지킵니다. 하사부터 원사까지 가슴에 함께 패용하는 부사관 고유 휘장을 제정합니다.</p><div class="blk figblk"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_medals" data-photo="1" style="width:149.87mm;height:68.00mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_medals.jpg" alt="아랫줄의 금색 휘장이 상의 우측 윗주머니에 패용하는 20mm 부사관 휘장입니다. 윗줄은 같은 팔각 기둥을 새긴 3·12·21·30년 소매 정근장입니다." style="position:absolute;width:106.3830%;height:156.2500%;left:-3.1915%;top:-34.3750%;"></div><figcaption style="max-width:149.87mm">아랫줄의 금색 휘장이 상의 우측 윗주머니에 패용하는 20mm 부사관 휘장입니다. 윗줄은 같은 팔각 기둥을 새긴 3⁠·⁠12⁠·⁠21⁠·⁠30년 소매 정근장입니다.</figcaption></figure></div><div class="blk item"><div class="item-head">상의 우측 윗주머니 가운데 패용</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">1996년 모표 통일 이후 정복에 부사관 고유 휘장이 없습니다. 이름표 위는 대통령표창 수장 자리여서 전용 위치가 필요합니다.</div><div class="lab prop">제안</div><div class="txt prop">부사관 휘장은 상의 우측 윗주머니 가운데, 윗선과 단추 사이에 남녀 같은 기준으로 패용합니다. 윗주머니가 없는 셔츠 등은 이름표 밑선에서 13mm 아래에 패용합니다.</div><div class="lab why">왜</div><div class="txt why">기존 휘장⁠·⁠약장⁠·⁠이름표 패용 기준을 그대로 유지합니다. 캐나다군 복장 지침도 같은 두 기준을 적용합니다.</div></div></div><div class="blk item"><div class="item-head">크기와 재질</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">정복에 패용할 고유 휘장이 없어 임관식 현수막이나 임명장에 쓸 부사관 공식 상징도 마땅치 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">정복용은 크기 20mm의 단일 금색이며 황동 무광 금도금에 기둥 앞면만 광택을 냅니다. 뒷면에 고정쇠 2개를 달고, 행사⁠·⁠증서용은 50×55mm 암록 바탕 금사 자수로 제작합니다.</div><div class="lab why">왜</div><div class="txt why">계급장 문양(V⁠·⁠별⁠·⁠마름모)을 넣지 않아 하사부터 원사까지 하나의 자긍심으로 같은 휘장을 패용합니다.</div></div></div><div class="blk item"><div class="item-head">모양과 상징</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">부대관리훈령은 부사관의 네 책무로 전투지휘자⁠·⁠전투기술자⁠·⁠기능분야 전문가⁠·⁠부대전통 계승자를 듭니다.</div><div class="lab prop">제안</div><div class="txt prop">팔각 기둥은 부대를 떠받치고 여덟 면으로 구석구석을 살피는 육군의 중추를 뜻합니다. 위가 열린 무궁화 잎 화환은 부사관이 이어 온 경력과 전통을 상징합니다.</div><div class="lab why">왜</div><div class="txt why">소매 정근장에도 같은 팔각 기둥이 들어갑니다. 현행 근속기장의 무궁화 잎 화환과도 형상이 자연스럽게 이어집니다.</div></div></div><div class="spacer"></div><div class="note">※ 근거: 1996년 하사관 계급장⁠·⁠모표 개정(모표 통일), 부대관리훈령 제16조 제5호 가~라목(네 책무), 대통령표창 수장 패용 관행, 캐나다군 복장 지침(윗주머니 가운데⁠·⁠이름표 아래 패용 기준).</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · 종합안</span><span class="fr">3 / 5</span></footer></section><section class="page k-detail" data-n="4"><div class="body"><div class="kicker">무엇을 어떻게 바꾸는가</div><h1 class="title">소매 암록 근속 수장과 3년마다 이어지는 정근장</h1><div class="title-rule"></div><p class="lead">1962년 '정근표식'과 1983년 '3년에 한줄씩'의 전통을 잇습니다. 2017년 제외된 육군 정근장을 소매에 복원합니다.</p><div class="blk figblk"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_3S_sleeve" data-photo="1" style="width:180.00mm;height:49.55mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_3S_sleeve.jpg" alt="소매에 부착한 암록 근속 수장과 15년 정근장입니다. 암록 띠 위에 금색 잎 자수를 놓고, 가운데에 팔각 기둥과 무궁화 송이를 새긴 정근장을 부착합니다." style="position:absolute;width:108.6957%;height:263.1579%;left:-4.3478%;top:-78.9474%;"></div><figcaption style="max-width:180.00mm">소매에 부착한 암록 근속 수장과 15년 정근장입니다. 암록 띠 위에 금색 잎 자수를 놓고, 가운데에 팔각 기둥과 무궁화 송이를 새긴 정근장을 부착합니다.</figcaption></figure></div><div class="blk item"><div class="item-head">암록 근속 수장과 3년마다 교체하는 정근장</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">소매 금 수장 1줄과 10년 단위 근속기장만으로는 연륜과 숙련도가 잘 드러나지 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">소매 끝에서 7cm 위치에 폭 2.8cm 암록 근속 수장을 상의마다 한 번 부착합니다. 수장 위아래에 2mm 금 테를 두르고 가운데 32mm 금속 정근장을 3년마다 교체합니다. 30년 동안 열 번(양 소매 20개) 바뀝니다.</div><div class="lab why">왜</div><div class="txt why">1~2년 차는 작은 기둥 자수만 놓습니다. 3⁠·⁠6⁠·⁠9년은 은 테⁠·⁠흑색, 12⁠·⁠15⁠·⁠18년은 금 테⁠·⁠흑색, 21⁠·⁠24⁠·⁠27년은 금 테⁠·⁠암록입니다. 30년은 바깥 금 테를 둘러 완성하며 멀리서 4단계로 식별합니다. 가까이서는 무궁화 송이 1⁠·⁠2⁠·⁠3개로 구별하며 30년 기념휘장은 유지합니다.</div></div></div><div class="blk item"><div class="item-head">현행 근속휴가 방식의 근속기간 계산</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">군인복제령에는 육군의 근속기간 계산 기준이 따로 규정되어 있지 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">새 기준을 만들지 않고 현행 근속휴가의 근속기간 계산 방식을 그대로 적용합니다. 하사 임용일부터 3년마다 한 단계씩 오르며, 전역 후 재임용 시 전 복무기간을 합산합니다.</div><div class="lab why">왜</div><div class="txt why">병 복무기간은 제외하며, 정근장은 소속 부대가 3년마다 수여합니다. 수장을 뜯지 않고 정근장만 교체하므로 정복 관리도 간편합니다.</div></div></div><div class="blk item"><div class="item-head">3년마다 선배 부사관이 달아 주는 수여 의식</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">임관⁠·⁠진급 시 가족이 계급장을 달아 주는 의식은 있으나, 3년마다 근속을 기리는 자리는 없습니다.</div><div class="lab prop">제안</div><div class="txt prop">근속 3년마다 주임원사 등 선배 부사관이 새 정근장을 달아 주는 수여 의식을 엽니다. 가족과 함께 축하하며 30년 동안 열 번 이어집니다. 이전 정근장은 본인이 간직하고 진급 계급장은 현행처럼 가족이 달아 줍니다.</div><div class="lab why">왜</div><div class="txt why">부대관리훈령은 주임원사에게 '부대의 전통 계승 및 발전을 위해 힘써야 한다'는 책무를 부여합니다. 경험과 노하우를 이어가는 핵심축인 부사관의 자긍심을 3년마다 되새기는 전통이 됩니다.</div></div></div><div class="spacer"></div><div class="note">※ 근거: 군인복제 1962. 4. 27. 제정('정근표식'), 군인복제령 별도 4(소매 끝에서 7cm)⁠·⁠1983. 5. 4. 개정('3년에 한줄씩')⁠·⁠2017. 9. 29. 개정(육군 정근장 제외), 군인의 지위 및 복무에 관한 기본법 시행령 제13조⑤, 부대관리훈령 제16조 제2호(주임원사) 및 근속기장 규정.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · 종합안</span><span class="fr">4 / 5</span></footer></section><section class="page k-closing" data-n="5"><div class="body"><div class="kicker">기대효과</div><h1 class="title">정복에 새기는 상징과 부사관의 내일</h1><div class="title-rule"></div><div class="blk tblblk"><table class="tbl"><colgroup><col style="width:27.778%"><col style="width:22.222%"><col style="width:25.556%"><col style="width:24.444%"></colgroup><thead><tr><th>구성 요소</th><th>상징</th><th>구성 요소</th><th>상징</th></tr></thead><tbody><tr><td>흑색 바탕</td><td>장교와 차별화</td><td>가슴 팔각 기둥</td><td>군의 중추</td></tr><tr><td>암록 윗깃⁠·⁠견장대</td><td>육군 상징색</td><td>무궁화 잎 화환</td><td>쌓인 세월</td></tr><tr><td>금색 계급장⁠·⁠금선</td><td>명예</td><td>위가 열린 화환</td><td>전통 계승</td></tr><tr><td>소매 정근장</td><td>쌓인 경험</td><td>정근장 배색 4단계</td><td>깊어지는 전문성</td></tr></tbody></table></div><div class="blk item"><div class="item-head">하나의 상징으로 이어지는 자긍심</div><p class="item-text">하사부터 원사까지 계급과 관계없이 같은 휘장과 정근장을 패용해 하나의 자긍심으로 결속됩니다. 정복의 배색과 문양에 담긴 뜻을 스스로 알면 가족과 국민 앞에서도 자신 있게 설명할 수 있습니다.</p></div><div class="blk goals"><h3 class="sub">기대효과</h3><div class="g-grid"><div class="g-row"><div class="g-head">부사관이 더 많이 뽑히도록</div><div class="g-text">육군 부사관 충원율은 2020년 95%에서 2024년 42%로 하락했습니다. 반면 2026년 9월 말 지원자는 1년 전보다 2,100여 명 늘었습니다. 여기에 품위 있는 정복과 공식 상징을 더합니다. 처우 개선과 함께 국방부 과제인 '자긍심 고취 및 정체성 확립'에 힘을 보탭니다.</div></div><div class="g-row"><div class="g-head">정복만 보아도 장교와 차별화</div><div class="g-text">흑색 바탕과 암록 윗깃⁠·⁠견장대, 가슴의 20mm 금색 휘장, 소매의 암록 근속 수장이 하나로 어우러집니다. 계급장을 가까이서 확인하기 전에도 부사관 고유의 품위와 위상을 바로 식별할 수 있습니다.</div></div><div class="g-row"><div class="g-head">정체성⁠·⁠역사⁠·⁠자부심</div><div class="g-text">1962년 정근장의 역사를 3년마다 선배가 달아 주는 수여 의식으로 계승합니다. 부대 전투력을 좌우하는 주역이라는 자부심이 정복 위에서 자연스럽게 살아납니다.</div></div></div></div><blockquote class="blk quote"><p>부사관은 육군의 힘이자 자부심이며 미래</p><div class="q-by">— 김규하 육군참모총장, 2026년 부사관 임관식</div></blockquote><div class="blk closing"><p>옷의 뜻을 아는 사람이 그 옷을 더 아끼고 자랑스러워합니다. 군을 움직이는 핵심인 부사관의 정복에 고유 배색과 휘장을 담고자 합니다. 3년마다 이어지는 정근장의 역사도 소매에 함께 새기겠습니다. 새 정복과 수여 의식이 부사관의 자긍심을 잇는 빛나는 전통으로 자리 잡기를 바랍니다.</p><div class="sign">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></div></div><div class="spacer"></div><div class="note">※ 근거: 육군 누리집 '육군 상징색'(암록), 황희 의원 자료(충원율, 2025 보도), 헤럴드경제 2026. 11. 19.(지원자 2,100여 명 증가⁠·⁠처우 개선 효과), 국방부 보도자료 2024. 8. 2.('자긍심 고취 및 정체성 확립'), 뉴시스 2026. 3. 26.(참모총장 인용).</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · 종합안</span><span class="fr">5 / 5</span></footer></section></body></html>

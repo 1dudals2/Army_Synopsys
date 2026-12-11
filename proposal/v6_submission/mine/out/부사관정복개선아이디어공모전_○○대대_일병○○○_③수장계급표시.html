@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>부사관정복개선아이디어공모전_○○대대_일병○○○_③수장계급표시</title><style>@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Medium.otf') format('opentype');font-weight:500;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-SemiBold.otf') format('opentype');font-weight:600;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Bold.otf') format('opentype');font-weight:700;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-ExtraBold.otf') format('opentype');font-weight:800;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Black.otf') format('opentype');font-weight:900;font-style:normal;font-display:block;}
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  font-family: 'PD', 'Pretendard', sans-serif; color: #1B1F1C; background: #fff;
+  font-size: 11pt; line-height: 1.62; letter-spacing: -0.003em;
+  word-break: keep-all; overflow-wrap: anywhere; line-break: strict; hyphens: none;
+  font-kerning: normal; text-rendering: geometricPrecision;
+}
+@media screen {
+  body { background: #E4E6E4; padding: 8mm 0; }
+  .page { margin: 0 auto 8mm; outline: 0.3mm solid #C9CDCA; }
+}
+strong { font-weight: 700; }
+p, .txt, td, li, .g-text, figcaption { text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- page box */
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff;
+         break-after: page; page-break-after: always; }
+.page:last-child { break-after: auto; page-break-after: auto; }
+.body { position: absolute; top: 15.0mm; left: 15.0mm; right: 15.0mm; bottom: 18.0mm;
+         display: flex; flex-direction: column; }
+.body > * { flex-shrink: 0; }
+.spacer { flex: 1 0 3mm; }
+.foot { position: absolute; left: 15.0mm; right: 15.0mm; bottom: 9mm;
+         display: flex; justify-content: space-between; align-items: baseline;
+         font-size: 8pt; line-height: 1.3; color: #6B716D; border-top: 0.4pt solid #D5D9D6; padding-top: 1.8mm; }
+.foot .fr { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- headings */
+.runhead { position: relative; display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 9.5pt; line-height: 1.3; padding-bottom: 2.4mm; border-bottom: 0.7pt solid #2A5034; }
+.runhead .rl { color: #2A5034; font-weight: 600; letter-spacing: 0.005em; }
+.runhead .rr { color: #1B1F1C; font-weight: 500; }
+.runhead .sn, .closing .sign .sn { margin-left: 2.4mm; color: #6B716D; font-weight: 500; font-variant-numeric: tabular-nums; }
+.runhead::after { content: ''; position: absolute; left: 0; bottom: -1.45pt; width: 16mm; height: 2.2pt; background: #B8923A; }
+.kicker { font-size: 9.5pt; line-height: 1.3; font-weight: 600; color: #2A5034; letter-spacing: 0.02em; }
+.k-summary .kicker { margin-top: 9mm; }
+.title { font-weight: 700; color: #1B1F1C; letter-spacing: -0.022em; text-wrap: balance; }
+.k-summary .title { font-size: 21pt; line-height: 1.32; margin-top: 2mm; }
+.k-detail .title, .k-closing .title { font-size: 19.5pt; line-height: 1.32; margin-top: 1.6mm; }
+.title-rule { height: 0; border-top: 0.5pt solid #D5D9D6; margin-top: 3.6mm; }
+.opening { font-size: 11.5pt; line-height: 1.72; margin-top: 4.5mm; }
+.lead { font-size: 11pt; line-height: 1.68; margin-top: 4mm; }
+h3.sub { font-size: 12pt; line-height: 1.35; font-weight: 700; color: #1B1F1C; margin-bottom: 2mm; letter-spacing: -0.01em; }
+
+/* ---------------------------------------------------------------- blocks */
+.blk { margin-top: 5mm; }
+.para p + p { margin-top: 2mm; }
+.bullets ul { list-style: none; }
+.bullets li { position: relative; padding-left: 4.6mm; }
+.bullets li + li { margin-top: 1.2mm; }
+.bullets li::before { content: ''; position: absolute; left: 0.6mm; top: 0.68em; width: 1.5mm; height: 1.5mm; background: #2A5034; }
+
+.item + .item { margin-top: 3.2mm; border-top: 0.5pt solid #D5D9D6; padding-top: 3.2mm; }
+.item-head { font-size: 12pt; line-height: 1.35; font-weight: 700; margin-bottom: 1.8mm; letter-spacing: -0.01em; }
+.item-text { margin-bottom: 1mm; }
+.item-grid { display: grid; grid-template-columns: 11mm 1fr; column-gap: 2.5mm; row-gap: 1.1mm; align-items: baseline; }
+.item-grid .lab { font-size: 9.5pt; line-height: 1.4; font-weight: 600; letter-spacing: 0.02em; }
+.item-grid .lab.now { color: #6B716D; }
+.item-grid .lab.prop { color: #2A5034; }
+.item-grid .lab.why { color: #6B716D; }
+.item-grid .txt { font-size: 11pt; line-height: 1.6; }
+.item-grid .txt.prop { color: #2A5034; font-weight: 600; }
+.item-grid .txt.why { color: #6B716D; font-size: 10.5pt; }
+
+/* ---------------------------------------------------------------- figures */
+.fig { display: flex; flex-direction: column; align-items: center; margin: 0 auto; }
+.imgwrap { position: relative; overflow: hidden; }
+.imgwrap img { display: block; object-fit: contain; }
+.imgwrap.missing { display: flex; align-items: center; justify-content: center; background: #F3F4F2; color: #6B716D; font-size: 9pt; }
+figcaption { font-size: 9.5pt; line-height: 1.45; color: #6B716D; margin-top: 2mm; text-align: center; }
+.pair { display: flex; justify-content: space-between; gap: 5.0mm; }
+.sum-fig { margin-top: 6mm; }
+
+/* ---------------------------------------------------------------- tables */
+.tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10.5pt; line-height: 1.48; }
+.tbl th { background: #2A5034; color: #fff; font-weight: 600; font-size: 10pt; text-align: left;
+           padding: 1.7mm 3mm 1.6mm; line-height: 1.35; letter-spacing: 0.01em; }
+.tbl td { padding: 2.1mm 3mm 2.2mm; vertical-align: top; border-bottom: 0.5pt solid #D5D9D6; }
+.tbl tbody tr:nth-child(even) td { background: #F3F4F2; }
+.tbl td.rowhead { font-weight: 600; }
+.tbl td.emph { color: #2A5034; font-weight: 600; }
+.sum-tbl { margin-top: 6.5mm; }
+
+/* ---------------------------------------------------------------- summary bits */
+.goal { margin-top: 4.5mm; background: #F3F4F2; border-left: 0.9mm solid #2A5034;
+         padding: 2.8mm 4.5mm 2.9mm; font-size: 10.5pt; line-height: 1.55; font-weight: 500; }
+
+/* ---------------------------------------------------------------- closing bits */
+.goals .g-grid { border-top: 0.7pt solid #2A5034; }
+.goals .g-row { display: grid; grid-template-columns: 50mm 1fr; column-gap: 4mm; align-items: baseline;
+                 padding: 1.9mm 0 2mm; border-bottom: 0.5pt solid #D5D9D6; }
+.goals .g-head { font-size: 10.5pt; line-height: 1.5; font-weight: 700; color: #2A5034; }
+.goals .g-text { font-size: 11pt; line-height: 1.6; }
+.goals .honest { margin-top: 1.8mm; font-size: 10pt; line-height: 1.55; color: #6B716D; }
+.quote { border-left: 2pt solid #B8923A; padding: 0.4mm 0 0.6mm 5mm; margin-top: 6mm; }
+.quote p { font-size: 12.5pt; line-height: 1.5; font-weight: 600; letter-spacing: -0.012em; }
+.quote .q-by { margin-top: 1.4mm; font-size: 9.5pt; line-height: 1.4; color: #6B716D; }
+.closing { margin-top: 5mm; }
+.closing p { font-size: 11.5pt; line-height: 1.75; }
+.closing .sign { margin-top: 1mm; text-align: right; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- footnote */
+.note { position: relative; font-size: 8pt; line-height: 1.5; color: #6B716D; padding-top: 2.4mm; }
+.note::before { content: ''; position: absolute; left: 0; top: 0; width: 28mm; border-top: 0.5pt solid #6B716D; }
+</style></head><body><section class="page k-summary" data-n="1"><div class="body"><div class="runhead"><span class="rl">부사관 정복 개선 아이디어 · ③ 수장⁠·⁠계급 표시</span><span class="rr">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></span></div><div class="kicker">한눈에</div><h1 class="title">소매에 근속 수장, 3년마다 정근장</h1><p class="opening">부사관은 경험과 노하우를 이어가는 핵심축입니다. 지금 부사관 정복 소매에는 위관 장교와 같은 금 수장 1줄이 부착되어 있습니다. 그러다 보니 장교보다 낮은 계급의 옷으로 느낄 수 있고, 소매만 보아서는 연륜도 잘 드러나지 않습니다. 부사관 정복의 전통인 정근장을 암록 근속 수장으로 복원할 것을 제안합니다. 정복 소매에 부사관의 가치와 자긍심, 분명한 차별화를 새기고자 합니다.</p><div class="sum-fig"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_3S_sleeve" data-photo="1" style="width:180.00mm;height:86.37mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_3S_sleeve.jpg" alt="부사관 정복 소매에 부착하는 암록 근속 수장입니다. 암록 바탕에 금색 잎 자수를 놓고, 가운데에 정근장을 부착합니다." style="position:absolute;width:100.0000%;height:138.8889%;left:-0.0000%;top:-20.8333%;"></div><figcaption style="max-width:180.00mm">부사관 정복 소매에 부착하는 암록 근속 수장입니다. 암록 바탕에 금색 잎 자수를 놓고, 가운데에 정근장을 부착합니다.</figcaption></figure></div><div class="sum-tbl"><table class="tbl summary-tbl"><colgroup><col style="width:32.804%"><col style="width:32.572%"><col style="width:34.623%"></colgroup><thead><tr><th>현재</th><th>아쉬운 점</th><th>제안</th></tr></thead><tbody><tr><td>위관 장교와 같은 금 수장 1줄 부착</td><td>소매만 보아서는 부사관 고유의 위상이 잘 드러나지 않음</td><td class="emph">부사관 정복에 암록 근속 수장 부착<br>(같은 위치⁠·⁠폭 2.8cm)</td></tr><tr><td>가슴의 10⁠·⁠20⁠·⁠30년 근속기장과 근속 30년 기념휘장</td><td>10년 단위이고 약장 줄에 섞여 근속 연륜이 잘 드러나지 않음</td><td class="emph">3년마다 소매 정근장(32mm)을<br>한 단계씩 교체 패용</td></tr><tr><td>1962년 '정근표식'부터 이어 온 정근장이 2017년 제외됨</td><td>부사관 정근장의 전통이 이어지지 않음</td><td class="emph">전통을 계승해 군인복제령의<br>'정근장' 명칭으로 복원</td></tr></tbody></table></div><div class="goal">정복만 보아도 장교와 차별화되고, 부사관의 전통을 계승해 자긍심을 높이고자 합니다.</div><div class="spacer"></div><div class="note">※ 근거: 군인복제령 별도 4(수장: 장성 3줄⁠·⁠영관 2줄⁠·⁠위관 이하 1줄, 소매 끝에서 7cm), 부대관리훈령(10⁠·⁠20⁠·⁠30년 근속기장).</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ③ 수장⁠·⁠계급 표시</span><span class="fr">1 / 3</span></footer></section><section class="page k-detail" data-n="2"><div class="body"><div class="kicker">무엇을 어떻게 바꾸는가</div><h1 class="title">열 단계 정근장, 근속 계산은 현행대로</h1><div class="title-rule"></div><p class="lead">암록 근속 수장은 상의마다 한 번 부착하고, 3년마다 정근장만 교체 패용합니다. 가슴의 근속 30년 기념휘장은 그대로 유지합니다.</p><div class="blk figblk"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_medals" data-photo="1" style="width:180.00mm;height:46.58mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_medals.jpg" alt="왼쪽부터 3년·12년·21년·30년 정근장입니다. 근속 단계에 따라 테와 바탕색이 달라집니다." style="position:absolute;width:106.3830%;height:273.9726%;left:-3.1915%;top:-64.3836%;"></div><figcaption style="max-width:180.00mm">왼쪽부터 3년⁠·⁠12년⁠·⁠21년⁠·⁠30년 정근장입니다. 근속 단계에 따라 테와 바탕색이 달라집니다.</figcaption></figure></div><div class="blk item"><div class="item-head">근속 단계</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">현재 근속기장은 10년 단위로만 패용해, 해마다 쌓이는 연륜과 숙련도가 잘 드러나지 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">3⁠·⁠6⁠·⁠9년은 은색 테와 흑색 바탕, 12⁠·⁠15⁠·⁠18년은 금색 테와 흑색 바탕입니다. 21⁠·⁠24⁠·⁠27년은 금색 테와 암록 바탕이며, 30년은 바깥 금 테를 둘러 완성합니다. 멀리서는 색상 4단계로, 가까이서는 무궁화 송이 1⁠·⁠2⁠·⁠3개로 단계를 식별합니다.</div><div class="lab why">왜</div><div class="txt why">1~2년 차는 수장 가운데에 작은 기둥 자수만 놓습니다. 무궁화 송이는 영관 계급장과 혼동되지 않도록 금색으로 정했습니다. 가운데 팔각 기둥은 육군의 '중추'를, 깊어지는 색상은 쌓여 가는 전문성을 상징합니다.</div></div></div><div class="blk item"><div class="item-head">근속기간 계산</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">군인복제령에는 육군의 근속기간 계산 기준이 따로 없습니다.</div><div class="lab prop">제안</div><div class="txt prop">새 기준을 만들지 않고, 현행 근속휴가의 근속기간 계산 방식을 그대로 따릅니다. 하사 임용일부터 3년마다 한 단계씩 오르며, 전역 후 재임용 시 전 복무기간을 합산합니다.</div><div class="lab why">왜</div><div class="txt why">병 복무기간은 제외하며, 정근장은 소속 부대가 3년마다 수여합니다.</div></div></div><div class="blk item"><div class="item-head">부착 및 교체</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">현재 수장은 소매에 바느질로 부착해, 교체하려면 정복 상의를 수선해야 합니다.</div><div class="lab prop">제안</div><div class="txt prop">위아래 금 테 2mm를 두른 암록 근속 수장은 상의마다 한 번 부착합니다. 수장 가운데에 32mm 금속 정근장을 부착하고, 3년마다 교체합니다. 30년 동안 정근장은 열 번 바뀌며 양 소매 모두 20개입니다.</div><div class="lab why">왜</div><div class="txt why">위아래 금 테를 2mm로 가늘게 둘러 영관 수장 2줄과 분명히 구별했습니다. 수장을 뜯지 않고 정근장만 교체하므로 정복 관리도 간편합니다.</div></div></div><div class="spacer"></div><div class="note">※ 근거: 군인의 지위 및 복무에 관한 기본법 시행령 제13조⑤(근속휴가의 근속기간 계산).</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ③ 수장⁠·⁠계급 표시</span><span class="fr">2 / 3</span></footer></section><section class="page k-closing" data-n="3"><div class="body"><div class="kicker">기대효과</div><h1 class="title">어깨는 계급장만, 소매에는 근속 수장</h1><div class="title-rule"></div><div class="blk pairblk"><div class="pair"><figure class="fig" style="width:87.50mm"><div class="imgwrap" data-key="photo_1A_male" data-photo="1" style="width:46.38mm;height:58.00mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_1A_male.jpg" alt="그림" style="position:absolute;width:104.1667%;height:125.0000%;left:-2.0833%;top:-0.0000%;"></div></figure><figure class="fig" style="width:87.50mm"><div class="imgwrap" data-key="photo_W1_female" data-photo="1" style="width:59.03mm;height:58.00mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_W1_female.jpg" alt="제안하는 부사관 정복의 남군(왼쪽)·여군(오른쪽) 상의입니다. 어깨 견장대에는 계급장만, 양 소매에는 근속 수장을 부착합니다." style="position:absolute;width:119.0476%;height:181.8182%;left:-9.5238%;top:-0.0000%;"></div><figcaption style="max-width:87.50mm">제안하는 부사관 정복의 남군(왼쪽)⁠·⁠여군(오른쪽) 상의입니다. 어깨 견장대에는 계급장만, 양 소매에는 근속 수장을 부착합니다.</figcaption></figure></div></div><div class="blk goals"><h3 class="sub">기대효과</h3><div class="g-grid"><div class="g-row"><div class="g-head">부사관 지원이 늘어나도록</div><div class="g-text">3년마다 수여하는 정근장으로 국방부 과제인 '자긍심 고취 및 정체성 확립'과 인력 확보에 힘을 보탭니다.</div></div><div class="g-row"><div class="g-head">정복만 보아도 장교와 차별화</div><div class="g-text">부사관 정복 소매에 암록 근속 수장을 부착하면, 정복만 보아도 고유의 품위와 위상이 분명히 드러납니다.</div></div><div class="g-row"><div class="g-head">정체성⁠·⁠역사⁠·⁠자부심</div><div class="g-text">부사관이 군을 움직이는 핵심이라는 자긍심과 정근장의 역사를 3년마다 정복 소매에 새깁니다.</div></div></div></div><blockquote class="blk quote"><p>부사관의 전투력이 곧 부대의 전투력</p><div class="q-by">— 강민수 육군 주임원사, 2024</div></blockquote><div class="blk closing"><p>저는 부사관의 근속이 경험과 전문성을 이어주는 자산이라고 생각합니다. 해마다 쌓여 온 연륜이 가슴의 근속기장과 함께 소매의 정근장으로도 당당히 빛나기를 바랍니다. 정복 소매에 부사관의 가치와 전통, 자긍심을 오래도록 새기고자 제안합니다.</p><div class="sign">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></div></div><div class="spacer"></div><div class="note">※ 근거: 군인복제령 1983. 5. 4. 개정('정근장은 3년에 한줄씩 평형으로 부착한다'), 2017. 9. 29. 개정(육군 정근장 빠짐). 인용은 국방부 보도자료 2024. 8. 2.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ③ 수장⁠·⁠계급 표시</span><span class="fr">3 / 3</span></footer></section></body></html>

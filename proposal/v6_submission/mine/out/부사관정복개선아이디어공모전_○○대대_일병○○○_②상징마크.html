@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>부사관정복개선아이디어공모전_○○대대_일병○○○_②상징마크</title><style>@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Regular.otf') format('opentype');font-weight:400;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Medium.otf') format('opentype');font-weight:500;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-SemiBold.otf') format('opentype');font-weight:600;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Bold.otf') format('opentype');font-weight:700;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-ExtraBold.otf') format('opentype');font-weight:800;font-style:normal;font-display:block;}@font-face{font-family:'PD';src:url('file:///root/.fonts/Pretendard-Black.otf') format('opentype');font-weight:900;font-style:normal;font-display:block;}
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  font-family: 'PD', 'Pretendard', sans-serif; color: #1B1F1C; background: #fff;
+  font-size: 11pt; line-height: 1.62; letter-spacing: -0.003em;
+  word-break: keep-all; overflow-wrap: anywhere; line-break: strict; hyphens: none;
+  font-kerning: normal; text-rendering: geometricPrecision;
+}
+@media screen {
+  body { background: #E4E6E4; padding: 8mm 0; }
+  .page { margin: 0 auto 8mm; outline: 0.3mm solid #C9CDCA; }
+}
+strong { font-weight: 700; }
+p, .txt, td, li, .g-text, figcaption { text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- page box */
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff;
+         break-after: page; page-break-after: always; }
+.page:last-child { break-after: auto; page-break-after: auto; }
+.body { position: absolute; top: 15.0mm; left: 15.0mm; right: 15.0mm; bottom: 18.0mm;
+         display: flex; flex-direction: column; }
+.body > * { flex-shrink: 0; }
+.spacer { flex: 1 0 3mm; }
+.foot { position: absolute; left: 15.0mm; right: 15.0mm; bottom: 9mm;
+         display: flex; justify-content: space-between; align-items: baseline;
+         font-size: 8pt; line-height: 1.3; color: #6B716D; border-top: 0.4pt solid #D5D9D6; padding-top: 1.8mm; }
+.foot .fr { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- headings */
+.runhead { position: relative; display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 9.5pt; line-height: 1.3; padding-bottom: 2.4mm; border-bottom: 0.7pt solid #2A5034; }
+.runhead .rl { color: #2A5034; font-weight: 600; letter-spacing: 0.005em; }
+.runhead .rr { color: #1B1F1C; font-weight: 500; }
+.runhead .sn, .closing .sign .sn { margin-left: 2.4mm; color: #6B716D; font-weight: 500; font-variant-numeric: tabular-nums; }
+.runhead::after { content: ''; position: absolute; left: 0; bottom: -1.45pt; width: 16mm; height: 2.2pt; background: #B8923A; }
+.kicker { font-size: 9.5pt; line-height: 1.3; font-weight: 600; color: #2A5034; letter-spacing: 0.02em; }
+.k-summary .kicker { margin-top: 9mm; }
+.title { font-weight: 700; color: #1B1F1C; letter-spacing: -0.022em; text-wrap: balance; }
+.k-summary .title { font-size: 21pt; line-height: 1.32; margin-top: 2mm; }
+.k-detail .title, .k-closing .title { font-size: 19.5pt; line-height: 1.32; margin-top: 1.6mm; }
+.title-rule { height: 0; border-top: 0.5pt solid #D5D9D6; margin-top: 3.6mm; }
+.opening { font-size: 11.5pt; line-height: 1.72; margin-top: 4.5mm; }
+.lead { font-size: 11pt; line-height: 1.68; margin-top: 4mm; }
+h3.sub { font-size: 12pt; line-height: 1.35; font-weight: 700; color: #1B1F1C; margin-bottom: 2mm; letter-spacing: -0.01em; }
+
+/* ---------------------------------------------------------------- blocks */
+.blk { margin-top: 5mm; }
+.para p + p { margin-top: 2mm; }
+.bullets ul { list-style: none; }
+.bullets li { position: relative; padding-left: 4.6mm; }
+.bullets li + li { margin-top: 1.2mm; }
+.bullets li::before { content: ''; position: absolute; left: 0.6mm; top: 0.68em; width: 1.5mm; height: 1.5mm; background: #2A5034; }
+
+.item + .item { margin-top: 3.2mm; border-top: 0.5pt solid #D5D9D6; padding-top: 3.2mm; }
+.item-head { font-size: 12pt; line-height: 1.35; font-weight: 700; margin-bottom: 1.8mm; letter-spacing: -0.01em; }
+.item-text { margin-bottom: 1mm; }
+.item-grid { display: grid; grid-template-columns: 11mm 1fr; column-gap: 2.5mm; row-gap: 1.1mm; align-items: baseline; }
+.item-grid .lab { font-size: 9.5pt; line-height: 1.4; font-weight: 600; letter-spacing: 0.02em; }
+.item-grid .lab.now { color: #6B716D; }
+.item-grid .lab.prop { color: #2A5034; }
+.item-grid .lab.why { color: #6B716D; }
+.item-grid .txt { font-size: 11pt; line-height: 1.6; }
+.item-grid .txt.prop { color: #2A5034; font-weight: 600; }
+.item-grid .txt.why { color: #6B716D; font-size: 10.5pt; }
+
+/* ---------------------------------------------------------------- figures */
+.fig { display: flex; flex-direction: column; align-items: center; margin: 0 auto; }
+.imgwrap { position: relative; overflow: hidden; }
+.imgwrap img { display: block; object-fit: contain; }
+.imgwrap.missing { display: flex; align-items: center; justify-content: center; background: #F3F4F2; color: #6B716D; font-size: 9pt; }
+figcaption { font-size: 9.5pt; line-height: 1.45; color: #6B716D; margin-top: 2mm; text-align: center; }
+.pair { display: flex; justify-content: space-between; gap: 5.0mm; }
+.sum-fig { margin-top: 6mm; }
+
+/* ---------------------------------------------------------------- tables */
+.tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10.5pt; line-height: 1.48; }
+.tbl th { background: #2A5034; color: #fff; font-weight: 600; font-size: 10pt; text-align: left;
+           padding: 1.7mm 3mm 1.6mm; line-height: 1.35; letter-spacing: 0.01em; }
+.tbl td { padding: 2.1mm 3mm 2.2mm; vertical-align: top; border-bottom: 0.5pt solid #D5D9D6; }
+.tbl tbody tr:nth-child(even) td { background: #F3F4F2; }
+.tbl td.rowhead { font-weight: 600; }
+.tbl td.emph { color: #2A5034; font-weight: 600; }
+.sum-tbl { margin-top: 6.5mm; }
+
+/* ---------------------------------------------------------------- summary bits */
+.goal { margin-top: 4.5mm; background: #F3F4F2; border-left: 0.9mm solid #2A5034;
+         padding: 2.8mm 4.5mm 2.9mm; font-size: 10.5pt; line-height: 1.55; font-weight: 500; }
+
+/* ---------------------------------------------------------------- closing bits */
+.goals .g-grid { border-top: 0.7pt solid #2A5034; }
+.goals .g-row { display: grid; grid-template-columns: 50mm 1fr; column-gap: 4mm; align-items: baseline;
+                 padding: 1.9mm 0 2mm; border-bottom: 0.5pt solid #D5D9D6; }
+.goals .g-head { font-size: 10.5pt; line-height: 1.5; font-weight: 700; color: #2A5034; }
+.goals .g-text { font-size: 11pt; line-height: 1.6; }
+.goals .honest { margin-top: 1.8mm; font-size: 10pt; line-height: 1.55; color: #6B716D; }
+.quote { border-left: 2pt solid #B8923A; padding: 0.4mm 0 0.6mm 5mm; margin-top: 6mm; }
+.quote p { font-size: 12.5pt; line-height: 1.5; font-weight: 600; letter-spacing: -0.012em; }
+.quote .q-by { margin-top: 1.4mm; font-size: 9.5pt; line-height: 1.4; color: #6B716D; }
+.closing { margin-top: 5mm; }
+.closing p { font-size: 11.5pt; line-height: 1.75; }
+.closing .sign { margin-top: 1mm; text-align: right; font-size: 10.5pt; font-weight: 600; letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- footnote */
+.note { position: relative; font-size: 8pt; line-height: 1.5; color: #6B716D; padding-top: 2.4mm; }
+.note::before { content: ''; position: absolute; left: 0; top: 0; width: 28mm; border-top: 0.5pt solid #6B716D; }
+</style></head><body><section class="page k-summary" data-n="1"><div class="body"><div class="runhead"><span class="rl">부사관 정복 개선 아이디어 · ② 상징 마크</span><span class="rr">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></span></div><div class="kicker">한눈에</div><h1 class="title">부사관만의 상징 휘장, 무궁화 잎 화환과 팔각 기둥</h1><p class="opening">부사관은 군을 움직이는 핵심입니다. 지금 모표는 장교와 같아서, 정복에는 계급장 외에 부사관만의 상징이 따로 없습니다. 그러다 보니 부사관의 위상과 자긍심이 잘 드러나지 않습니다. 이에 모표는 그대로 두고, 가슴에 부사관만의 상징 휘장을 더할 것을 제안합니다. 무궁화 잎 화환과 팔각 기둥 모양의 20mm 금색 부사관 휘장을 상의 우측 윗주머니 가운데에 패용합니다.</p><div class="sum-fig"><figure class="fig" style="width:180.00mm"><div class="imgwrap" data-key="photo_medals" data-photo="1" style="width:180.00mm;height:81.67mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_medals.jpg" alt="아래의 작은 금색 휘장이 부사관 가슴 휘장이며, 위는 같은 팔각 기둥을 새긴 소매 정근장입니다." style="position:absolute;width:106.3830%;height:156.2500%;left:-3.1915%;top:-34.3750%;"></div><figcaption style="max-width:180.00mm">아래의 작은 금색 휘장이 부사관 가슴 휘장이며, 위는 같은 팔각 기둥을 새긴 소매 정근장입니다.</figcaption></figure></div><div class="sum-tbl"><table class="tbl summary-tbl"><colgroup><col style="width:31.632%"><col style="width:33.352%"><col style="width:35.016%"></colgroup><thead><tr><th>지금</th><th>아쉬운 점</th><th>제안</th></tr></thead><tbody><tr><td>모표는 1996년부터 장교와 같은 한 종류</td><td>정복에 부사관만의 상징 휘장이 따로 없음</td><td class="emph">모표는 유지하고 가슴에 부사관 휘장을 패용</td></tr><tr><td>정복에서 부사관을 나타내는 것은 주로 계급장</td><td>하사부터 원사까지 함께 패용할 공통 휘장이 없음</td><td class="emph">무궁화 잎 화환과 팔각 기둥,<br>단일 금색 20mm 휘장</td></tr><tr><td>이름표 위는 대통령표창 수장 자리</td><td>기존 수장 자리와 구분되는 전용 위치 필요</td><td class="emph">우측 윗주머니 가운데,<br>남녀 같은 패용 기준</td></tr></tbody></table></div><div class="goal">이 부문의 목표는 '정체성⁠·⁠역사⁠·⁠자부심'입니다. 가슴의 금색 휘장으로 장교와 차별화된 부사관만의 위상과 자긍심이 뚜렷이 드러납니다.</div><div class="spacer"></div><div class="note">※ 근거: 1996년 하사관 계급장⁠·⁠모표 개정(모표를 장교와 통일). 해군은 현재도 부사관 모표를 따로 패용합니다.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ② 상징 마크</span><span class="fr">1 / 3</span></footer></section><section class="page k-detail" data-n="2"><div class="body"><div class="kicker">무엇을 어떻게 바꾸는가</div><h1 class="title">패용 위치는 우측 윗주머니 가운데</h1><div class="title-rule"></div><div class="blk pairblk"><div class="pair"><figure class="fig" style="width:87.50mm"><div class="imgwrap" data-key="photo_1A_male" data-photo="1" style="width:87.50mm;height:78.78mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_1A_male.jpg" alt="남군 정복: 우측 윗주머니(사진 왼쪽) 가운데의 금색 부사관 휘장" style="position:absolute;width:125.0000%;height:208.3333%;left:-12.5000%;top:-25.0000%;"></div><figcaption style="max-width:87.50mm">남군 정복: 우측 윗주머니(사진 왼쪽) 가운데의 금색 부사관 휘장</figcaption></figure><figure class="fig" style="width:87.50mm"><div class="imgwrap" data-key="photo_W1_female" data-photo="1" style="width:81.67mm;height:78.78mm"><img src="file:///home/user/Army_Synopsys/proposal/v5_options/img/photo_W1_female.jpg" alt="여군 정복: 남군과 같은 위치에 같은 부사관 휘장 패용" style="position:absolute;width:142.8571%;height:222.2222%;left:-21.4286%;top:-6.6667%;"></div><figcaption style="max-width:87.50mm">여군 정복: 남군과 같은 위치에 같은 부사관 휘장 패용</figcaption></figure></div></div><div class="blk item"><div class="item-head">패용 위치</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">이름표 위는 대통령표창 수장을 패용하는 자리여서, 새 휘장을 달 전용 위치가 필요합니다.</div><div class="lab prop">제안</div><div class="txt prop">상의 우측 윗주머니 가운데, 윗선과 단추 사이에 패용합니다. 윗주머니가 없는 옷(셔츠 등)은 이름표 하단 13mm 아래에 패용합니다. 휘장⁠·⁠약장⁠·⁠이름표 패용 기준은 지금 그대로 유지합니다.</div><div class="lab why">왜</div><div class="txt why">캐나다군 복장 지침도 이 두 가지 패용 기준을 적용하고 있습니다.</div></div></div><div class="blk item"><div class="item-head">크기와 재질</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">정복에는 부사관만의 상징 휘장이 따로 없습니다. 임관식 현수막이나 임명장에 쓸 공식 상징도 마땅치 않습니다.</div><div class="lab prop">제안</div><div class="txt prop">정복용 부사관 휘장은 크기 20mm입니다. 황동에 무광 금도금을 하고 기둥 앞면만 광택을 내며, 뒷면에는 고정쇠 2개를 답니다. 행사⁠·⁠증서용은 50×55mm 규격으로 암록 바탕에 금사 자수로 제작합니다.</div><div class="lab why">왜</div><div class="txt why">계급장 문양(V⁠·⁠별⁠·⁠마름모)을 넣지 않아 하사부터 원사까지 모두 같은 부사관 휘장을 패용합니다.</div></div></div><div class="blk item"><div class="item-head">모양과 상징</div><div class="item-grid"><div class="lab now">지금</div><div class="txt now">부대관리훈령은 부사관의 책무를 '군 전투력 발휘의 중추적 역할'로 규정합니다. 그만큼 부사관은 실무적인 핵심입니다.</div><div class="lab prop">제안</div><div class="txt prop">팔각 기둥은 부대를 떠받치는 중추를 뜻합니다. 위가 열린 무궁화 잎 화환은 부사관이 이어 온 경력과 전통을 상징합니다.</div><div class="lab why">왜</div><div class="txt why">소매 정근장에도 같은 팔각 기둥이 들어갑니다. 현재 근속기장의 무궁화 잎 화환과도 형상이 자연스럽게 이어집니다.</div></div></div><div class="spacer"></div><div class="note">※ 근거: 부대관리훈령 제16조 제5호, 캐나다군 복장 지침(윗주머니 가운데⁠·⁠이름표 아래 거리 두 기준), 대통령표창 수장을 이름표 위에 패용하는 군 관행.</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ② 상징 마크</span><span class="fr">2 / 3</span></footer></section><section class="page k-closing" data-n="3"><div class="body"><div class="kicker">기대효과</div><h1 class="title">가슴의 부사관 휘장 하나로 위상과 자긍심을 세웁니다</h1><div class="title-rule"></div><div class="blk item"><div class="item-head">함께 쓰는 보조 상징</div><p class="item-text">암록 바탕에 금 줄 2개를 두른 띠는 소매와 약장 받침에 통일해 적용합니다. 네 구획 방패 문장은 60mm 이상으로 현수막과 임명장⁠·⁠증서에만 씁니다. 각 구획은 전투지휘자⁠·⁠전투기술자⁠·⁠기능분야 전문가⁠·⁠부대전통 계승자를 뜻합니다.</p></div><div class="blk goals"><h3 class="sub">기대효과</h3><div class="g-grid"><div class="g-row"><div class="g-head">부사관이 더 많이 뽑히도록</div><div class="g-text">임관식 현수막과 임명장에 쓸 부사관만의 공식 상징이 생깁니다. 국방부 과제인 '자긍심 고취 및 정체성 확립'에도 부합합니다.</div></div><div class="g-row"><div class="g-head">정복만 봐도 장교와 차별화</div><div class="g-text">부사관 정복 가슴의 금색 휘장으로, 모표를 나누지 않고도 한눈에 부사관을 식별할 수 있습니다.</div></div><div class="g-row"><div class="g-head">정체성⁠·⁠역사⁠·⁠자부심</div><div class="g-text">기둥은 부대 전투력을 좌우하는 부사관의 위상을, 무궁화 잎 화환은 이어 온 경력과 전통을 상징합니다.</div></div></div></div><blockquote class="blk quote"><p>The Backbone of the Army(육군의 등뼈)</p><div class="q-by">— 미 육군 부사관 신조(NCO Creed)</div></blockquote><div class="blk closing"><p>하사부터 원사까지 같은 부사관 휘장을 패용하면 부사관 모두가 하나의 자긍심으로 결속됩니다. 모표는 그대로 유지해 1996년 모표 통일의 뜻도 지킬 수 있습니다. 정복에 부사관의 가치를 세우는 상징 휘장 제정을 제안합니다.</p><div class="sign">육군 일병 ○○○<span class="sn">군번 ○○-○○○○○○○○</span></div></div><div class="spacer"></div><div class="note">※ 근거: 부대관리훈령 제16조 제5호 가~라목(네 책무), 미 육군 부사관 신조(NCO Creed).</div></div><footer class="foot"><span class="fl">부사관 정복 개선 아이디어 · ② 상징 마크</span><span class="fr">3 / 3</span></footer></section></body></html>
