@@ -1418,7 +1418,7 @@ LINT_PATTERNS = [
 
 def lint_text(deck):
     allt = json.dumps(deck, ensure_ascii=False)
-    for w in ("제안 의미", "가슴 뚜껑", "AI로", "콘셉트 이미지", "장교 정복은", "못했습니다", "확인이 필요한", "짐작"):   # wording the proposer asked to drop
+    for w in ("제안 의미", "가슴 뚜껑", "AI로", "콘셉트 이미지", "장교 정복은", "못했습니다", "확인이 필요한", "짐작", "못 찾", "확인되지", "확인 안", "추정"):   # wording the proposer asked to drop
         if w in allt:
             print("LINT: deck: %r should not appear (%d times)" % (w, allt.count(w)), file=sys.stderr)
     stem = deck.get("file_stem", "")
