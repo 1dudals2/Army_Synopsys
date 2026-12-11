@@ -1418,10 +1418,9 @@ LINT_PATTERNS = [
 
 def lint_text(deck):
     allt = json.dumps(deck, ensure_ascii=False)
-    k = allt.count("제안 의미")
-    if k != 1:
-        print("LINT: deck: '제안 의미' appears %d times (C5: say it once where meanings first appear)" % k,
-              file=sys.stderr)
+    for w in ("제안 의미", "가슴 뚜껑", "AI로", "콘셉트 이미지", "장교 정복은"):   # wording the proposer asked to drop
+        if w in allt:
+            print("LINT: deck: %r should not appear (%d times)" % (w, allt.count(w)), file=sys.stderr)
     stem = deck.get("file_stem", "")
     if not re.match(r"^부사관정복개선아이디어공모전_[^_]+대대_일병[^_]+_[①②③④][^_]+_발표형$", stem):   # ○○○ or the real name
         print("LINT: deck: file_stem %r does not follow 부사관정복개선아이디어공모전_○○대대_일병○○○_①정복디자인_발표형"

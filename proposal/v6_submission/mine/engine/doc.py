@@ -518,9 +518,9 @@ class Builder:
         n_jeo = len(re.findall(r"(?<![가-힣])저는", doc))
         if n_jeo > 3:
             self.lint.append(f"LINT doc: '저는' appears {n_jeo} times (opening + closing + at most one more)")
-        n_mean = doc.count("뜻은 제안 의미입니다")
-        if n_mean > 1:
-            self.lint.append(f"LINT doc: '(뜻은 제안 의미입니다)' appears {n_mean} times (once is enough)")
+        for w in ("제안 의미", "가슴 뚜껑", "AI로", "콘셉트 이미지", "장교 정복은"):   # wording the proposer asked to drop
+            if w in doc:
+                self.lint.append(f"LINT doc: '{w}' should not appear ({doc.count(w)} times)")
         used = [ph for ph in PROPOSER_PHRASES if ph in doc]
         self.lint.append(f"STYLE doc: proposer phrases used ({len(used)}): {' / '.join(used) if used else '-'}")
         if not 2 <= len(used) <= 3:
